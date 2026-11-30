@@ -302,16 +302,10 @@ textarea {
 }
 
 .logo__mark {
-  width: 32px;
-  height: 32px;
-}
-
-.logo__mark rect {
-  fill: var(--hivis);
-}
-
-.logo__mark path {
-  stroke: var(--ink);
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
 }
 
 .logo__word {

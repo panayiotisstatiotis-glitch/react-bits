@@ -2,7 +2,6 @@ import { useLenis } from 'lenis/react';
 import { useEffect, useRef, useState } from 'react';
 import Magnet from '../bits/Magnet.jsx';
 import { finePointer, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js';
-import { LogoMark } from './icons.jsx';
 
 const LINKS = [
   ['work', 'Work'],
@@ -66,7 +65,7 @@ export default function Header({ home }) {
     <header className="header">
       <div className="header__bar wrap">
         <a className="logo" href={home ? '#top' : './'} aria-label={home ? 'Wabia, back to top' : 'Wabia, home'}>
-          <LogoMark className="logo__mark" />
+          <img className="logo__mark" src="/wabia-logo.png" alt="" width="512" height="512" />
           <span className="logo__word">wabia</span>
         </a>
         <p className="header__where" aria-hidden="true">
