@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUSINESS_TYPES, MUST_HAVES, REQUIRED, validateQuote } from './quote.js';
-import { POST } from '../api/quote.js';
+import { handleQuote, POST } from '../api/quote.js';
 
 const valid = {
   name: 'Andreas',
@@ -19,13 +19,29 @@ const ENV = {
 };
 const realFetch = globalThis.fetch;
 
-const post = body =>
-  POST(
-    new Request('http://localhost/api/quote', {
-      method: 'POST',
-      body: typeof body === 'string' ? body : JSON.stringify(body)
-    })
-  );
+const request = body =>
+  new Request('http://localhost/api/quote', {
+    method: 'POST',
+    body: typeof body === 'string' ? body : JSON.stringify(body)
+  });
+
+// A stand-in for the database: records what was saved and which saved requests were then emailed.
+const fakeStore = ({ fail = false } = {}) => {
+  const store = { saved: [], emailed: [] };
+  store.save = async row => {
+    if (fail) throw new Error('database down');
+    store.saved.push(row);
+    return store.saved.length;
+  };
+  store.markEmailed = async id => store.emailed.push(id);
+  return store;
+};
+let store;
+const post = body => handleQuote(request(body), { store });
+
+test.beforeEach(() => {
+  store = fakeStore();
+});
 
 test.afterEach(() => {
   globalThis.fetch = realFetch;
@@ -99,6 +115,7 @@ test('a filled spam trap is rejected and never sent', async () => {
   Object.assign(process.env, ENV);
   globalThis.fetch = () => assert.fail('must not send');
   assert.equal((await post({ ...valid, fax: 'buy now' })).status, 400);
+  assert.deepEqual(store.saved, []);
 });
 
 test('server rejects bad input and never calls the email provider', async () => {
@@ -108,16 +125,87 @@ test('server rejects bad input and never calls the email provider', async () => 
   const res = await post({ ...valid, email: 'nope' });
   assert.equal(res.status, 400);
   assert.ok((await res.json()).errors.email);
+  assert.deepEqual(store.saved, []);
 });
 
-test('server does not report success when email is not configured', async () => {
-  globalThis.fetch = () => assert.fail('must not send');
+test('every request is saved for good, then emailed, and marked as emailed', async () => {
+  Object.assign(process.env, ENV);
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, init });
+    return new Response('{"id":"1"}', { status: 200 });
+  };
+  const full = {
+    ...valid,
+    businessName: 'Andreas Plumbing',
+    phone: '99 123456',
+    contact: 'WhatsApp',
+    website: 'andreasplumbing.com.cy',
+    plan: 'business',
+    features: [MUST_HAVES[0], MUST_HAVES[1]],
+    timeline: 'Within a month'
+  };
+  const res = await post(full);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true });
+  assert.deepEqual(store.saved, [
+    {
+      name: 'Andreas',
+      businessName: 'Andreas Plumbing',
+      email: 'andreas@example.com',
+      phone: '99 123456',
+      contact: 'WhatsApp',
+      businessType: BUSINESS_TYPES[0],
+      area: 'Limassol',
+      website: 'andreasplumbing.com.cy',
+      plan: 'business',
+      features: [MUST_HAVES[0], MUST_HAVES[1]],
+      timeline: 'Within a month',
+      details: valid.details
+    }
+  ]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(store.emailed, [1]);
+  // Optional answers left blank are saved as empty, not as "undefined".
+  await post(valid);
+  assert.equal(store.saved[1].businessName, null);
+  assert.deepEqual(store.saved[1].features, []);
+});
+
+test('a saved request still counts as received when the email fails', async () => {
+  Object.assign(process.env, ENV);
+  globalThis.fetch = async () => new Response('nope', { status: 500 });
   const res = await post(valid);
+  assert.equal(res.status, 200);
+  assert.equal(store.saved.length, 1);
+  assert.deepEqual(store.emailed, []);
+});
+
+test('an emailed request still counts as received when the database fails', async () => {
+  Object.assign(process.env, ENV);
+  store = fakeStore({ fail: true });
+  globalThis.fetch = async () => new Response('{"id":"1"}', { status: 200 });
+  assert.equal((await post(valid)).status, 200);
+});
+
+test('no success unless at least one copy exists', async () => {
+  // Neither set up.
+  globalThis.fetch = () => assert.fail('must not send');
+  let res = await handleQuote(request(valid), { store: null });
   assert.equal(res.status, 503);
+  assert.notEqual((await res.json()).ok, true);
+  // Both set up, both failing.
+  Object.assign(process.env, ENV);
+  store = fakeStore({ fail: true });
+  globalThis.fetch = async () => {
+    throw new Error('offline');
+  };
+  res = await post(valid);
+  assert.equal(res.status, 502);
   assert.notEqual((await res.json()).ok, true);
 });
 
-test('server reports ok only after the provider accepts the email', async () => {
+test('the email carries every answer', async () => {
   Object.assign(process.env, ENV);
   const calls = [];
   globalThis.fetch = async (url, init) => {
@@ -126,8 +214,6 @@ test('server reports ok only after the provider accepts the email', async () => 
   };
   const res = await post({ ...valid, plan: 'business' });
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { ok: true });
-  assert.equal(calls.length, 1);
   assert.equal(calls[0].init.headers.Authorization, 'Bearer test-key');
   const sent = JSON.parse(calls[0].init.body);
   assert.equal(sent.reply_to, valid.email);
@@ -144,12 +230,9 @@ test('server reports ok only after the provider accepts the email', async () => 
   assert.match(phoneOnly.text, /Plan: —/);
 });
 
-test('provider failure or network error is reported as a failure', async () => {
-  Object.assign(process.env, ENV);
-  globalThis.fetch = async () => new Response('nope', { status: 500 });
-  assert.equal((await post(valid)).status, 502);
-  globalThis.fetch = async () => {
-    throw new Error('offline');
-  };
-  assert.equal((await post(valid)).status, 502);
+test('POST uses the real database setting: without DATABASE_URL or email set up, no false success', async () => {
+  delete process.env.DATABASE_URL;
+  globalThis.fetch = () => assert.fail('must not send');
+  const res = await POST(request(valid));
+  assert.equal(res.status, 503);
 });

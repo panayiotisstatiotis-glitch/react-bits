@@ -15,18 +15,32 @@ npm test         # form validation and /api/quote tests
 ## Quote form
 
 The form lives on its own page, `quote.html` (every "Request a quote" button links there; a price ticket's
-button adds `?plan=starter|business|pro` to pre-select the plan). It asks for name, email, type of business, plan and
-project details, plus optional business name, phone or WhatsApp (required if they pick a call or WhatsApp), town,
-current website, must-haves and timeline. A hidden field catches bots. It posts to `/api/quote`
-([api/quote.js](api/quote.js)), a Vercel Function that checks the request again and emails it through [Resend](https://resend.com). The API key only ever lives in the server environment.
-The page shows "Request sent" only when that endpoint confirms the email went out.
+button adds `?plan=starter|business|pro` to pre-select the plan). It asks five things: name, an email or
+phone number, trade, town and what they need. Business name, best way to reach them, current website, plan,
+must-haves and timeline sit in an optional "Add more detail" group. A hidden field catches bots. It posts to `/api/quote`
+([api/quote.js](api/quote.js)), a Vercel Function that checks the request again, **saves it for good** in a Postgres
+database (Neon, table `quote_requests`, see [api/_db.js](api/_db.js)) and then **emails it to you** through
+[Resend](https://resend.com). Keys and the database address only ever live in the server environment.
+
+The page shows "Request sent" once at least one copy exists: if the email fails the request is still in the database,
+and if the database is down it still reaches your inbox. If neither works, the visitor sees an error and keeps what
+they typed.
 
 Before it can receive real requests:
 
 1. Deploy to Vercel with the project's **Root Directory** set to `wabia-site`.
-2. In Resend, verify the domain you'll send from and create an API key.
-3. In Vercel → Settings → Environment Variables, set `RESEND_API_KEY`, `QUOTE_TO_EMAIL` and `QUOTE_FROM_EMAIL`
-   (see [.env.example](.env.example)), then redeploy.
+2. **Database:** in the Vercel project, Storage → Create Database → Neon (free plan) → connect it to the project.
+   That adds `DATABASE_URL`. The table is created by the first request.
+3. **Email:** create a [Resend](https://resend.com) account and an API key. To start, the sender can be
+   `Wabia <onboarding@resend.dev>` and Resend will deliver to the email address you signed up with; to send to any
+   inbox, verify your own domain in Resend and use an address on it.
+4. In Vercel → Settings → Environment Variables, set `RESEND_API_KEY`, `QUOTE_TO_EMAIL` (your inbox) and
+   `QUOTE_FROM_EMAIL` (see [.env.example](.env.example)), then redeploy.
+5. Send yourself a test request from the live quote page.
+
+**Reading saved requests:** Vercel → Storage → your Neon database → Open in Neon → Tables → `quote_requests`
+(newest last; `emailed_at` is empty for any request whose email didn't go out). Or run
+`SELECT * FROM quote_requests ORDER BY received_at DESC;` in Neon's SQL editor.
 
 `npm run dev` has no `/api`, so sending from a local preview shows an error rather than a fake success.
 To test real sending locally, run `vercel dev` with the same variables in `.env.local`.
