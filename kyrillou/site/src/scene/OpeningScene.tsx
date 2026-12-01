@@ -122,9 +122,11 @@ function Rig() {
     const dolly = easeInOut(range(p, 0.06, PASS_AT))
     const after = range(p, PASS_AT, 1)
     const x = -LENS_X * dolly
+    // Frame sits in the upper part of the shot (headline below it), easing to the lens centre as we dolly in.
+    const y = -0.12 * 2 * startZ * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (1 - dolly)
     const z = dolly < 1 ? THREE.MathUtils.lerp(startZ, -0.04, dolly) : -0.04 - after * 0.5
-    camera.position.set(x, 0, z)
-    camera.lookAt(x, 0, z - 1)
+    camera.position.set(x, y, z)
+    camera.lookAt(x, y, z - 1)
     const passed = z < 0
     view.dolly = dolly
     view.passed = passed
@@ -219,7 +221,7 @@ function Scene({ low }: { low: boolean }) {
         <Lightformer form="rect" color="#ffcf96" intensity={3.5} position={SUN.toArray()} scale={[2, 2, 1]} target={[0, 0, 0]} />
         <Lightformer form="rect" color="#6b7da8" intensity={0.6} position={[4, 0, 2]} scale={[1, 4, 1]} target={[0, 0, 0]} />
       </Environment>
-      <Glasses ref={group} lens="glass" fogMaterials={fog} shadows={!low} />
+      <Glasses ref={group} lens={low ? 'clear' : 'glass'} fogMaterials={fog} shadows={!low} />
       <Sparkles count={low ? 40 : 70} scale={[2.6, 2.2, 2.2]} position={[-1.2, 1.1, 0.9]} size={1.6} speed={0.18} opacity={0.55} noise={0.6} color="#ffd9a8" />
       <WindowLight />
     </>

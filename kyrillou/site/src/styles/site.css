@@ -14,8 +14,8 @@ address { font-style: normal; }
 .tag { display: inline-block; font-size: .7rem; letter-spacing: .12em; padding: .05rem .4rem; border: 1px solid var(--gold); color: var(--champagne); border-radius: 2px; vertical-align: middle; }
 
 .opening { padding-block: 0; }
-.opening .pin { box-sizing: border-box; position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; padding-block: 6rem; }
-.opening h1 { font-size: clamp(2.6rem, 11vw, 8rem); line-height: 1; max-width: 12ch; letter-spacing: -.01em; }
+.opening .pin { box-sizing: border-box; position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem; padding-block: 6rem 4rem; }
+.opening h1 { font-size: clamp(2.6rem, min(8vw, 11vh), 6rem); line-height: 1; max-width: 12ch; letter-spacing: -.01em; }
 .skip { color: var(--taupe); font-size: .9rem; width: fit-content; }
 
 /* Lookbook rows: each frame is a wide row, name and photo plate (TODO) left, details right. */
@@ -75,9 +75,6 @@ address { font-style: normal; }
 .has-journey .visit { min-height: 300svh; }
 .opening h1 { color: #f6dcb4; }
 .skip:focus-visible { opacity: 1 !important; }
-
-/* On phones the frame sits mid-screen, so the headline drops below it. */
-@media (max-width: 48rem) { .opening .pin { justify-content: flex-end; padding-bottom: 5rem; } }
 
 /* Canvas shell: fixed behind the HTML, never affects layout. */
 main, footer { position: relative; z-index: 1; }

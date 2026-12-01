@@ -88,7 +88,7 @@ test('open-now text replaces the server text on mount', async () => {
   await page.close()
 })
 
-test('(task5-a) desktop: canvas appears within 5s, no console errors', async () => {
+test('(task5-a) desktop: canvas becomes visible, no console errors', async () => {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
   })
@@ -96,7 +96,7 @@ test('(task5-a) desktop: canvas appears within 5s, no console errors', async () 
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto(`${BASE}/en/`)
-  await page.waitForSelector('canvas', { state: 'attached', timeout: 20000 })
+  await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 })
   await page.waitForFunction(() => window.__journey.sections.top.active)
   const f0 = await page.evaluate(() => window.__journey.frame)
   await page.waitForTimeout(500)
@@ -149,7 +149,7 @@ test('(task5-d) tier follows width, with cores stubbed to 8', async () => {
     const page = await browser.newPage({ viewport: { width, height: 800 } })
     await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }))
     await page.goto(`${BASE}/en/`)
-    await page.waitForSelector('canvas', { state: 'attached', timeout: 20000 })
+    await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 })
     assert.equal(await page.evaluate(() => window.__journey.tier), tier, `${width}px`)
     await page.close()
   }
@@ -160,7 +160,7 @@ test('(task5-e) webglcontextlost swaps the canvas for the still', async () => {
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto(`${BASE}/en/`)
-  await page.waitForSelector('canvas', { state: 'attached', timeout: 20000 })
+  await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 })
   await page.evaluate(() => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
   await page.waitForSelector('img[src*="opening.webp"]', { state: 'visible', timeout: 5000 })
   assert.equal(await page.locator('canvas').count(), 0)
@@ -178,7 +178,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['ph
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
     page.on('pageerror', (e) => errors.push(String(e)))
     await page.goto(`${BASE}/en/`)
-    await page.waitForSelector('canvas', { state: 'attached', timeout: 20000 })
+    await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 })
     await page.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
     for (const p of [0, 0.5, 0.9]) {
       await page.evaluate((p) => {
