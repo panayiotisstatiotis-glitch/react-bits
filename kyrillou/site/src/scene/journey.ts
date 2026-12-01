@@ -22,6 +22,8 @@ export const journey = {
   >,
   reduced: false,
   tier: 'high' as Tier,
+  /** Frames rendered by the shared clock. */
+  frame: 0,
 }
 ;(window as unknown as { __journey: typeof journey }).__journey = journey
 
@@ -32,16 +34,6 @@ export function startJourney() {
   journey.reduced = reducedMotion()
   journey.tier = baseTier()
   root.classList.toggle('is-reduced', journey.reduced)
-
-  let tick: ((t: number) => void) | undefined
-  let lenis: Lenis | undefined
-  if (!journey.reduced) {
-    lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.085, wheelMultiplier: 0.9 })
-    lenis.on('scroll', ScrollTrigger.update)
-    tick = (t) => lenis!.raf(t * 1000)
-    gsap.ticker.add(tick)
-    gsap.ticker.lagSmoothing(0)
-  }
 
   const items = IDS.map((id) => {
     const el = document.getElementById(id)!
@@ -68,7 +60,18 @@ export function startJourney() {
     })
   sync()
   ScrollTrigger.addEventListener('refresh', sync)
-  window.addEventListener('scroll', sync, { passive: true })
+  if (journey.reduced) window.addEventListener('scroll', sync, { passive: true })
+
+  let tick: ((t: number) => void) | undefined
+  let lenis: Lenis | undefined
+  if (!journey.reduced) {
+    lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.085, wheelMultiplier: 0.9 })
+    // sync after update, inside the frame, so the camera reads this frame's scroll
+    lenis.on('scroll', () => (ScrollTrigger.update(), sync()))
+    tick = (t) => lenis!.raf(t * 1000)
+    gsap.ticker.add(tick)
+    gsap.ticker.lagSmoothing(0)
+  }
 
   return () => {
     ScrollTrigger.removeEventListener('refresh', sync)

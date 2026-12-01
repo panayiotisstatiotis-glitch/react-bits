@@ -3,13 +3,14 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import gsap from 'gsap'
 import { Component, useEffect, useState, type ReactNode } from 'react'
+import { journey } from './journey.ts'
 import { declineTier, useTier } from './useTier.ts'
 
 /** Renders R3F from the shared gsap clock instead of its own rAF loop. */
 function Clock() {
   const advance = useThree((s) => s.advance)
   useEffect(() => {
-    const tick = (t: number) => advance(t * 1000)
+    const tick = (t: number) => (journey.frame++, advance(t * 1000))
     gsap.ticker.add(tick)
     return () => gsap.ticker.remove(tick)
   }, [advance])
