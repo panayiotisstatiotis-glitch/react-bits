@@ -105,6 +105,37 @@ export function lensGeometry() {
   return geo
 }
 
+/** 'glass' = refractive (transmission); 'clear' = cheap reflective glass. */
+export function lensMaterial(lens: 'glass' | 'clear') {
+  return (
+    lens === 'glass'
+      ? new THREE.MeshPhysicalMaterial({
+          transmission: 1,
+          thickness: 0.06,
+          ior: 1.5,
+          roughness: 0,
+          metalness: 0,
+          color: '#fbf8f2',
+          specularIntensity: 1,
+          envMapIntensity: 1.2,
+          // Anti-reflective coating: the faint green-violet sheen real optical lenses have.
+          iridescence: 0.35,
+          iridescenceIOR: 1.35,
+          iridescenceThicknessMinimum: 180,
+          iridescenceThicknessMaximum: 420,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          transparent: true,
+          opacity: 0.14,
+          roughness: 0.04,
+          metalness: 0,
+          color: '#ffffff',
+          envMapIntensity: 1.6,
+          depthWrite: false,
+        })
+  )
+}
+
 export type GlassesProps = {
   /** 'glass' = refractive (transmission); 'clear' = cheap reflective glass. */
   lens: 'glass' | 'clear'
@@ -152,32 +183,7 @@ export const Glasses = forwardRef<THREE.Group, GlassesProps>(function Glasses(
   }, [])
 
   const makeLens = () => {
-    const m =
-      lens === 'glass'
-        ? new THREE.MeshPhysicalMaterial({
-            transmission: 1,
-            thickness: 0.06,
-            ior: 1.5,
-            roughness: 0,
-            metalness: 0,
-            color: '#fbf8f2',
-            specularIntensity: 1,
-            envMapIntensity: 1.2,
-            // Anti-reflective coating: the faint green-violet sheen real optical lenses have.
-            iridescence: 0.35,
-            iridescenceIOR: 1.35,
-            iridescenceThicknessMinimum: 180,
-            iridescenceThicknessMaximum: 420,
-          })
-        : new THREE.MeshPhysicalMaterial({
-            transparent: true,
-            opacity: 0.14,
-            roughness: 0.04,
-            metalness: 0,
-            color: '#ffffff',
-            envMapIntensity: 1.6,
-            depthWrite: false,
-          })
+    const m = lensMaterial(lens)
     lensMaterials?.push(m)
     return m
   }
