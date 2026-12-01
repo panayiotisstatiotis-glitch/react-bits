@@ -1,0 +1,67 @@
+/* Taupe #A39886 on obsidian is ~6.6:1; champagne ~11:1; bone ~15:1 (all AA for small text). */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+main, footer { max-width: 72rem; margin: 0 auto; padding: 0 max(16px, 5vw); }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 400; margin: 0; overflow-wrap: anywhere; }
+p, ul, address { margin: 0; overflow-wrap: anywhere; }
+ul { padding: 0; list-style: none; }
+address { font-style: normal; }
+.scene { padding: clamp(5rem, 14vw, 10rem) 0; }
+.muted { color: var(--taupe); }
+.eyebrow, .label { font-size: .8rem; letter-spacing: .24em; text-transform: uppercase; color: var(--taupe); }
+.label { margin-bottom: 3rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tag { display: inline-block; font-size: .7rem; letter-spacing: .12em; padding: .05rem .4rem; border: 1px solid var(--gold); color: var(--champagne); border-radius: 2px; vertical-align: middle; }
+
+.opening { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; padding-block: 6rem; }
+.opening h1 { font-size: clamp(2.6rem, 11vw, 8rem); line-height: 1; max-width: 12ch; letter-spacing: -.01em; }
+.skip { color: var(--taupe); font-size: .9rem; width: fit-content; }
+
+/* Lookbook rows: each frame is a wide row with an empty plate, name left, details right. */
+.group { margin-bottom: clamp(3rem, 8vw, 6rem); }
+.group-name { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1.5rem; border-bottom: 1px solid var(--umber); padding-bottom: 1rem; }
+.frame { display: grid; gap: .5rem 2rem; grid-template-columns: 1fr; padding: 1.75rem 0; border-bottom: 1px solid var(--umber); }
+.frame h4 { font-size: 1.75rem; }
+.swatches { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .9rem; color: var(--taupe); }
+.swatches i, .swatch-buttons i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .45rem; border: 1px solid var(--umber); vertical-align: -1px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .75rem; }
+.btn { display: inline-block; padding: .7rem 1.1rem; border: 1px solid var(--gold); color: var(--bone); text-decoration: none; border-radius: 2px; transition: background-color .2s var(--ease-out); }
+.btn:hover { background: var(--espresso); }
+.quiet { color: var(--taupe); font-size: .9rem; }
+@media (min-width: 48rem) {
+  .frame { grid-template-columns: 1fr 1.4fr; align-items: start; }
+  .frame > * { grid-column: 2; }
+  .frame h4 { grid-column: 1; grid-row: 1 / span 4; font-size: 2.25rem; }
+}
+
+.view360 { text-align: center; display: grid; gap: 1.5rem; justify-items: center; }
+.view360 h2 { font-size: clamp(2rem, 6vw, 4rem); }
+.stage { width: min(100%, 36rem); aspect-ratio: 16 / 9; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 60%, var(--umber), var(--espresso) 70%); border: 1px solid var(--umber); color: var(--taupe); }
+.swatch-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.swatch-buttons button { font: inherit; color: var(--bone); background: none; border: 1px solid var(--umber); padding: .5rem .9rem; border-radius: 2px; cursor: pointer; }
+.swatch-buttons button[aria-pressed='true'] { border-color: var(--gold); }
+
+.optometrist { display: grid; gap: 2.5rem; grid-template-columns: 1fr; align-items: center; }
+.optometrist h2 { font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 1rem; }
+.photo-slot { aspect-ratio: 4 / 5; max-width: 22rem; display: grid; place-items: center; padding: 1rem; text-align: center; background: var(--espresso); border: 1px dashed var(--gold); color: var(--taupe); }
+.services { margin-top: 2rem; display: grid; gap: .9rem; font-size: 1.15rem; }
+.services li { border-top: 1px solid var(--umber); padding-top: .9rem; }
+@media (min-width: 48rem) { .optometrist { grid-template-columns: 22rem 1fr; gap: 5rem; } }
+
+.wall { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; font-family: var(--serif); font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1.25; margin-bottom: 2rem; }
+.reviews { text-align: center; display: grid; gap: 1rem; justify-items: center; }
+.rating { font-family: var(--serif); font-size: clamp(1.75rem, 5vw, 3rem); }
+
+.visit h2 { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1.5rem; }
+.street { display: block; font-size: 1.25rem; }
+.latin { display: block; font-size: .85rem; color: var(--taupe); margin-top: .25rem; }
+.open-now { margin: 1.5rem 0; color: var(--champagne); }
+.hours { border-collapse: collapse; width: 100%; max-width: 28rem; margin-bottom: 2rem; }
+.hours th, .hours td { text-align: start; font-weight: 400; padding: .5rem 0; border-top: 1px solid var(--umber); }
+.hours th { color: var(--taupe); padding-inline-end: 1rem; }
+.hours td span + span::before { content: ' · '; color: var(--taupe); }
+.footer { padding-block: 4rem; border-top: 1px solid var(--umber); display: grid; gap: 1rem; font-size: .9rem; }
+.footer .hours.compact { font-size: .85rem; }
+.brand-mark { font-family: var(--serif); font-size: 1.5rem; }
+.socials, .lang { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.lang [aria-current] { color: var(--bone); }

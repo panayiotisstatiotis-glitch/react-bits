@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import '@fontsource-variable/noto-serif-display/standard.css'
 import '@fontsource-variable/commissioner/wght.css'
 import '../../src/styles/tokens.css'
+import '../../src/styles/site.css'
 import { locales, getDict, type Locale } from '../../src/i18n/index.ts'
 import { opticianJsonLd, SITE_URL } from '../../src/lib/seo.ts'
 
