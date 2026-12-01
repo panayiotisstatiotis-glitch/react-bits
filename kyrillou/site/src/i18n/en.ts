@@ -21,6 +21,7 @@ const en = {
     sun: 'Sunglasses',
     kids: 'Kids',
     brand: 'Brand — TODO',
+    photo: 'Frame photo — TODO',
     ask: 'Ask about this frame in store',
     directions: 'Directions',
     colourways: 'Colourways',

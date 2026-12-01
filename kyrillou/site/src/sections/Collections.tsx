@@ -15,8 +15,9 @@ export default function Collections({ t, locale }: { t: Dict; locale: Locale }) 
           <div className="frames">
             {FRAMES.filter((f) => f.collection === g).map((f) => (
               <article key={f.id} className="frame" data-frame={f.id}>
-                <h4>{f.name}</h4>
-                <p className="muted">{c.brand} <span className="tag">{t.todo}</span></p>
+                <h4>{f.name} <span className="tag">{t.todo}</span></h4>
+                <div className="photo-slot frame-photo" role="img" aria-label={`${f.name}: ${c.photo}`}><span>{c.photo}</span></div>
+                <p className="muted">{c.brand}</p>
                 <p>{f.material[locale]}</p>
                 <ul className="swatches" aria-label={c.colourways}>
                   {f.colorways.map((w) => (

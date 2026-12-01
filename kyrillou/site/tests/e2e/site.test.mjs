@@ -7,10 +7,14 @@ const { chromium } = require('playwright')
 
 const PORT = 4791
 const BASE = `http://127.0.0.1:${PORT}`
-const GOOGLE = 'https://www.google.com/maps/dir/?api=1&destination=34.774459,32.418925&destination_place_id=ChIJZ5ByjZgH5xQRPqAQ7rplSpk'
-const APPLE = 'https://maps.apple.com/?daddr=34.774459,32.418925&q=Kyrillou%20Eyecare'
+import { SHOP } from '../../src/lib/shop.ts'
+import { getDict } from '../../src/i18n/index.ts'
+const GOOGLE = SHOP.googleDirections
+const APPLE = SHOP.appleDirections
 const ASK = { en: 'Ask about this frame in store', el: 'Ρωτήστε για αυτόν τον σκελετό στο κατάστημα' }
-const ROWS = ['09:00–13:00', '15:00–19:00', '09:00–14:00']
+const FULL = ['09:00–13:00', '15:00–19:00']
+// Monday first; null = closed
+const WEEK = [FULL, FULL, ['09:00–13:00'], FULL, FULL, ['09:00–14:00'], null]
 
 let server, browser
 before(async () => {
@@ -31,9 +35,15 @@ for (const locale of ['en', 'el']) {
     const html = await (await fetch(`${BASE}/${locale}/`)).text()
     assert.ok(html.includes('+357 26 935333'))
     assert.ok(html.includes('Nikodimou Mylona 24–28'))
-    for (const r of ROWS) assert.ok(html.includes(r), r)
     const body = html.slice(html.indexOf('id="visit"'), html.indexOf('<footer'))
-    assert.equal((body.match(/<tr[ >]/g) ?? []).length, 7)
+    const t = getDict(locale)
+    const rows = [...body.matchAll(/<tr><th scope="row">([^<]*)<\/th><td>(.*?)<\/td><\/tr>/g)]
+    assert.equal(rows.length, 7)
+    rows.forEach(([, day, cell], i) => {
+      assert.equal(day, t.days[i])
+      const got = WEEK[i] ? [...cell.matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]) : cell
+      assert.deepEqual(got, WEEK[i] ?? t.closed, day)
+    })
     assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1)
   })
 

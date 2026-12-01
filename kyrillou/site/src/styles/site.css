@@ -17,7 +17,7 @@ address { font-style: normal; }
 .opening h1 { font-size: clamp(2.6rem, 11vw, 8rem); line-height: 1; max-width: 12ch; letter-spacing: -.01em; }
 .skip { color: var(--taupe); font-size: .9rem; width: fit-content; }
 
-/* Lookbook rows: each frame is a wide row with an empty plate, name left, details right. */
+/* Lookbook rows: each frame is a wide row, name and photo plate (TODO) left, details right. */
 .group { margin-bottom: clamp(3rem, 8vw, 6rem); }
 .group-name { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1.5rem; border-bottom: 1px solid var(--umber); padding-bottom: 1rem; }
 .frame { display: grid; gap: .5rem 2rem; grid-template-columns: 1fr; padding: 1.75rem 0; border-bottom: 1px solid var(--umber); }
@@ -31,7 +31,8 @@ address { font-style: normal; }
 @media (min-width: 48rem) {
   .frame { grid-template-columns: 1fr 1.4fr; align-items: start; }
   .frame > * { grid-column: 2; }
-  .frame h4 { grid-column: 1; grid-row: 1 / span 4; font-size: 2.25rem; }
+  .frame h4 { grid-column: 1; grid-row: 1; font-size: 2.25rem; }
+  .frame .frame-photo { grid-column: 1; grid-row: 2 / span 4; }
 }
 
 .view360 { text-align: center; display: grid; gap: 1.5rem; justify-items: center; }
@@ -43,6 +44,7 @@ address { font-style: normal; }
 
 .optometrist { display: grid; gap: 2.5rem; grid-template-columns: 1fr; align-items: center; }
 .optometrist h2 { font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 1rem; }
+.frame-photo { aspect-ratio: 4 / 3; max-width: 16rem; margin: .5rem 0; font-size: .85rem; }
 .photo-slot { aspect-ratio: 4 / 5; max-width: 22rem; display: grid; place-items: center; padding: 1rem; text-align: center; background: var(--espresso); border: 1px dashed var(--gold); color: var(--taupe); }
 .services { margin-top: 2rem; display: grid; gap: .9rem; font-size: 1.15rem; }
 .services li { border-top: 1px solid var(--umber); padding-top: .9rem; }
