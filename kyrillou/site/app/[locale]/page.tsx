@@ -6,6 +6,7 @@ import Optometrist from '../../src/sections/Optometrist.tsx'
 import Brands from '../../src/sections/Brands.tsx'
 import Reviews from '../../src/sections/Reviews.tsx'
 import Visit from '../../src/sections/Visit.tsx'
+import SceneLoader from '../../src/scene/SceneLoader.tsx'
 import Footer from '../../src/sections/Footer.tsx'
 
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
@@ -13,6 +14,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const t = getDict(locale)
   return (
     <>
+      <SceneLoader />
       <main>
         <Opening t={t} />
       <Collections t={t} locale={locale} />

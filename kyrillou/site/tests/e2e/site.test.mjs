@@ -85,3 +85,55 @@ test('open-now text replaces the server text on mount', async () => {
   await page.waitForFunction(() => /^(Open now|Closed)/.test(document.querySelector('[data-open-now]').textContent))
   await page.close()
 })
+
+test('(task5-a) desktop: canvas appears within 5s, no console errors', async () => {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+  })
+  const errors = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.goto(`${BASE}/en/`)
+  await page.waitForSelector('canvas', { timeout: 5000 })
+  await page.waitForFunction(() => window.__journey.sections.top.active)
+  assert.deepEqual(errors, [])
+  await page.close()
+})
+
+test('(task5-b) reduced motion: no lenis, no canvas, every heading reachable', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/en/`)
+  await page.waitForFunction(() => window.__journey)
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('lenis')), false)
+  assert.equal(await page.locator('canvas').count(), 0)
+  for (const h of await page.locator('main h1, main h2').all()) {
+    await h.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(350)
+    assert.ok(await h.isVisible())
+    assert.ok(Number(await h.evaluate((el) => getComputedStyle(el.closest('section')).opacity)) >= 0.99)
+  }
+  await ctx.close()
+})
+
+test('(task5-c) no WebGL: no canvas, opening still shown, no errors, Visit present', async () => {
+  const b = await chromium.launch({ args: ['--disable-webgl', '--disable-gpu'] })
+  const page = await b.newPage({ viewport: { width: 1280, height: 800 } })
+  const errors = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.goto(`${BASE}/en/`)
+  await page.waitForSelector('img[src*="opening.webp"]', { state: 'visible', timeout: 5000 })
+  assert.equal(await page.locator('canvas').count(), 0)
+  assert.equal(await page.locator('#visit').count(), 1)
+  assert.deepEqual(errors, [])
+  await b.close()
+})
+
+test('(task5-d) narrow viewport is the low tier', async () => {
+  const page = await browser.newPage({ viewport: { width: 600, height: 800 } })
+  await page.goto(`${BASE}/en/`)
+  await page.waitForSelector('canvas', { timeout: 5000 })
+  assert.equal(await page.evaluate(() => window.__journey.tier), 'low')
+  await page.close()
+})
