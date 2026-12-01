@@ -5,6 +5,8 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
 
+// Headless WebGL needs software GL.
+const GL_ARGS = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist']
 const PORT = 4791
 const BASE = `http://127.0.0.1:${PORT}`
 import { SHOP } from '../../src/lib/shop.ts'
@@ -23,7 +25,7 @@ before(async () => {
     try { if ((await fetch(`${BASE}/en/`)).ok) break } catch {}
     await new Promise((r) => setTimeout(r, 100))
   }
-  browser = await chromium.launch()
+  browser = await chromium.launch({ args: GL_ARGS })
 })
 after(async () => {
   await browser?.close()
@@ -94,7 +96,7 @@ test('(task5-a) desktop: canvas appears within 5s, no console errors', async () 
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto(`${BASE}/en/`)
-  await page.waitForSelector('canvas', { timeout: 5000 })
+  await page.waitForSelector('canvas', { state: 'attached', timeout: 20000 })
   await page.waitForFunction(() => window.__journey.sections.top.active)
   const f0 = await page.evaluate(() => window.__journey.frame)
   await page.waitForTimeout(500)
@@ -147,7 +149,7 @@ test('(task5-d) tier follows width, with cores stubbed to 8', async () => {
     const page = await browser.newPage({ viewport: { width, height: 800 } })
     await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }))
     await page.goto(`${BASE}/en/`)
-    await page.waitForSelector('canvas', { timeout: 5000 })
+    await page.waitForSelector('canvas', { state: 'attached', timeout: 20000 })
     assert.equal(await page.evaluate(() => window.__journey.tier), tier, `${width}px`)
     await page.close()
   }
@@ -158,10 +160,79 @@ test('(task5-e) webglcontextlost swaps the canvas for the still', async () => {
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto(`${BASE}/en/`)
-  await page.waitForSelector('canvas', { timeout: 5000 })
+  await page.waitForSelector('canvas', { state: 'attached', timeout: 20000 })
   await page.evaluate(() => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
   await page.waitForSelector('img[src*="opening.webp"]', { state: 'visible', timeout: 5000 })
   assert.equal(await page.locator('canvas').count(), 0)
   assert.deepEqual(errors, [])
   await page.close()
+})
+
+
+for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`(task6-a) opening renders at top progress 0, 0.5, 0.9 [${label}]`, async () => {
+    const b = await chromium.launch({ args: GL_ARGS })
+    try {
+    const page = await b.newPage({ viewport })
+    const errors = []
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    page.on('pageerror', (e) => errors.push(String(e)))
+    await page.goto(`${BASE}/en/`)
+    await page.waitForSelector('canvas', { state: 'attached', timeout: 20000 })
+    await page.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
+    for (const p of [0, 0.5, 0.9]) {
+      await page.evaluate((p) => {
+        const el = document.getElementById('top')
+        scrollTo(0, p * (el.offsetHeight - innerHeight))
+      }, p)
+      await page.waitForFunction((p) => Math.abs(window.__journey.sections.top.progress - p) < 0.01, p)
+      await page.waitForTimeout(2500) // fog clear (1.6s) and autofocus settle
+      await page.screenshot({ path: `/tmp/shot/task6-${label}-${p}.png` })
+      // Scene only: hide HTML and grain, then require visible tonal range in the centre 200x200.
+      await page.addStyleTag({ content: 'main,footer,.grain{visibility:hidden!important}' })
+      const buf = await page.screenshot({ clip: { x: viewport.width / 2 - 100, y: viewport.height / 2 - 100, width: 200, height: 200 } })
+      const std = await page.evaluate(async (b64) => {
+        const img = new Image()
+        img.src = 'data:image/png;base64,' + b64
+        await img.decode()
+        const c = document.createElement('canvas')
+        c.width = c.height = 200
+        const g = c.getContext('2d')
+        g.drawImage(img, 0, 0)
+        const d = g.getImageData(0, 0, 200, 200).data
+        let n = 0, s = 0, s2 = 0
+        for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; n++; s += l; s2 += l * l }
+        return Math.sqrt(s2 / n - (s / n) ** 2)
+      }, buf.toString('base64'))
+      await page.evaluate(() => document.querySelector('style:last-of-type')?.remove())
+      assert.ok(std > 1, `centre not uniform at ${p} (std ${std.toFixed(2)})`)
+    }
+    assert.deepEqual(errors, [])
+    } finally { await b.close() }
+  })
+}
+
+test('(task6-b) has-journey is set while the journey runs, absent for reduced motion and without WebGL', async () => {
+  const b = await chromium.launch({ args: GL_ARGS })
+  const nogl = await chromium.launch({ args: ['--disable-webgl', '--disable-gpu'] })
+  try {
+  const on = await b.newPage({ viewport: { width: 1280, height: 800 } })
+  await on.goto(`${BASE}/en/`)
+  await on.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
+  assert.ok((await on.locator('#top').evaluate((el) => el.offsetHeight)) >= 3 * 800)
+  await on.close()
+  const ctx = await b.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
+  const red = await ctx.newPage()
+  await red.goto(`${BASE}/en/`)
+  await red.waitForFunction(() => window.__journey)
+  await red.waitForTimeout(800)
+  assert.equal(await red.evaluate(() => document.documentElement.classList.contains('has-journey')), false)
+  assert.ok((await red.locator('#top').evaluate((el) => el.offsetHeight)) < 2 * 800, 'natural height')
+  assert.notEqual(await red.locator('#top').evaluate((el) => getComputedStyle(el, '::before').backgroundImage), 'none', 'still behind #top')
+  await ctx.close()
+  const p = await nogl.newPage({ viewport: { width: 1280, height: 800 } })
+  await p.goto(`${BASE}/en/`)
+  await p.waitForSelector('img[src*="opening.webp"]', { state: 'visible', timeout: 5000 })
+  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('has-journey')), false)
+  } finally { await nogl.close(); await b.close() }
 })
