@@ -26,7 +26,7 @@ const PASS_AT = 0.6 // scroll progress where the camera crosses the lens plane
 function Rig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const size = useThree((s) => s.size)
-  const st = useRef({ blur: 0, flood: 0, tiltX: 0, tiltY: 0 })
+  const st = useRef({ blur: 0, flood: 0, beyond: 0, tiltX: 0, tiltY: 0 })
   const fine = useRef(finePointer())
 
   useFrame((state, dt) => {
@@ -56,15 +56,18 @@ function Rig() {
     journey.pointerX = st.current.tiltX
     journey.pointerY = st.current.tiltY
 
+    // 0 → 1 over the last stretch before the lens, where the glass fills the screen.
+    const closeness = passed ? 0 : 1 - Math.min(1, Math.max(0, z / 0.9))
     // Focus: too close to the glass blurs the view; once through, autofocus snaps it sharp.
-    const blurTarget = passed ? 0 : range(p, 0.42, PASS_AT) * 16
+    const blurTarget = passed ? 0 : closeness * 14
     st.current.blur = damp(st.current.blur, blurTarget, passed ? 6.5 : 18, dt)
     const b = st.current.blur
     if (dom.world) dom.world.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : 'none'
 
     if (dom.flood) {
-      const target = passed ? 0 : range(p, 0.38, PASS_AT) * 0.85
-      st.current.flood = damp(st.current.flood, target, passed ? 3 : 18, dt)
+      // Stepping into sunlight: a clean warm wash peaks at the lens, then the eyes adjust.
+      const target = passed ? 0 : closeness ** 2 * 0.8
+      st.current.flood = damp(st.current.flood, target, passed ? 2.6 : 18, dt)
       dom.flood.style.opacity = st.current.flood.toFixed(3)
     }
 
@@ -76,9 +79,11 @@ function Rig() {
       }
       if (dom.cue) dom.cue.style.opacity = String(1 - range(p, 0, 0.05))
       if (dom.beyond) {
-        const v = range(p, PASS_AT, PASS_AT + 0.05)
+        // Arrives with the focus snap, on time rather than scroll, so it settles even if you stop.
+        st.current.beyond = damp(st.current.beyond, passed ? 1 : 0, 5, dt)
+        const v = st.current.beyond
         dom.beyond.style.opacity = v.toFixed(3)
-        dom.beyond.style.visibility = v > 0 ? 'visible' : 'hidden'
+        dom.beyond.style.visibility = v > 0.002 ? 'visible' : 'hidden'
       }
     }
     dom.stage?.classList.toggle('is-beyond', journey.passed)

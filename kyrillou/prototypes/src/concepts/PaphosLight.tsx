@@ -4,8 +4,8 @@ import { Environment, Lightformer, Sparkles } from '@react-three/drei'
 import { useEffect, useMemo, useRef } from 'react'
 import { Glasses } from '../Glasses'
 import { Stage, journey } from '../Stage'
+import { damp } from '../scroll'
 import { causticTexture, plasterTexture, shutterTexture } from '../textures'
-import { Bokeh } from './Darkroom'
 import { useFogClear } from './useFogClear'
 
 const WALL_Z = -0.85
@@ -35,6 +35,54 @@ function Sun({ target }: { target: THREE.Object3D }) {
       distance={14}
       castShadow
     />
+  )
+}
+
+/**
+ * The world beyond the lens: the same window light, now far behind and out of focus.
+ * A soft pool from the upper left, crossed by blurred shutter bands that drift very slowly.
+ */
+function WindowLight() {
+  const mesh = useRef<THREE.Mesh>(null)
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uAspect: { value: 1 }, uOpacity: { value: 0 } },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+        fragmentShader: /* glsl */ `
+          uniform float uTime; uniform float uAspect; uniform float uOpacity;
+          varying vec2 vUv;
+          void main() {
+            vec2 uv = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float pool = exp(-2.4 * length((uv - vec2(-0.4, 0.34)) * vec2(0.75, 1.05)));
+            vec2 r = mat2(0.906, 0.423, -0.423, 0.906) * uv; // bands at the shutter angle
+            float bands = smoothstep(0.1, 0.95, 0.5 + 0.5 * sin(r.y * 8.0 + uTime * 0.05));
+            float light = pool * (0.4 + 0.6 * bands) * (0.92 + 0.08 * sin(uTime * 0.15));
+            vec3 base = vec3(0.0058, 0.0044, 0.0033);
+            vec3 sun = vec3(0.90, 0.52, 0.22);
+            gl_FragColor = vec4(base + sun * light * 0.2, uOpacity);
+            #include <colorspace_fragment>
+          }`,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  useFrame((state, dt) => {
+    const u = mat.uniforms
+    if (!journey.reduced) u.uTime.value += dt
+    u.uAspect.value = state.size.width / state.size.height
+    u.uOpacity.value = damp(u.uOpacity.value, journey.passed ? 1 : 0, 4, dt)
+    if (mesh.current) mesh.current.visible = u.uOpacity.value > 0.002
+  })
+  return (
+    <mesh ref={mesh} material={mat} frustumCulled={false} renderOrder={-1}>
+      <planeGeometry args={[2, 2]} />
+    </mesh>
   )
 }
 
@@ -105,7 +153,7 @@ function Scene() {
         noise={0.6}
         color="#ffd9a8"
       />
-      <Bokeh colors={['#ffcf96', '#f2b46b', '#ffe6c2', '#c97a3a']} />
+      <WindowLight />
     </>
   )
 }

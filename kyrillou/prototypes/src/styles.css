@@ -248,8 +248,7 @@ body {
   inset: 0;
   opacity: 0;
   pointer-events: none;
-  background: radial-gradient(60% 60% at 45% 45%, #ffe7c4 0%, #f2b46b 45%, rgb(120 70 30 / 0) 100%);
-  mix-blend-mode: screen;
+  background: radial-gradient(120% 90% at 30% 15%, #fbeedb 0%, #f1d7ae 55%, #ddb47a 100%);
 }
 
 /* Film grain: static texture, stepped so it reads as grain rather than motion. */
