@@ -1,0 +1,33 @@
+:root {
+  --obsidian: #0e0c0a;
+  --espresso: #1a1410;
+  --umber: #2b221b;
+  --bone: #eee7db;
+  --taupe: #a39886;
+  --champagne: #d8c29d;
+  --gold: #b08d57;
+  --fascia: #1e2b3c;
+  --serif: 'Noto Serif Display Variable', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Commissioner Variable', 'Helvetica Neue', Arial, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--obsidian);
+  color: var(--bone);
+}
+body {
+  margin: 0;
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--champagne);
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
