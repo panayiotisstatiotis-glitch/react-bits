@@ -1,11 +1,35 @@
 import type { ReactNode } from 'react'
+import type { Metadata } from 'next'
 import '@fontsource-variable/noto-serif-display/standard.css'
 import '@fontsource-variable/commissioner/wght.css'
 import '../../src/styles/tokens.css'
-import { locales, type Locale } from '../../src/i18n/index.ts'
+import { locales, getDict, type Locale } from '../../src/i18n/index.ts'
+import { opticianJsonLd, SITE_URL } from '../../src/lib/seo.ts'
 
 export const dynamicParams = false
 export const generateStaticParams = () => locales.map((locale) => ({ locale }))
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = (await params).locale as Locale
+  const t = getDict(locale)
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: t.metaTitle,
+    description: t.metaDescription,
+    alternates: {
+      canonical: `/${locale}/`,
+      languages: { en: '/en/', el: '/el/', 'x-default': '/en/' },
+    },
+    openGraph: {
+      title: t.metaTitle,
+      description: t.metaDescription,
+      url: `/${locale}/`,
+      locale: locale === 'el' ? 'el_GR' : 'en_GB',
+      type: 'website',
+      images: [`/og-${locale}.png`], // TODO: og images (Task 10)
+    },
+  }
+}
 
 export default async function Layout({
   children,
@@ -17,7 +41,13 @@ export default async function Layout({
   const locale = (await params).locale as Locale
   return (
     <html lang={locale}>
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(opticianJsonLd(locale)).replace(/</g, '\\u003c') }}
+        />
+        {children}
+      </body>
     </html>
   )
 }
