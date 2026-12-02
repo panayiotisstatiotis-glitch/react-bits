@@ -162,60 +162,169 @@ function fitSurface(points, cx, cy) {
   return A.map((r, i) => r[4] / r[i])
 }
 
-const RINGS = 5, SEGMENTS = 64
+const RINGS = 5, SEGMENTS = 64, GRID = 256
+const DEPTH = 0.08 // how far from the lens surface (units) a frame triangle still counts as the rim
+const SHARD_TRIS = 200 // frame charts smaller than this never count as rim
+
+/** Fill the xy-projected triangles ([ax, ay, bx, by, cx, cy]) into a GRID x GRID occupancy grid. */
+function fillGrid(tris, x0, y0, cell) {
+  const g = new Uint8Array(GRID * GRID)
+  for (const [ax, ay, bx, by, cx, cy] of tris) {
+    const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+    if (!d) continue
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / cell)), i1 = Math.min(GRID - 1, Math.ceil((Math.max(ax, bx, cx) - x0) / cell))
+    const j0 = Math.max(0, Math.floor((Math.min(ay, by, cy) - y0) / cell)), j1 = Math.min(GRID - 1, Math.ceil((Math.max(ay, by, cy) - y0) / cell))
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const x = x0 + (i + 0.5) * cell, y = y0 + (j + 0.5) * cell
+        const l1 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d, l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d
+        if (l1 >= 0 && l2 >= 0 && l1 + l2 <= 1) g[j * GRID + i] = 1
+      }
+  }
+  return g
+}
+/** Morphological opening with a (2r+1) square: drops hairlines and specks, keeps solid areas. */
+function open(g, r = 2) {
+  const pass = (src, keepIfAll) => {
+    const out = new Uint8Array(src.length)
+    for (let j = 0; j < GRID; j++)
+      for (let i = 0; i < GRID; i++) {
+        let all = 1, any = 0
+        for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+          const x = i + di, y = j + dj
+          const v = x >= 0 && y >= 0 && x < GRID && y < GRID ? src[y * GRID + x] : 0
+          all &= v, any |= v
+        }
+        out[j * GRID + i] = keepIfAll ? all : any
+      }
+    return out
+  }
+  return pass(pass(g, 1), 0)
+}
+/** Connected 4-neighbour regions of a grid after growing it 2 cells (to bridge hairline gaps): their areas in cells. */
+function regions(g) {
+  const grown = new Uint8Array(g.length)
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) if (g[j * GRID + i]) for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+    const x = i + di, y = j + dj
+    if (x >= 0 && y >= 0 && x < GRID && y < GRID) grown[y * GRID + x] = 1
+  }
+  const seen = new Uint8Array(g.length), out = [], stack = []
+  for (let s0 = 0; s0 < g.length; s0++) {
+    if (!grown[s0] || seen[s0]) continue
+    let n = 0
+    stack.push(s0)
+    seen[s0] = 1
+    while (stack.length) {
+      const q = stack.pop()
+      n++
+      for (const r of [q % GRID > 0 ? q - 1 : -1, q % GRID < GRID - 1 ? q + 1 : -1, q >= GRID ? q - GRID : -1, q < g.length - GRID ? q + GRID : -1])
+        if (r >= 0 && grown[r] && !seen[r]) (seen[r] = 1), stack.push(r)
+    }
+    out.push(n)
+  }
+  return out.sort((x, y) => y - x)
+}
+
 /**
  * The generated lens surfaces are shredded (shards, lumps), so the glass is rebuilt instead of
  * cut out of the model: per lens, the convex outline of the big lens charts and a smooth fitted
- * surface. Tinted lenses get smoothed per-vertex colours sampled from the model's lens texels.
- * Adds a mesh named "lens" and removes the lens triangles from the frame primitive.
+ * surface. The outline is then clipped to the rim: along each direction it stops where the first
+ * rim triangle (frame triangles at the lens depth) begins, so the glass never overshoots the
+ * frame. Frame shards left inside the lens are removed. Tinted lenses get smoothed per-vertex colours
+ * sampled from the model's lens texels. Adds a mesh named "lens" and removes the lens triangles from the
+ * frame primitive. Fails loudly when a side does not look like exactly one convex lens.
  */
 function replaceLenses(doc, { group, core, owner, sample }, tinted) {
   const root = doc.getRoot()
-  const frameMesh = root.listMeshes()[0], frame = frameMesh.listPrimitives()[0]
+  const frame = root.listMeshes()[0].listPrimitives()[0]
   const pos = frame.getAttribute('POSITION'), uvs = frame.getAttribute('TEXCOORD_0'), idx = frame.getIndices().getArray()
   const P = (v) => pos.getElement(v, [])
+  const tris = group.length
+  const centroid = (t) => [0, 1, 2].map((k) => (P(idx[3 * t])[k] + P(idx[3 * t + 1])[k] + P(idx[3 * t + 2])[k]) / 3)
+  const chartTris = new Map()
+  for (let t = 0; t < tris; t++) chartTris.set(owner[t], (chartTris.get(owner[t]) ?? 0) + 1)
   // Vertices of the core lens charts, grouped per chart; tiny charts (nose pads) are dropped, then split left/right.
   const charts = new Map()
-  for (let t = 0; t < core.length; t++) if (core[t]) for (let k = 0; k < 3; k++) (charts.get(owner[t]) ?? charts.set(owner[t], new Set()).get(owner[t])).add(idx[3 * t + k])
-  const extent = (set) => {
+  for (let t = 0; t < tris; t++) if (core[t]) for (let k = 0; k < 3; k++) (charts.get(owner[t]) ?? charts.set(owner[t], new Set()).get(owner[t])).add(idx[3 * t + k])
+  const info = [...charts.entries()].map(([id, set]) => {
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
     for (const v of set) P(v).forEach((c, k) => ((lo[k] = Math.min(lo[k], c)), (hi[k] = Math.max(hi[k], c))))
-    return { size: Math.max(...hi.map((h, k) => h - lo[k])), x: (lo[0] + hi[0]) / 2 }
-  }
-  const info = [...charts.values()].map((set) => ({ set, ...extent(set) }))
+    return { id, set, size: Math.max(...hi.map((h, k) => h - lo[k])), x: (lo[0] + hi[0]) / 2 }
+  })
   const biggest = Math.max(...info.map((c) => c.size))
-  const sides = [[], []]
-  for (const c of info) if (c.size >= 0.3 * biggest) for (const v of c.set) sides[c.x < 0 ? 0 : 1].push(v)
-  needs(sides.every((s) => s.length > 30), 'could not find a lens on both sides of the frame (check the lens rule in scripts/frames.config.mjs)')
-  const position = [], normal = [], color = [], index = []
-  for (const verts of sides) {
-    const pts = verts.map(P)
+  const sides = [0, 1].map(() => ({ ids: new Set(), verts: [] }))
+  for (const c of info) if (c.size >= 0.3 * biggest) { const sd = sides[c.x < 0 ? 0 : 1]; sd.ids.add(c.id); sd.verts.push(...c.set) }
+  needs(sides.every((s) => s.verts.length > 30), 'could not find a lens on both sides of the frame (check the lens rule in scripts/frames.config.mjs)')
+  const drop = new Uint8Array(tris) // frame shards inside a lens
+  for (const sd of sides) {
+    const pts = sd.verts.map(P)
     const hull = convexHull(pts)
     const cx = hull.reduce((a, q) => a + q[0], 0) / hull.length, cy = hull.reduce((a, q) => a + q[1], 0) / hull.length
+    needs(Math.abs(cx) > 0.05, `a lens centre at x=${cx.toFixed(3)} is not on one side of the frame: a stray lens chart was picked up`)
+    const span = Math.max(...hull.map((q) => Math.hypot(q[0] - cx, q[1] - cy))) * 2.6, x0 = cx - span / 2, y0 = cy - span / 2, cell = span / GRID
     const c = fitSurface(pts, cx, cy)
-    const base = position.length / 3
-    for (let i = 0; i <= SEGMENTS * RINGS; i++) {
-      const ring = i === 0 ? 0 : Math.ceil(i / SEGMENTS), a = ((i === 0 ? 0 : (i - 1) % SEGMENTS) / SEGMENTS) * Math.PI * 2
-      const d = [Math.cos(a), Math.sin(a)]
-      // radius of the hull along this direction (convex: the farthest valid hit)
-      let R = 0
+    const surf = (x, y) => c[0] + c[1] * (x - cx) + c[2] * (y - cy) + c[3] * ((x - cx) ** 2 + (y - cy) ** 2)
+    const xy = (t) => [0, 1, 2].flatMap((k) => P(idx[3 * t + k]).slice(0, 2))
+    // The convex outline must be the lens: its area is close to the area of the lens charts.
+    const union = fillGrid([...Array(tris).keys()].filter((t) => core[t] && sd.ids.has(owner[t])).map(xy), x0, y0, cell)
+    const unionArea = union.reduce((n, v) => n + v, 0) * cell * cell
+    const hullArea = Math.abs(hull.reduce((a, q, i) => a + cross(q, hull[(i + 1) % hull.length]), 0)) / 2
+    needs(hullArea <= 1.35 * unionArea, `the lens outline is concave: its convex hull (${hullArea.toFixed(4)}) is ${(hullArea / unionArea).toFixed(2)}x the area of the lens charts (${unionArea.toFixed(4)}); a convex rebuild would over-fill it`)
+    const parts = regions(union)
+    needs(parts.length === 1 || parts[1] < 0.15 * parts[0], `found ${parts.filter((n) => n >= 0.15 * parts[0]).length} separate lens regions on one side, expected exactly one lens per side`)
+    // Rim: frame triangles at the lens depth, ignoring shards.
+    const rimTris = []
+    for (let t = 0; t < tris; t++) {
+      if (group[t] >= 0 || chartTris.get(owner[t]) < SHARD_TRIS) continue
+      const m = centroid(t)
+      if (Math.abs(m[2] - surf(m[0], m[1])) < DEPTH) rimTris.push(xy(t))
+    }
+    const rim = open(fillGrid(rimTris, x0, y0, cell)) // solid rim only: loose rim bits and shards do not clip the glass
+    const at = (x, y) => {
+      const i = Math.floor((x - x0) / cell), j = Math.floor((y - y0) / cell)
+      return i >= 0 && j >= 0 && i < GRID && j < GRID && rim[j * GRID + i]
+    }
+    let R = Array.from({ length: SEGMENTS }, (_, k) => {
+      const a = (k / SEGMENTS) * Math.PI * 2, d = [Math.cos(a), Math.sin(a)]
+      let R0 = 0 // radius of the hull along this direction (convex: the farthest valid hit)
       for (let e = 0; e < hull.length; e++) {
         const p = [hull[e][0] - cx, hull[e][1] - cy], q = hull[(e + 1) % hull.length], ed = [q[0] - hull[e][0], q[1] - hull[e][1]]
         const den = cross(d, ed)
         if (!den) continue
-        const t = cross(p, ed) / den, u = cross(p, d) / den
-        if (t > 0 && u >= 0 && u <= 1) R = Math.max(R, t)
+        const tt = cross(p, ed) / den, u = cross(p, d) / den
+        if (tt > 0 && u >= 0 && u <= 1) R0 = Math.max(R0, tt)
       }
-      const r = (ring / RINGS) * R * 1.01 // slightly oversized, so it sits in the groove
-      const dx = d[0] * r, dy = d[1] * r
+      for (let r = 0.5 * R0; r <= R0; r += cell / 2) if (at(cx + d[0] * r, cy + d[1] * r)) return r + cell // stop one cell under the rim: no gap to see through
+      return R0
+    })
+    R = R.map((_, k) => [-2, -1, 0, 1, 2].map((o) => R[(k + o + SEGMENTS) % SEGMENTS]).sort((x, y) => x - y)[2]) // median: drops spikes
+    const area = R.reduce((a, r, k) => a + 0.5 * r * R[(k + 1) % SEGMENTS] * Math.sin((Math.PI * 2) / SEGMENTS), 0)
+    needs(area >= 0.5 * unionArea, `the lens clipped to the rim (${area.toFixed(4)}) is much smaller than its charts (${unionArea.toFixed(4)}): the rim detection is off for this frame`)
+    Object.assign(sd, { cx, cy, c, R, pts })
+    for (let t = 0; t < tris; t++) {
+      if (group[t] >= 0) continue
+      const m = centroid(t), k = Math.round((Math.atan2(m[1] - cy, m[0] - cx) / (Math.PI * 2)) * SEGMENTS + SEGMENTS) % SEGMENTS
+      // a frame triangle inside the glass outline that is not part of the solid rim is a shard
+      const rr = Math.hypot(m[0] - cx, m[1] - cy), near = Math.abs(m[2] - surf(m[0], m[1])) < DEPTH
+      if (rr < R[k] && near && !at(m[0], m[1])) drop[t] = 1
+      else if (rr < 1.12 * R[k] && near && chartTris.get(owner[t]) < SHARD_TRIS) drop[t] = 1 // shards just outside the glass edge)
+    }
+  }
+  const position = [], normal = [], color = [], index = []
+  for (const { verts, cx, cy, c, R, pts } of sides) {
+    const base = position.length / 3
+    for (let i = 0; i <= SEGMENTS * RINGS; i++) {
+      const ring = i === 0 ? 0 : Math.ceil(i / SEGMENTS), k = i === 0 ? 0 : (i - 1) % SEGMENTS, a = (k / SEGMENTS) * Math.PI * 2
+      const r = (ring / RINGS) * R[k]
+      const dx = Math.cos(a) * r, dy = Math.sin(a) * r
       position.push(cx + dx, cy + dy, c[0] + c[1] * dx + c[2] * dy + c[3] * (dx * dx + dy * dy))
       const n = [-(c[1] + 2 * c[3] * dx), -(c[2] + 2 * c[3] * dy), 1], len = Math.hypot(...n)
       normal.push(n[0] / len, n[1] / len, n[2] / len)
       if (tinted) {
-        // average colour of the 12 nearest lens vertices: smooth, keeps the gradient
-        const near = pts.map((q, k) => [(q[0] - cx - dx) ** 2 + (q[1] - cy - dy) ** 2, k]).sort((x, y) => x[0] - y[0]).slice(0, 12)
-        const rgb = [0, 0, 0]
-        for (const [, k] of near) sample(...uvs.getElement(verts[k], [])).forEach((ch, j) => (rgb[j] += ch / near.length))
+        // median colour of the 25 nearest lens vertices: smooth, keeps the gradient
+        const near = pts.map((q, j) => [(q[0] - cx - dx) ** 2 + (q[1] - cy - dy) ** 2, j]).sort((x, y) => x[0] - y[0]).slice(0, 25)
+        const texels = near.map(([, j]) => sample(...uvs.getElement(verts[j], [])))
+        const rgb = [0, 1, 2].map((m) => texels.map((t) => t[m]).sort((x, y) => x - y)[12]) // per-channel median: edge texels that are frame colour are outliers
         color.push(...rgb.map((ch) => Math.round((ch / 255) ** 2.2 * 255))) // sRGB texels -> linear vertex colour
       }
     }
@@ -233,9 +342,9 @@ function replaceLenses(doc, { group, core, owner, sample }, tinted) {
   const mesh = doc.createMesh('lens').addPrimitive(lens)
   const node = doc.createNode('lens').setMesh(mesh)
   root.listScenes()[0].addChild(node)
-  // Frame: everything that is not lens.
+  // Frame: everything that is not lens, minus the shards inside the lens.
   const keep = []
-  for (let t = 0; t < group.length; t++) if (group[t] < 0) keep.push(idx[3 * t], idx[3 * t + 1], idx[3 * t + 2])
+  for (let t = 0; t < tris; t++) if (group[t] < 0 && !drop[t]) keep.push(idx[3 * t], idx[3 * t + 1], idx[3 * t + 2])
   frame.getIndices().setArray(Uint32Array.from(keep))
 }
 

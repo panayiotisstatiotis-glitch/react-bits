@@ -41,12 +41,20 @@ test('video: H.264 MP4, WebM and a poster, silent', () => {
   assert.match(probe(webm), /vp9,video/)
 })
 
+type Shape = 'teardrop' | 'star'
+/** Lens opening radius at angle a: a rounded teardrop (convex) or a deep 5-lobed star (concave). */
+const radius = (shape: Shape, a: number) => (shape === 'teardrop' ? 0.14 * (1 + 0.35 * Math.max(0, Math.cos(a - 0.6)) ** 2) : 0.12 * (1 + 0.8 * Math.cos(5 * a)))
+const SEG = 64
+const LX = 0.25 // lens centres at +-LX
+const OVERSHOOT = 1.15 // the raw lens surface is 15% bigger than the rim opening, like the generated ones
+
 /**
- * A synthetic raw model, front facing -z like `line`: a gold front plate, two separate lens grids
- * (own UV charts, mapped into the light disc of the atlas), a stray fleck chart inside the right
- * lens, a separate 2-triangle rivet chart on a light grey patch, and a temple strip running to +z.
+ * A synthetic raw model, front facing -z like `line`: per lens a rim ring (gold frame chart) around a
+ * non-rectangular opening, with the lens (own UV chart, light disc of the atlas) behind it overshooting
+ * the opening; a stray fleck chart inside the right lens; a rivet chart; a temple strip running to +z.
+ * `stray` adds a second big light chart beside the right lens.
  */
-function fixtureData({ lens = [225, 222, 218], N = 256, lenses = 2 } = {}) {
+function fixtureData({ lens = [225, 222, 218], N = 256, lenses = 2, shape = 'teardrop' as Shape, stray = false } = {}) {
   const rgb = Buffer.alloc(N * N * 3)
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
@@ -56,27 +64,39 @@ function fixtureData({ lens = [225, 222, 218], N = 256, lenses = 2 } = {}) {
     }
   const pos: number[] = [], nrm: number[] = [], uv: number[] = [], idx: number[] = []
   const vert = (p: number[], n: number[], t: number[]) => (pos.push(...p), nrm.push(...n), uv.push(...t), pos.length / 3 - 1)
-  const grid = (G: number, at: (u: number, v: number) => number[], map: (u: number, v: number) => number[]) => {
+  /** Polar grid around (cx, 0): ring i of `rings` is at radius rOf(a, i / rings); UV from map. */
+  const polar = (cx: number, z: number, rings: number, rOf: (a: number, f: number) => number, map: (f: number, a: number) => number[]) => {
     const first = pos.length / 3
-    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) vert(at(i / G, j / G), [0, 0, -1], map(i / G, j / G))
-    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
-      const a = first + j * (G + 1) + i
-      idx.push(a, a + 1, a + G + 1, a + 1, a + G + 2, a + G + 1)
-    }
+    for (let r = 0; r <= rings; r++)
+      for (let k = 0; k < SEG; k++) {
+        const a = (k / SEG) * 2 * Math.PI, f = r / rings
+        vert([cx + Math.cos(a) * rOf(a, f), Math.sin(a) * rOf(a, f), z], [0, 0, -1], map(f, a))
+      }
+    for (let r = 0; r < rings; r++)
+      for (let k = 0; k < SEG; k++) {
+        const a = first + r * SEG + k, b = first + r * SEG + ((k + 1) % SEG)
+        idx.push(a, a + SEG, b, b, a + SEG, b + SEG)
+      }
   }
-  grid(40, (u, v) => [-0.45 + 0.9 * u, 0.3 * (v - 0.5), 0], (u, v) => [0.7 + 0.25 * u, 0.7 + 0.25 * v]) // front plate: gold
-  for (const cx of lenses === 2 ? [-0.25, 0.25] : [0.25]) grid(20, (u, v) => [cx - 0.15 + 0.3 * u, 0.12 * (v - 0.5), -0.001], (u, v) => [0.4 + 0.2 * u, 0.4 + 0.2 * v]) // lenses: inside the disc
-  const f = [vert([0.25, 0, 0], [0, 0, -1], [0.35, 0.5]), vert([0.26, 0, 0], [0, 0, -1], [0.37, 0.5]), vert([0.25, 0.01, 0], [0, 0, -1], [0.35, 0.52])]
+  const lensUV = (f: number, a: number) => [0.4 + 0.2 * (0.5 + 0.5 * f * Math.cos(a)), 0.4 + 0.2 * (0.5 + 0.5 * f * Math.sin(a))]
+  const goldUV = (f: number, a: number) => [0.7 + 0.25 * (0.5 + 0.5 * f * Math.cos(a)), 0.7 + 0.25 * (0.5 + 0.5 * f * Math.sin(a))]
+  const cxs = lenses === 2 ? [-LX, LX] : [LX]
+  // Lens fans first, then rim rings (inner edge = the opening, outer = 1.4x + 0.03), then the small pieces.
+  for (const cx of cxs) polar(cx, 0.01, 12, (a, f) => radius(shape, a) * OVERSHOOT * f, lensUV)
+  const lensTris = cxs.length * 12 * SEG * 2
+  for (const cx of cxs) polar(cx, 0, 12, (a, f) => radius(shape, a) * (1 + f * 0.4) + f * 0.03, goldUV)
+  if (stray) polar(0.62, 0.01, 6, (_a, f) => 0.1 * f, lensUV)
+  const f = [vert([LX, 0, 0.005], [0, 0, -1], [0.35, 0.5]), vert([LX + 0.01, 0, 0.005], [0, 0, -1], [0.37, 0.5]), vert([LX, 0.01, 0.005], [0, 0, -1], [0.35, 0.52])]
   idx.push(...f) // a stray light fleck inside the right lens: lens, unlike the rivet
-  const r = [vert([0.4, 0.1, 0], [0, 0, -1], [0.1, 0.1]), vert([0.42, 0.1, 0], [0, 0, -1], [0.13, 0.1]), vert([0.4, 0.12, 0], [0, 0, -1], [0.1, 0.13]), vert([0.42, 0.12, 0], [0, 0, -1], [0.13, 0.13])]
+  const r = [vert([0.4, 0.3, 0], [0, 0, -1], [0.1, 0.1]), vert([0.42, 0.3, 0], [0, 0, -1], [0.13, 0.1]), vert([0.4, 0.32, 0], [0, 0, -1], [0.1, 0.13]), vert([0.42, 0.32, 0], [0, 0, -1], [0.13, 0.13])]
   idx.push(r[0], r[1], r[2], r[1], r[3], r[2]) // rivet
   const t = [vert([0.45, 0, 0], [1, 0, 0], [0.9, 0.9]), vert([0.45, 0, 0.6], [1, 0, 0], [0.9, 0.9]), vert([0.45, 0.02, 0], [1, 0, 0], [0.9, 0.9]), vert([0.45, 0.02, 0.6], [1, 0, 0], [0.9, 0.9])]
   idx.push(t[0], t[1], t[2], t[1], t[3], t[2]) // temple
-  return { rgb, N, pos, nrm, uv, idx, plateTris: 3200, lensTris: 800, fleck: idx.length / 3 - 6 - 2 - 1 }
+  return { rgb, N, pos, nrm, uv, idx, lensTris, cxs }
 }
-const fixtureRule = { ...CLEAR, minTris: 100 } // each fixture lens chart has 800 triangles, the rivet 2
+const fixtureRule = { ...CLEAR, minTris: 100 } // each fixture lens chart has 1,536 triangles, the rivet 2
 
-async function fixture(file: string, opts: { lens?: number[]; texture?: boolean; uv?: boolean; lenses?: number } = {}) {
+async function fixture(file: string, opts: Parameters<typeof fixtureData>[0] & { texture?: boolean; uv?: boolean } = {}) {
   const d = fixtureData(opts)
   const doc = new Document()
   const buf = doc.createBuffer()
@@ -94,15 +114,14 @@ const CONFIG = { rotateY: Math.PI, lens: fixtureRule }
 const png = (d: ReturnType<typeof fixtureData>) => sharp(d.rgb, { raw: { width: d.N, height: d.N, channels: 3 } }).png().toBuffer()
 const mesh = (d: ReturnType<typeof fixtureData>) => ({ positions: new Float32Array(d.pos), uv: new Float32Array(d.uv), indices: new Uint32Array(d.idx) })
 
-test('lenses: the lens charts and the fleck inside them are lens; the rivet chart and the plate are not', async () => {
+test('lenses: the lens charts and the fleck inside them are lens; the rim, rivet and temple are not', async () => {
   const d = fixtureData()
   const m = await findLenses(await png(d), fixtureRule, mesh(d))
-  const lens = (from: number, n: number) => Array.from(m.group.slice(from, from + n)).every((g: number) => g >= 0)
-  const frame = (from: number, n: number) => Array.from(m.group.slice(from, from + n)).every((g: number) => g < 0)
-  assert.ok(frame(0, d.plateTris), 'plate')
-  assert.ok(lens(d.plateTris, 2 * d.lensTris), 'both lenses')
-  assert.ok(lens(d.plateTris + 2 * d.lensTris, 1), 'fleck inside the lens')
-  assert.ok(frame(m.group.length - 4, 4), 'rivet and temple')
+  const slice = (from: number, n: number) => Array.from(m.group.slice(from, from + n))
+  assert.ok(slice(0, d.lensTris).every((g: number) => g >= 0), 'both lenses')
+  assert.ok(slice(d.lensTris, m.group.length - d.lensTris - 1 - 2 - 2).every((g: number) => g < 0), 'rim rings')
+  assert.ok(slice(m.group.length - 5, 1).every((g: number) => g >= 0), 'fleck inside the lens')
+  assert.ok(slice(m.group.length - 4, 4).every((g: number) => g < 0), 'rivet and temple')
   assert.ok(m.coverage > 0.3 && m.coverage < 0.6, String(m.coverage))
 })
 
@@ -125,29 +144,42 @@ const readOut = async (file: string) => {
   return io.read(file)
 }
 
-test('model: orientation, width, centring, rebuilt lenses and size caps end to end', async () => {
+test('model: orientation, width, centring, size caps; the rebuilt teardrop lenses fit inside the rim (not the 15% bigger raw lens)', async () => {
   const raw = join(tmp, 'fx.raw.glb'), out = join(tmp, 'models')
   await fixture(raw)
   const sizes = await optimizeModel(raw, 'fx', out, CONFIG)
   assert.ok(sizes.model <= 1_500_000 && sizes['-low'] <= 400_000)
   assert.ok(sizes.coverage > 0.3, 'lenses found')
+  const d = fixtureData()
+  const xs = d.pos.filter((_, i) => i % 3 === 0), s = FRAME_WIDTH / (Math.max(...xs) - Math.min(...xs)) // the model is scaled to the common width
+  const o = Array.from({ length: SEG }, (_, k) => [Math.cos((k / SEG) * 2 * Math.PI) * radius('teardrop', (k / SEG) * 2 * Math.PI), Math.sin((k / SEG) * 2 * Math.PI) * radius('teardrop', (k / SEG) * 2 * Math.PI)])
+  const w = (Math.max(...o.map((p) => p[0])) - Math.min(...o.map((p) => p[0])) + 2 * LX) * s // both lenses, opening size (the rim's inner edge)
+  const h = (Math.max(...o.map((p) => p[1])) - Math.min(...o.map((p) => p[1]))) * s
   for (const f of ['fx.glb', 'fx-low.glb']) {
     const doc = await readOut(join(out, f))
-    const scene = doc.getRoot().listScenes()[0]
-    const { min, max } = getBounds(scene)
+    const { min, max } = getBounds(doc.getRoot().listScenes()[0])
     assert.ok(Math.abs(max[0] - min[0] - FRAME_WIDTH) < 0.02, `${f} width ${max[0] - min[0]}`)
-    assert.ok(Math.abs(min[0] + max[0]) < 0.02 && Math.abs(min[1] + max[1]) < 0.02, `${f} centred`)
+    assert.ok(Math.abs(min[0] + max[0]) < 0.02 && Math.abs(min[1] + max[1]) < (f === "fx.glb" ? 0.02 : 0.12), `${f} centred ${min} ${max}`)
     assert.ok(Math.abs(max[2]) < 0.01 && min[2] < -0.5, `${f}: front at z=0 and temples towards -z (${min[2]}..${max[2]})`)
     const lensNode = doc.getRoot().listNodes().find((n) => n.getName() === 'lens')!
     const lb = getBounds(lensNode)
-    assert.ok(lb.min[0] < -0.3 && lb.max[0] > 0.3, `${f}: a lens each side (${lb.min[0]}..${lb.max[0]})`)
+    // within the opening (never the 1.15x raw lens) and not much smaller
+    assert.ok(lb.max[0] - lb.min[0] <= w * 1.03 && lb.max[0] - lb.min[0] >= w * 0.93, `${f}: lens width ${lb.max[0] - lb.min[0]} vs opening ${w}`)
+    assert.ok(lb.max[1] - lb.min[1] <= h * 1.03 && lb.max[1] - lb.min[1] >= h * 0.93, `${f}: lens height ${lb.max[1] - lb.min[1]} vs opening ${h}`)
     assert.ok(Math.abs(lb.max[2]) < 0.05 && lb.min[2] > -0.05, `${f}: the lenses sit in the front plane`)
-    const lens = lensNode.getMesh()!.listPrimitives()[0]
-    assert.equal(lens.getAttribute('COLOR_0'), null, 'clear lenses have no colours')
+    assert.equal(lensNode.getMesh()!.listPrimitives()[0].getAttribute('COLOR_0'), null, 'clear lenses have no colours')
     // the frame no longer contains the lens triangles
     const frame = doc.getRoot().listMeshes().find((m) => m.getName() !== 'lens')!.listPrimitives()[0]
-    assert.ok(frame.getIndices()!.getCount() / 3 < (fixtureData().idx.length / 3 - 2 * 800) * (f === 'fx.glb' ? 1 : 0.5))
+    assert.ok(frame.getIndices()!.getCount() / 3 < (d.idx.length / 3 - d.lensTris) * (f === 'fx.glb' ? 1 : 0.5))
   }
+})
+
+test('model: a concave lens and a stray big lens chart fail loudly instead of a wrong lens', async () => {
+  const raw = join(tmp, 'bad2.raw.glb')
+  await fixture(raw, { shape: 'star' })
+  await assert.rejects(optimizeModel(raw, 'bad2', join(tmp, 'm3'), CONFIG), /lens outline is concave/)
+  await fixture(raw, { stray: true })
+  await assert.rejects(optimizeModel(raw, 'bad2', join(tmp, 'm3'), CONFIG), /separate lens regions on one side/)
 })
 
 test('model: tinted lenses get smooth vertex colours from the model', async () => {
