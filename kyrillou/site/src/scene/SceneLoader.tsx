@@ -3,20 +3,21 @@ import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 
 const Experience = dynamic(() => import('./Experience.tsx'), { ssr: false })
+const ViewerCanvas = dynamic(() => import('./ViewerCanvas.tsx'), { ssr: false })
 
 /** Starts the scroll engine and mounts the canvas after first paint, so the h1 stays the LCP. */
 export default function SceneLoader() {
-  const [mount, setMount] = useState(false)
+  const [mount, setMount] = useState<'journey' | 'viewer' | null>(null)
   useEffect(() => {
     let stop: (() => void) | undefined
     let gone = false
     import('./journey.ts').then((j) => {
       if (gone) return
       stop = j.startJourney()
-      // Reduced motion: no canvas, sections just crossfade.
-      if (!j.journey.reduced) requestAnimationFrame(() => setMount(true))
+      // Reduced motion: no journey canvas, sections just crossfade; only the 360° viewer gets a canvas.
+      requestAnimationFrame(() => setMount(j.journey.reduced ? 'viewer' : 'journey'))
     })
     return () => ((gone = true), stop?.())
   }, [])
-  return mount ? <Experience /> : null
+  return mount === 'journey' ? <Experience /> : mount === 'viewer' ? <ViewerCanvas /> : null
 }

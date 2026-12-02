@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { ASSETS } from '../content/assets.ts'
 import { FRAMES, type FrameId } from '../content/frames.ts'
 import { GeneratedFrame } from './GeneratedFrame.tsx'
 import { journey } from './journey.ts'
@@ -70,8 +72,8 @@ type Dom = { section: HTMLElement; veil: Styled; chart: Styled; canvas: Styled; 
  * The collections journey on the pinned stage (Collections.tsx). Per frame: a macro emerges from the
  * dark and racks into focus (Lead) → it pulls back into the portrait box with a slow 25° orbit while
  * the info panel enters as one container → the frame settles onto the portrait's glasses as the
- * portrait comes into focus over it, then both leave. Only the current frame and the next one are
- * loaded; GeneratedFrame frees what leaves.
+ * portrait comes into focus over it, then both leave. The previous, current and next frames stay
+ * loaded (so scrolling back one frame never waits); GeneratedFrame frees what leaves that window.
  */
 export default function CollectionsScene({ low }: { low: boolean }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
@@ -82,6 +84,12 @@ export default function CollectionsScene({ low }: { low: boolean }) {
   const dom = useRef<Dom | null>(null)
   const [cur, setCur] = useState(0)
   const v = useMemo(() => ({ focus: new THREE.Vector3(), at: new THREE.Vector3(), tmp: new THREE.Vector3(), drift: new THREE.Vector3() }), [])
+  const window3 = FRAMES.slice(Math.max(0, cur - 1), cur + 2)
+
+  // Pre-warm the loader cache for the window, for this tier (a tier drop starts every load at once).
+  useEffect(() => {
+    for (const f of window3) useGLTF.preload(low ? ASSETS[f.id].modelLow : ASSETS[f.id].model, false, true)
+  }, [cur, low]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const section = document.getElementById('collections')!
@@ -192,9 +200,9 @@ export default function CollectionsScene({ low }: { low: boolean }) {
     <>
       <Pool ref={pool} />
       <group ref={rig} visible={false}>
-        {FRAMES.slice(cur, cur + 2).map((frame, i) => (
+        {window3.map((frame) => (
           <Suspense key={frame.id} fallback={null}>
-            <GeneratedFrame id={frame.id} low={low} visible={i === 0} />
+            <GeneratedFrame id={frame.id} low={low} visible={frame === FRAMES[cur]} />
           </Suspense>
         ))}
       </group>

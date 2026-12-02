@@ -54,6 +54,7 @@ const en = {
     instagram: 'Instagram',
   },
   footer: { language: 'Language', tiktok: 'TikTok', facebook: 'Facebook' },
+  motion: { pause: 'Pause motion', play: 'Play motion' },
 
 }
 

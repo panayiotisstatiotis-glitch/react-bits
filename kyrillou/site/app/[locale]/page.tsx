@@ -7,6 +7,7 @@ import Brands from '../../src/sections/Brands.tsx'
 import Reviews from '../../src/sections/Reviews.tsx'
 import Visit from '../../src/sections/Visit.tsx'
 import SceneLoader from '../../src/scene/SceneLoader.tsx'
+import MotionToggle from '../../src/sections/MotionToggle.tsx'
 import Footer from '../../src/sections/Footer.tsx'
 
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
@@ -15,6 +16,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   return (
     <>
       <SceneLoader />
+      <MotionToggle pause={t.motion.pause} play={t.motion.play} />
       <main>
         <Opening t={t} />
       <Collections t={t} locale={locale} />

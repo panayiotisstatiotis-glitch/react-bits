@@ -56,6 +56,7 @@ const el: Dict = {
     instagram: 'Instagram',
   },
   footer: { language: 'Γλώσσα', tiktok: 'TikTok', facebook: 'Facebook' },
+  motion: { pause: 'Παύση κίνησης', play: 'Αναπαραγωγή κίνησης' },
 
 }
 

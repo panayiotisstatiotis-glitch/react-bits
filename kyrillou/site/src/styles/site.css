@@ -110,15 +110,22 @@ address { font-style: normal; }
   .has-journey .collections .media { height: calc(100svh - 7.5rem); }
 }
 
-/* 360° viewer: pinned for a moment; the canvas draws the frame inside the stage. */
+/* 360° viewer: pinned for a moment; the canvas draws the frame inside the stage. Under reduced
+   motion the stage has a canvas of its own (ViewerCanvas, html.has-viewer) and is not pinned. */
 .has-journey .view360 { min-height: 180svh; padding-block: 0; }
 .has-journey .view360 .pin { position: sticky; top: 0; min-height: 100svh; align-content: center; }
-.has-journey .stage { background: none; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.has-journey .stage:active { cursor: grabbing; }
-.has-journey .stage picture { display: none; }
-.has-journey .view360 .hint { display: block; transition: opacity .2s var(--ease-out); }
-.has-journey .view360 .hint[data-done] { opacity: 0; }
-.has-journey .swatch-buttons { display: flex; }
+:is(.has-journey, .has-viewer) .stage { background: none; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+:is(.has-journey, .has-viewer) .stage:active { cursor: grabbing; }
+:is(.has-journey, .has-viewer) .stage picture { display: none; }
+:is(.has-journey, .has-viewer) .view360 .hint { display: block; transition: opacity .2s var(--ease-out); }
+:is(.has-journey, .has-viewer) .view360 .hint[data-done] { opacity: 0; }
+:is(.has-journey, .has-viewer) .swatch-buttons { display: flex; }
+
+/* "Pause motion" (MotionToggle): small, in the top corner (clear of notches); nothing plays under reduced motion. */
+.motion-toggle { position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-height: 44px; padding: .5rem .9rem; font: inherit; font-size: .8rem; letter-spacing: .06em; color: var(--bone); background: rgb(14 12 10 / .78); border: 1px solid var(--umber); border-radius: 2px; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .motion-toggle:hover { border-color: var(--gold); } }
+@media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
+.motion-paused .grain { animation-play-state: paused; }
 .has-journey .visit { min-height: 300svh; }
 .opening h1 { color: #f6dcb4; }
 .skip:focus-visible { opacity: 1 !important; }

@@ -15,12 +15,16 @@ const PITCH = 6 * Math.PI / 180
 /** Survives remounts (scrolling away and back keeps the angle). Read in useFrame, never React state. */
 const spin = { angle: 0, velocity: 0, dragging: false }
 
-/** Colourways multiply the baked texture; dividing by the first (original) colourway makes it white and moves the texture's average to the chosen swatch. */
+/**
+ * The first colourway is the model as generated (no tint). For the others the frame's shader
+ * desaturates the baked colour and multiplies by this: the swatch scaled by 1 / the original
+ * colourway's luminance, so the texture's light and dark pattern averages to the swatch (Blue reads
+ * navy, Black reads black; keeping the texture's own luminance would turn Black grey).
+ */
 function tintFor(i: number) {
   if (i <= 0) return undefined
-  const c = new THREE.Color(FRAME.colorways[i].hex)
   const o = new THREE.Color(FRAME.colorways[0].hex)
-  return c.setRGB(c.r / o.r, c.g / o.g, c.b / o.b)
+  return new THREE.Color(FRAME.colorways[i].hex).multiplyScalar(1 / (0.2126 * o.r + 0.7152 * o.g + 0.0722 * o.b))
 }
 
 function show(el: HTMLElement, aria: boolean) {
@@ -36,10 +40,13 @@ function show(el: HTMLElement, aria: boolean) {
  * .stage, which takes the input. While the pointer is down the frame turns 1:1 with it; on release
  * it coasts with the speed of the last 100 ms and decays (spin.ts). Arrow keys turn 15°
  * (role="slider"). touch-action: pan-y (CSS) keeps vertical page scrolling native.
+ * `local`: the canvas is the stage itself (ViewerCanvas, reduced motion), rendered on demand;
+ * `coast` off there, as a fling is motion the user did not directly make.
  */
-export default function SpinViewer({ low }: { low: boolean }) {
+export default function SpinViewer({ low, local = false, coast = true }: { low: boolean; local?: boolean; coast?: boolean }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const size = useThree((s) => s.size)
+  const invalidate = useThree((s) => s.invalidate)
   const rig = useRef<THREE.Group>(null)
   const pool = useRef<THREE.Mesh>(null)
   const stage = useRef<HTMLElement | null>(null)
@@ -65,6 +72,7 @@ export default function SpinViewer({ low }: { low: boolean }) {
       spin.velocity = 0
       lastX = e.clientX
       samples = [{ t: e.timeStamp, x: e.clientX }]
+      invalidate()
     }
     const move = (e: PointerEvent) => {
       if (!spin.dragging || e.clientX === lastX) return
@@ -74,14 +82,16 @@ export default function SpinViewer({ low }: { low: boolean }) {
       if (samples.length > 64) samples.shift()
       if (hint && !hint.hasAttribute('data-done')) hint.setAttribute('data-done', '') // the hint fades once you drag
       show(el, false)
+      invalidate()
     }
     const up = (e: PointerEvent) => {
       if (!spin.dragging) return
       spin.dragging = false
       samples.push({ t: e.timeStamp, x: e.clientX })
       // A cancelled pointer (the browser took a vertical pan) gets no fling.
-      spin.velocity = e.type === 'pointerup' ? releaseVelocity(samples, e.timeStamp) : 0
+      spin.velocity = coast && e.type === 'pointerup' ? releaseVelocity(samples, e.timeStamp) : 0
       show(el, spin.velocity === 0)
+      invalidate()
     }
     const key = (e: KeyboardEvent) => {
       const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -90,6 +100,7 @@ export default function SpinViewer({ low }: { low: boolean }) {
       spin.velocity = 0
       spin.angle += dir * KEY_STEP
       show(el, true)
+      invalidate()
     }
     const pick = (e: MouseEvent) => {
       const i = buttons.findIndex((b) => b.contains(e.target as Node))
@@ -115,7 +126,7 @@ export default function SpinViewer({ low }: { low: boolean }) {
       spin.dragging = false
       stage.current = null
     }
-  }, [])
+  }, [coast, invalidate])
 
   useFrame((_, dt) => {
     const g = rig.current
@@ -128,15 +139,25 @@ export default function SpinViewer({ low }: { low: boolean }) {
       spin.velocity = s.velocity
       show(el, s.velocity === 0)
     }
-    const r = el.getBoundingClientRect()
     const W = size.width
     const H = size.height
-    g.visible = p.visible = r.bottom > 0 && r.top < H
+    let x = 0
+    let y = 0
+    let w = W
+    let h = H
+    if (!local) {
+      const r = el.getBoundingClientRect()
+      x = r.left
+      y = r.top
+      w = r.width
+      h = r.height
+    }
+    g.visible = p.visible = y + h > 0 && y < H
     if (!g.visible) return
-    const d = depthFor(camera, FIT, Math.min(r.width, r.height * 3) * 0.92, H)
-    toCamera(v.at, camera, r.left + r.width / 2, r.top + r.height / 2, d, W, H)
+    const d = depthFor(camera, FIT, Math.min(w, h * 3) * 0.92, H)
+    toCamera(v.at, camera, x + w / 2, y + h / 2, d, W, H)
     pose(g, camera, v.at, PIVOT, spin.angle, PITCH)
-    cover(p, camera, r.left, r.top, r.width, r.height, d + 2.5, W, H) // the stage glows like a display case
+    cover(p, camera, x, y, w, h, d + 2.5, W, H) // the stage glows like a display case
   })
 
   return (

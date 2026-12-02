@@ -105,13 +105,13 @@ test('(task5-a) desktop: canvas becomes visible, no console errors', async () =>
   await page.close()
 })
 
-test('(task5-b) reduced motion: no lenis, no canvas, every heading reachable', async () => {
+test('(task5-b) reduced motion: no lenis, no journey canvas (only the 360° viewer may have one), every heading reachable', async () => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
   await page.goto(`${BASE}/en/`)
   await page.waitForFunction(() => window.__journey)
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains('lenis')), false)
-  assert.equal(await page.locator('canvas').count(), 0)
+  assert.equal(await page.locator('canvas:not(#view-360 canvas)').count(), 0)
   await page.waitForTimeout(400)
   assert.ok(Number(await page.locator('#visit').evaluate((el) => getComputedStyle(el).opacity)) < 0.5, 'off-screen section dims')
   for (const h of await page.locator('main h1, main h2').all()) {
@@ -120,6 +120,7 @@ test('(task5-b) reduced motion: no lenis, no canvas, every heading reachable', a
     assert.ok(await h.isVisible())
     assert.ok(Number(await h.evaluate((el) => getComputedStyle(el.closest('section')).opacity)) >= 0.99)
   }
+  assert.equal(await page.locator('canvas:not(#view-360 canvas)').count(), 0, 'no journey canvas after scrolling through')
   await ctx.close()
 })
 
@@ -325,7 +326,7 @@ test('(task8-b) collections portraits in the raw HTML: AVIF + WebP, sized, lazy 
   } finally { await b.close() }
 })
 
-test('(task8-c) collections: the pinned stage shows one frame at a time, macro → full frame + info → portrait; loads only current + next', async () => {
+test('(task8-c) collections: the pinned stage shows one frame at a time, macro → full frame + info → portrait; loads only the frames around it', async () => {
   const page = await browser.newPage({ viewport: DESKTOP })
   const errors = errorsOf(page)
   const glbs = []
@@ -401,4 +402,133 @@ test('(task8-e) brands focus band: rows sharpen in the centre band; nothing blur
     }
     await ctx.close()
   }
+})
+
+// Task 8, fix round 1 --------------------------------------------------------------------------
+
+/** A flick through CDP with explicit 16 ms timestamps (software GL stalls real-time input). */
+async function flick(page, box, px) {
+  const cdp = await page.context().newCDPSession(page)
+  const t0 = Date.now() / 1000
+  const x0 = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  const send = (type, x, t) => cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, timestamp: t0 + t })
+  await send('mousePressed', x0, 0)
+  for (let i = 1; i <= 6; i++) await send('mouseMoved', x0 + (i * px) / 6, i * 0.016)
+  await send('mouseReleased', x0 + px, 6 * 0.016)
+}
+
+test('(task8-f) reduced motion: the 360° viewer has its own canvas in the stage; drag and ArrowRight turn it without coasting; colourways work', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: DESKTOP })
+  const page = await ctx.newPage()
+  const errors = errorsOf(page)
+  await page.goto(`${BASE}/en/`)
+  await page.waitForFunction(() => window.__journey)
+  await page.locator('#view-360').evaluate((el) => el.scrollIntoView())
+  await page.waitForSelector('#view-360 .stage canvas', { state: 'visible', timeout: 30000 })
+  await page.waitForSelector('#view-360 .stage[data-angle]', { state: 'attached', timeout: 30000 })
+  const stage = page.locator('#view-360 .stage')
+  const angle = async () => Number(await stage.getAttribute('data-angle'))
+  const a0 = await angle()
+  await stage.focus()
+  await page.keyboard.press('ArrowRight')
+  assert.ok(Math.abs((await angle()) - a0 - 0.2618) < 0.01, 'ArrowRight turns 15°')
+  await flick(page, await stage.boundingBox(), 60)
+  const a1 = await angle()
+  assert.ok(Math.abs(a1 - a0 - 0.2618 - 0.6) < 0.02, `a 60px drag turned ${a1 - a0 - 0.2618} rad`)
+  await page.waitForTimeout(800)
+  assert.equal(await angle(), a1, 'no coast under reduced motion')
+  const buttons = page.locator('#view-360 .swatch-buttons button')
+  await buttons.nth(2).click()
+  assert.equal(await buttons.nth(2).getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('canvas:not(#view-360 canvas)').count(), 0, 'no journey canvas')
+  assert.deepEqual(await page.evaluate(() => ['has-journey', 'lenis'].map((c) => document.documentElement.classList.contains(c))), [false, false])
+  assert.deepEqual(errors, [])
+  await ctx.close()
+})
+
+test('(task8-g) collections: the stage never goes empty at f=.4 through a tier drop or a fast scroll-back', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  const errors = errorsOf(page)
+  const glbs = []
+  page.on('request', (r) => r.url().endsWith('.glb') && glbs.push(r.url().split('/').pop()))
+  await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }))
+  await page.goto(`${BASE}/en/`)
+  await page.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
+  // Hold the tier at high (the hook also keeps the PerformanceMonitor from demoting it under software GL).
+  await page.waitForFunction(() => typeof window.__setTier === 'function')
+  await page.evaluate(() => window.__setTier('high'))
+  await page.addStyleTag({ content: 'main, footer, .grain, .motion-toggle { visibility: hidden !important }' })
+  // The frame's lit acetate is far brighter than the light pool behind it (red channel < 60 everywhere).
+  const lit = async () => {
+    const b64 = (await page.screenshot({ scale: 'css' })).toString('base64')
+    return page.evaluate(async (b64) => {
+      const img = new Image()
+      img.src = 'data:image/png;base64,' + b64
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const g = c.getContext('2d')
+      g.drawImage(img, 0, 0)
+      const d = g.getImageData(0, 0, c.width, c.height).data
+      let n = 0
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 90) n++
+      return n
+    }, b64)
+  }
+  const shows = async (label) => {
+    const until = Date.now() + 30000
+    while ((await lit()) < 500) assert.ok(Date.now() < until, `${label}: the frame never appeared`)
+  }
+  const neverEmpty = async (label, ms) => {
+    for (const until = Date.now() + ms; Date.now() < until; ) {
+      const n = await lit()
+      assert.ok(n >= 500, `${label}: empty stage (${n} lit pixels)`)
+    }
+  }
+  // Fast scroll-back first, on the high tier, where reloading the model would take seconds.
+  await toCollections(page, 0.4 / 6)
+  await shows('frame 0')
+  await toCollections(page, 1.4 / 6)
+  await shows('frame 1')
+  await toCollections(page, 0.4 / 6)
+  await neverEmpty('after a fast scroll-back', 2500)
+  await page.evaluate(() => window.__setTier('low'))
+  await neverEmpty('after the tier drop', 6000)
+  assert.ok(glbs.includes('panto-low.glb'), `the low model loaded: ${glbs.join(', ')}`)
+  assert.equal(glbs.filter((u) => u === 'panto.glb').length, 1, `frame 0 was not reloaded on the way back: ${glbs.join(', ')}`)
+  assert.deepEqual(errors, [])
+  await page.close()
+})
+
+test('(task8-h) one "Pause motion" toggle pauses the ambient video and the grain, and is remembered', async () => {
+  // No WebGL: the video's tier stays what width and cores say (see task8-d).
+  const nogl = await chromium.launch({ args: ['--disable-webgl', '--disable-gpu'] })
+  try {
+    const page = await (await nogl.newContext({ viewport: DESKTOP })).newPage()
+    await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }))
+    const video = '#optometrist video'
+    const grain = () => page.locator('.grain').evaluate((g) => getComputedStyle(g).animationPlayState)
+    const toVideo = () => page.locator(video).evaluate((v) => v.scrollIntoView({ block: 'center' }))
+    await page.goto(`${BASE}/en/`)
+    const pause = page.getByRole('button', { name: 'Pause motion' })
+    await pause.waitFor({ timeout: 10000 })
+    await toVideo()
+    await page.waitForFunction((s) => !document.querySelector(s).paused, video, { timeout: 15000 })
+    assert.equal(await grain(), 'running')
+    await pause.click()
+    assert.equal(await page.locator(video).evaluate((v) => v.paused), true, 'video paused')
+    assert.equal(await grain(), 'paused', 'grain stopped')
+    await page.reload()
+    const play = page.getByRole('button', { name: 'Play motion' })
+    await play.waitFor({ timeout: 10000 })
+    await toVideo()
+    await page.waitForTimeout(1500)
+    assert.equal(await page.locator(video).evaluate((v) => v.paused), true, 'still paused after a reload')
+    assert.equal(await grain(), 'paused')
+    await play.click()
+    await page.waitForFunction((s) => !document.querySelector(s).paused, video, { timeout: 15000 })
+    assert.equal(await grain(), 'running')
+  } finally { await nogl.close() }
 })

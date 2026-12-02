@@ -4,12 +4,14 @@ import { PerformanceMonitor } from '@react-three/drei'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import * as THREE from 'three'
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import OpeningScene, { RoomEnvironment } from './OpeningScene.tsx'
+import { useEffect, useState, type ReactNode } from 'react'
+import OpeningScene from './OpeningScene.tsx'
 import CollectionsScene from './CollectionsScene.tsx'
 import SpinViewer from './SpinViewer.tsx'
 import { journey } from './journey.ts'
+import { RoomEnvironment, StudioLight } from './lights.tsx'
 import { declineTier, useTier } from './useTier.ts'
+import { Boundary, hasWebGL } from './webgl.tsx'
 
 /**
  * Renders R3F from the shared gsap clock instead of its own rAF loop. Keep Lenis's tick (journey.ts)
@@ -36,46 +38,7 @@ function Mount({ when, children }: { when: () => boolean; children: ReactNode })
   return on ? children : null
 }
 
-/**
- * Warm key and cool rim (spec §4) for the collections and the 360° viewer; dark during the opening,
- * which has its own sun. Always mounted, so the light count (and with it every shader) stays the same
- * between scenes.
- */
-function StudioLight() {
-  const key = useRef<THREE.DirectionalLight>(null)
-  const rim = useRef<THREE.DirectionalLight>(null)
-  useFrame(() => {
-    const on = journey.sections.top.active ? 0 : 1
-    key.current!.intensity = 2.4 * on
-    rim.current!.intensity = 1.6 * on
-  })
-  return (
-    <>
-      <directionalLight ref={key} position={[-2.5, 2.5, 3]} color="#ffd9b0" intensity={0} />
-      <directionalLight ref={rim} position={[3, 1.5, -3]} color="#9fb3dc" intensity={0} />
-    </>
-  )
-}
-
 const s = journey.sections
-
-class Boundary extends Component<{ onError: () => void; children: ReactNode }> {
-  state = { failed: false }
-  static getDerivedStateFromError() { return { failed: true } }
-  componentDidCatch() { this.props.onError() }
-  render() { return this.state.failed ? null : this.props.children }
-}
-
-function hasWebGL() {
-  try {
-    const c = document.createElement('canvas')
-    const gl = c.getContext('webgl2') ?? c.getContext('webgl')
-    gl?.getExtension('WEBGL_lose_context')?.loseContext()
-    return !!gl
-  } catch {
-    return false
-  }
-}
 
 export default function Experience() {
   const tier = useTier()
