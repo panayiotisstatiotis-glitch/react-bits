@@ -31,12 +31,14 @@ test('portrait: AVIF and WebP at 480/960/1600w, no upscaling', async () => {
 
 test('video: H.264 MP4, WebM and a poster, silent', () => {
   const src = join(tmp, 'sample.mp4')
-  const gen = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=2:size=640x360:rate=24', '-pix_fmt', 'yuv420p', src])
+  const gen = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=5:size=640x360:rate=24', '-pix_fmt', 'yuv420p', src])
   assert.equal(gen.status, 0, String(gen.stderr))
   const [mp4, webm, poster]: string[] = optimizeVideo(src, 'ambient', join(tmp, 'video'))
   for (const f of [mp4, webm, poster]) assert.ok(existsSync(f) && statSync(f).size > 0, f)
   const probe = (f: string) => spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,codec_type,height', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout
   assert.match(probe(mp4), /h264,video,720/)
+  const dur = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4], { encoding: 'utf8' }).stdout
+  assert.ok(Math.abs(Number(dur) - 4) < 0.15, `5 s source minus the 1 s loop crossfade, got ${dur}`)
   assert.doesNotMatch(probe(mp4), /audio/)
   assert.match(probe(webm), /vp9,video/)
 })
@@ -214,7 +216,7 @@ test('video: a missing ffmpeg is reported as such', () => {
   const path = process.env.PATH
   process.env.PATH = ''
   try {
-    assert.throws(() => optimizeVideo(join(tmp, 'x.mp4'), 'x', join(tmp, 'v')), /could not run ffmpeg.*install ffmpeg/)
+    assert.throws(() => optimizeVideo(join(tmp, 'x.mp4'), 'x', join(tmp, 'v')), /could not run ff(mpeg|probe).*install ffmpeg/)
   } finally {
     process.env.PATH = path
   }

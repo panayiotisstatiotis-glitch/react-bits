@@ -420,7 +420,7 @@ export async function optimizePortrait(src, name, outDir = join(OUT, 'img')) {
   for (const w of PORTRAIT_WIDTHS) {
     for (const fmt of ['avif', 'webp']) {
       const file = join(outDir, `${name}-${w}.${fmt}`)
-      await sharp(src).resize({ width: w, withoutEnlargement: true })[fmt]({ quality: fmt === 'avif' ? 55 : 78 }).toFile(file)
+      await sharp(src).resize({ width: w, withoutEnlargement: true })[fmt]({ quality: fmt === 'avif' ? 50 : 72 }).toFile(file)
       files.push(file)
     }
   }
@@ -433,13 +433,29 @@ const ffmpeg = (...args) => {
   if (r.status !== 0) throw new Error(`ffmpeg failed (exit ${r.status}): ${r.stderr}`)
 }
 
-/** Silent, looping ambient clip -> H.264 MP4 + VP9 WebM (720p, faststart) + poster. */
+const LOOP_FADE = 1 // seconds of the end crossfaded into the start
+
+function duration(src) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], { encoding: 'utf8' })
+  if (r.error) throw new Error(`could not run ffprobe (${r.error.code ?? r.error.message}): install ffmpeg and make sure it is on PATH`)
+  const d = Number(r.stdout)
+  needs(r.status === 0 && d > 3 * LOOP_FADE, `cannot read a usable duration from ${src} (need more than ${3 * LOOP_FADE}s)`)
+  return d
+}
+
+/**
+ * Silent ambient clip -> seamless loop -> H.264 MP4 + VP9 WebM (720p, faststart) + WebP poster.
+ * Loop: play from t=FADE to the end, then crossfade into the first FADE seconds; that ends at t=FADE,
+ * exactly where the clip starts, so the loop point has no cut. Result is FADE seconds shorter.
+ */
 export function optimizeVideo(src, name = 'ambient', outDir = join(OUT, 'video')) {
   mkdir(outDir)
-  const scale = ['-vf', 'scale=-2:720', '-an']
-  ffmpeg('-i', src, ...scale, '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(outDir, `${name}.mp4`))
-  ffmpeg('-i', src, ...scale, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-row-mt', '1', join(outDir, `${name}.webm`))
-  ffmpeg('-i', src, '-vf', 'scale=-2:720', '-frames:v', '1', join(outDir, `${name}-poster.webp`))
+  const d = duration(src), x = LOOP_FADE
+  const graph = `[0:v]scale=-2:720,fps=24,split[p][q];[p]trim=${x}:${d},setpts=PTS-STARTPTS[a];[q]trim=0:${x},setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=${x}:offset=${(d - 2 * x).toFixed(3)},format=yuv420p[v]`
+  const map = ['-filter_complex', graph, '-map', '[v]', '-an']
+  ffmpeg('-i', src, ...map, '-c:v', 'libx264', '-crf', '30', '-preset', 'slow', '-movflags', '+faststart', join(outDir, `${name}.mp4`))
+  ffmpeg('-i', src, ...map, '-c:v', 'libvpx-vp9', '-crf', '40', '-b:v', '0', '-row-mt', '1', join(outDir, `${name}.webm`))
+  ffmpeg('-i', join(outDir, `${name}.mp4`), '-frames:v', '1', '-c:v', 'libwebp', '-quality', '75', join(outDir, `${name}-poster.webp`))
   return ['mp4', 'webm'].map((e) => join(outDir, `${name}.${e}`)).concat(join(outDir, `${name}-poster.webp`))
 }
 
