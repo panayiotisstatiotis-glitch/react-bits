@@ -2,9 +2,11 @@ import * as THREE from 'three'
 import { centroid, type MapData } from './map.ts'
 import { rng } from './textures.ts'
 
-const WALLS = ['#ece4d4', '#e0d3bb', '#d6c7ac', '#f1ece2', '#cdbb9b', '#e6d9c3']
+// Desaturated warm greys: the shop is the only saturated lit thing in the town.
+const WALLS = ['#cfc8bc', '#c4bcae', '#bdb5a8', '#d6d0c6', '#b3ab9d', '#c9c1b3']
+const BANDS = 4 // rows of the window texture; band 0 is dark, the others carry a few lit panes
 
-/** Every building as one geometry: walls with a window UV (8 windows x 2 floors per 32 x 6.4 m), flat roofs. */
+/** Every building as one geometry: walls sliced per two floors with a window UV (4 panes per 16 x 6.4 m tile, one of BANDS lit-pattern bands per building), flat roofs. */
 export function buildingGeometry(buildings: MapData['buildings'], skip: (c: [number, number]) => boolean) {
   const pos: number[] = []
   const nor: number[] = []
@@ -19,7 +21,9 @@ export function buildingGeometry(buildings: MapData['buildings'], skip: (c: [num
     const c = centroid(ring)
     if (ring.length < 3 || skip(c)) continue
     tint.set(WALLS[Math.floor(r() * WALLS.length)]).multiplyScalar(0.85 + r() * 0.15)
-    const off = r() * 32
+    const off = r() * 16
+    // about half of the buildings are dark; the rest pick one of the lit bands
+    const band = r() < 0.5 ? 0 : 1 + Math.floor(r() * (BANDS - 1))
     let along = 0
     for (let i = 0; i < ring.length; i++) {
       let [ax, az] = ring[i]
@@ -31,13 +35,18 @@ export function buildingGeometry(buildings: MapData['buildings'], skip: (c: [num
       if (nx * ((ax + bx) / 2 - c[0]) + nz * ((az + bz) / 2 - c[1]) < 0) (nx = -nx), (nz = -nz)
       // wind the quad so its front faces outwards
       if (-(bz - az) * nx + (bx - ax) * nz < 0) [ax, az, bx, bz] = [bx, bz, ax, az]
-      const base = pos.length / 3
-      const u0 = (off + along) / 32
-      const u1 = (off + along + len) / 32
-      pos.push(ax, 0, az, bx, 0, bz, bx, b.h, bz, ax, b.h, az)
-      for (let k = 0; k < 4; k++) nor.push(nx, 0, nz), col.push(tint.r, tint.g, tint.b)
-      uv.push(u0, 0, u1, 0, u1, b.h / 6.4, u0, b.h / 6.4)
-      idx.push(base, base + 1, base + 2, base, base + 2, base + 3)
+      const u0 = (off + along) / 16
+      const u1 = (off + along + len) / 16
+      for (let y0 = 0; y0 < b.h - 0.01; y0 += 6.4) {
+        const y1 = Math.min(b.h, y0 + 6.4)
+        const base = pos.length / 3
+        const v0 = band / BANDS
+        const v1 = v0 + ((y1 - y0) / 6.4) / BANDS
+        pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az)
+        for (let k = 0; k < 4; k++) nor.push(nx, 0, nz), col.push(tint.r, tint.g, tint.b)
+        uv.push(u0, v0, u1, v0, u1, v1, u0, v1)
+        idx.push(base, base + 1, base + 2, base, base + 2, base + 3)
+      }
       along += len
     }
     // roof: triangulated, facing up, on the wall's margin of the window texture (no window)
@@ -46,7 +55,7 @@ export function buildingGeometry(buildings: MapData['buildings'], skip: (c: [num
     for (const p of ring) {
       pos.push(p[0], b.h, p[1])
       nor.push(0, 1, 0)
-      uv.push(0.004, 0.02)
+      uv.push(0.004, 0.01)
       col.push(tint.r * 0.78, tint.g * 0.78, tint.b * 0.78)
     }
     for (const [i, j, k] of tris) {
@@ -90,12 +99,12 @@ export function roadGeometry(roads: MapData['roads']) {
   return g
 }
 
-/** Window texture: darkened panes, a third of them lit warm (the emissive map). */
+/** Window texture: BANDS tiles of 2 x 2 large panes; band 0 has none lit, the others about a quarter (the emissive map). */
 export function windowTextures() {
   const mk = () => {
     const c = document.createElement('canvas')
     c.width = 512
-    c.height = 256
+    c.height = 256 * BANDS
     return c
   }
   const albedo = mk()
@@ -103,25 +112,26 @@ export function windowTextures() {
   const a = albedo.getContext('2d')!
   const e = glow.getContext('2d')!
   a.fillStyle = '#fff'
-  a.fillRect(0, 0, 512, 256)
+  a.fillRect(0, 0, 512, 256 * BANDS)
   e.fillStyle = '#000'
-  e.fillRect(0, 0, 512, 256)
+  e.fillRect(0, 0, 512, 256 * BANDS)
   const r = rng(17)
-  for (let row = 0; row < 2; row++)
-    for (let col = 0; col < 8; col++) {
-      const x = col * 64 + 16
-      const y = row * 128 + 28 // canvas y grows down; row 1 is the lower floor in uv space
-      a.fillStyle = '#4b5667'
-      a.fillRect(x, y, 32, 58)
-      if (r() < 0.38) {
-        e.fillStyle = r() < 0.5 ? '#ffc277' : '#ffd9a0'
-        e.fillRect(x, y, 32, 58)
+  for (let band = 0; band < BANDS; band++)
+    for (let row = 0; row < 2; row++)
+      for (let col = 0; col < 2; col++) {
+        const x = col * 256 + 62
+        const y = 256 * (BANDS - 1 - band) + row * 128 + 26 // canvas y grows down
+        a.fillStyle = '#4b5667'
+        a.fillRect(x, y, 132, 76)
+        if (band > 0 && r() < 0.27) {
+          e.fillStyle = '#ffcf94'
+          e.fillRect(x, y, 132, 76)
+        }
       }
-    }
   const tex = (c: HTMLCanvasElement) => {
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
-    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    t.wrapS = THREE.RepeatWrapping
     t.anisotropy = 4
     return t
   }

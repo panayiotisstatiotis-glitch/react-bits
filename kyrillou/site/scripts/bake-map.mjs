@@ -1,7 +1,7 @@
 // Bakes the Paphos map around the pin into public/map/paphos.json (metres from the pin, 0.1 m grid).
 // Tries Overpass once; if it is unreachable, writes a seeded procedural town of the same shape.
 // Re-bake the real map later with `node scripts/bake-map.mjs` (needs overpass-api.de to answer).
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { project, buildingHeight, centroid } from '../src/scene/map.ts'
 
@@ -53,7 +53,7 @@ export function proceduralMap() {
   for (const x of xs) roads.push({ line: [[x, -720], [x, 720]] })
 
   const buildings = []
-  const levels = () => pick([2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 1, 5, 6, 7]) * 3.2
+  const levels = () => pick([2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 2, 3, 1, 6]) * 3.2
   const plot = (x0, z0, x1, z1, depth) => {
     const w = x1 - x0
     const d = z1 - z0
@@ -118,6 +118,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!map.buildings.length) throw new Error('Overpass returned no buildings')
     console.log(`Baked OpenStreetMap: ${map.buildings.length} buildings, ${map.roads.length} roads.`)
   } catch (err) {
+    const existing = (() => {
+      try {
+        return JSON.parse(readFileSync(new URL('../public/map/paphos.json', import.meta.url), 'utf8')).source
+      } catch {}
+    })()
+    if (existing === 'osm') {
+      console.error(`\nOverpass failed (${err.cause?.code ?? err.message}). Keeping the existing OpenStreetMap public/map/paphos.json untouched; try again later.\n`)
+      process.exit(1)
+    }
     map = proceduralMap()
     console.warn(
       `\nOverpass failed (${err.cause?.code ?? err.message}). Wrote the PROCEDURAL FALLBACK map (${map.buildings.length} buildings), ` +

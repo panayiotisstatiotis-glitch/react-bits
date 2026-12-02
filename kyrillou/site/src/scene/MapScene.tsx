@@ -1,18 +1,18 @@
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { MAP_SUN as SUN } from './lights.tsx'
+import { loadMap, peekMap, type MapAssets } from './mapAssets.ts'
 import { journey } from './journey.ts'
-import { streetFrame, withinRadius, type MapData } from './map.ts'
-import { buildingGeometry, roadGeometry, windowTextures } from './mapGeometry.ts'
 import { motionPaused } from './motion.ts'
 import { clear, look, styled, type Styled } from './CollectionsScene.tsx'
+import { streetFrame } from './map.ts'
 import { clamp01, easeInOut, easeOut, range } from './scroll.ts'
 import Shopfront from './Shopfront.tsx'
 import { discTexture } from './textures.ts'
 
-// Dusk: a low warm sun from the south-west, a cool sky above, haze the colour of the horizon.
-const SUN = new THREE.Vector3(-0.8, 0.2, 0.55).normalize()
-const HORIZON = '#e9a06a'
+// Dusk: a low warm sun from the south-west (lights.tsx), a cool sky above, a muted haze at the horizon.
+const HORIZON = '#cfa585'
 const HEIGHT = 400 // the rise, m
 const BACK = 260 // where the dive starts along the street, m
 const EYE = 2.8 // arrival height, m
@@ -53,25 +53,18 @@ type Dom = { section: HTMLElement; panel: Styled; canvas: Styled }
 export default function MapScene({ low }: { low: boolean }) {
   const { camera: cam, scene, gl, size } = useThree()
   const camera = cam as THREE.PerspectiveCamera
-  const [data, setData] = useState<MapData | null>(null)
+  const [assets, setAssets] = useState<MapAssets | null>(() => peekMap(low))
   const dom = useRef<Dom | null>(null)
   const sky = useRef<THREE.Mesh>(null)
   const pin = useRef<THREE.Sprite>(null)
   const phone = size.width < size.height
 
   useEffect(() => {
-    const ac = new AbortController()
-    fetch('/map/paphos.json', { signal: ac.signal })
-      .then((r) => r.json())
-      .then(setData, () => {})
-    return () => ac.abort()
-  }, [])
-
-  const map = useMemo(() => (data && low ? withinRadius(data, 300) : data), [data, low])
-  const frame = useMemo(() => streetFrame(map?.roads ?? [{ line: [[-720, 9], [720, 9]], name: 'Nikodimou Mylona' }]), [map])
-  const buildings = useMemo(() => map && buildingGeometry(map.buildings, (c) => Math.hypot(c[0], c[1]) < 14), [map])
-  const roads = useMemo(() => map && roadGeometry(map.roads), [map])
-  const win = useMemo(windowTextures, [])
+    let gone = false
+    loadMap(low).then((a) => !gone && setAssets(a))
+    return () => void (gone = true)
+  }, [low])
+  const frame = useMemo(() => assets?.frame ?? streetFrame([{ line: [[-720, 9], [720, 9]], name: 'Nikodimou Mylona' }]), [assets])
   const glow = useMemo(discTexture, [])
   const skyMat = useMemo(
     () =>
@@ -79,7 +72,7 @@ export default function MapScene({ low }: { low: boolean }) {
         uniforms: {
           uSun: { value: SUN },
           uHorizon: { value: new THREE.Color(HORIZON) },
-          uMid: { value: new THREE.Color('#7b6a99') },
+          uMid: { value: new THREE.Color('#6f6a8a') },
           uZenith: { value: new THREE.Color('#1d2a55') },
         },
         vertexShader: SKY.vertex,
@@ -90,8 +83,7 @@ export default function MapScene({ low }: { low: boolean }) {
       }),
     [],
   )
-  useEffect(() => () => [buildings, roads].forEach((g) => g?.dispose()), [buildings, roads])
-  useEffect(() => () => [win.map, win.emissiveMap, glow, skyMat].forEach((x) => x.dispose()), [win, glow, skyMat])
+  useEffect(() => () => [glow, skyMat].forEach((x) => x.dispose()), [glow, skyMat])
 
   // Borrow the shared camera and scene; give them back as they were.
   useEffect(() => {
@@ -103,6 +95,7 @@ export default function MapScene({ low }: { low: boolean }) {
     scene.fog = new THREE.Fog(HORIZON, 200, low ? 900 : 1500)
     scene.environmentIntensity = 0.12
     return () => {
+      document.documentElement.classList.remove('map-ready')
       Object.assign(camera, { fov: saved.fov, near: saved.near, far: saved.far })
       camera.position.copy(pos)
       camera.quaternion.copy(quat)
@@ -148,10 +141,14 @@ export default function MapScene({ low }: { low: boolean }) {
     // The canvas fades in as the section rises and out as the footer comes up.
     const enter = easeInOut(range(1 - r.top / H, 0.25, 1))
     look(d.canvas, enter * (0.15 + 0.85 * range(r.bottom / H, 0.15, 1)))
-    const pe = range(p, PANEL[0], PANEL[1])
-    look(d.panel, easeOut(pe), 14 * (1 - easeOut(pe)))
-    const click = pe > 0.5 ? 'auto' : ''
-    if (d.panel.el.style.pointerEvents !== click) d.panel.el.style.pointerEvents = click
+    // The panel is only ever hidden (CSS, html.map-ready) once the town itself is on screen; any failure leaves it visible.
+    if (assets) {
+      document.documentElement.classList.add('map-ready')
+      const pe = range(p, PANEL[0], PANEL[1])
+      look(d.panel, easeOut(pe), 14 * (1 - easeOut(pe)))
+      const click = pe > 0.5 ? 'auto' : ''
+      if (d.panel.el.style.pointerEvents !== click) d.panel.el.style.pointerEvents = click
+    }
 
     // Camera: above the pin -> 400 m back along the street -> down the street -> eye level at the shop.
     const [tx, tz] = frame.t
@@ -187,35 +184,18 @@ export default function MapScene({ low }: { low: boolean }) {
       <mesh ref={sky} material={skyMat} renderOrder={-10} frustumCulled={false}>
         <sphereGeometry args={[1500, 24, 12]} />
       </mesh>
-      <hemisphereLight args={['#7488c4', '#4a362c', 1.1]} />
-      <directionalLight
-        position={SUN.clone().multiplyScalar(450).toArray()}
-        color="#ffb877"
-        intensity={3.6}
-        castShadow={!low}
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-230}
-        shadow-camera-right={230}
-        shadow-camera-top={230}
-        shadow-camera-bottom={-230}
-        shadow-camera-near={1}
-        shadow-camera-far={1000}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.3}
-        shadow-radius={5}
-      />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[4000, 4000]} />
         <meshStandardMaterial color="#4b4338" roughness={1} />
       </mesh>
-      {roads && (
-        <mesh geometry={roads} receiveShadow>
+      {assets && (
+        <mesh geometry={assets.roads} receiveShadow>
           <meshStandardMaterial color="#35343a" roughness={0.95} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} />
         </mesh>
       )}
-      {buildings && (
-        <mesh geometry={buildings} castShadow={!low} receiveShadow={!low}>
-          <meshStandardMaterial vertexColors map={win.map} emissiveMap={win.emissiveMap} emissive="#ffffff" emissiveIntensity={1.5} roughness={0.9} />
+      {assets && (
+        <mesh geometry={assets.buildings} castShadow={!low} receiveShadow={!low}>
+          <meshStandardMaterial vertexColors map={assets.win.map} emissiveMap={assets.win.emissiveMap} emissive="#ffffff" emissiveIntensity={0.6} roughness={0.9} />
         </mesh>
       )}
       <group rotation-y={Math.atan2(frame.f[0], frame.f[1])}>

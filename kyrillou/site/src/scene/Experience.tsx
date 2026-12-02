@@ -10,7 +10,8 @@ import CollectionsScene from './CollectionsScene.tsx'
 import MapScene from './MapScene.tsx'
 import SpinViewer from './SpinViewer.tsx'
 import { journey } from './journey.ts'
-import { RoomEnvironment, StudioLight } from './lights.tsx'
+import { MapLight, RoomEnvironment, StudioLight, visitNear } from './lights.tsx'
+import { preloadMap } from './mapAssets.ts'
 import { declineTier, useTier } from './useTier.ts'
 import { Boundary, hasWebGL } from './webgl.tsx'
 
@@ -46,6 +47,8 @@ export default function Experience() {
   const tier = useTier()
   const [failed, setFailed] = useState(() => !hasWebGL())
   const low = tier === 'low'
+  // Fetch and build the map while the browser is idle, long before Find us arrives.
+  useEffect(() => preloadMap(low), [low])
   // Tall journey heights apply only while the canvas journey really runs (CSS keys off this class).
   useEffect(() => {
     if (failed) return
@@ -98,6 +101,7 @@ export default function Experience() {
               <PerformanceMonitor onDecline={declineTier} />
               <RoomEnvironment />
               <StudioLight />
+              <MapLight low={low} />
               {/* The opening until the Collections stage pins (its veil covers the hand-over); each later scene a little before it is on screen, so its frame has loaded. */}
               <Mount when={() => s.top.active || s.collections.progress === 0}>
                 <OpeningScene low={low} />
@@ -109,10 +113,7 @@ export default function Experience() {
                 <SpinViewer low={low} />
               </Mount>
               {/* Find us: from a screen before the section arrives until its bottom has left. */}
-              <Mount when={() => {
-                const r = document.getElementById('visit')!.getBoundingClientRect()
-                return r.top < innerHeight * 1.5 && r.bottom > -100
-              }}>
+              <Mount when={visitNear}>
                 <MapScene low={low} />
               </Mount>
               <Clock />

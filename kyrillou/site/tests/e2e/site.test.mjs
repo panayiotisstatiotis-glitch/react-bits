@@ -555,3 +555,57 @@ test('(task9-a) deep link /en/#visit shows the Visit heading within 3s with the 
   assert.deepEqual(errors, [])
   } finally { await b.close() }
 })
+
+test('(task9-b) the Visit panel never depends on the 3D map: with paphos.json blocked, address, phone and hours stay visible at visit progress 0.9', async () => {
+  const b = await chromium.launch({ args: GL_ARGS })
+  try {
+    const page = await b.newPage({ viewport: { width: 1280, height: 800 } })
+    await page.route('**/map/paphos.json', (r) => r.abort())
+    await page.goto(`${BASE}/en/`)
+    await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 })
+    await page.waitForSelector('html.has-journey', { state: 'attached' })
+    await page.evaluate(() => { const el = document.getElementById('visit'); scrollTo(0, el.getBoundingClientRect().top + scrollY + 0.9 * (el.offsetHeight - innerHeight)) })
+    await page.waitForFunction(() => Math.abs(window.__journey.sections.visit.progress - 0.9) < 0.01)
+    await page.waitForTimeout(1500)
+    assert.equal(await page.locator('#visit .panel').evaluate((e) => getComputedStyle(e).opacity), '1')
+    for (const loc of [page.locator('#visit address'), page.locator('#visit a[href="tel:+35726935333"]'), page.locator('#visit .hours')]) {
+      assert.ok(await loc.isVisible())
+      const r = await loc.boundingBox()
+      assert.ok(r.y >= 0 && r.y + r.height <= 800)
+    }
+    // the same at progress 0.1, before the dive has arrived: nothing hides the panel without the map
+    await page.evaluate(() => { const el = document.getElementById('visit'); scrollTo(0, el.getBoundingClientRect().top + scrollY + 0.1 * (el.offsetHeight - innerHeight)) })
+    await page.waitForTimeout(800)
+    assert.equal(await page.locator('#visit .panel').evaluate((e) => getComputedStyle(e).opacity), '1')
+    await page.close()
+  } finally { await b.close() }
+})
+
+test('(task9-c) the skip link lands on the Visit content under Lenis; panel text keeps 4.5:1 over the brightest possible scene', async () => {
+  const b = await chromium.launch({ args: GL_ARGS })
+  try {
+    const page = await b.newPage({ viewport: { width: 1280, height: 800 } })
+    await page.goto(`${BASE}/en/`)
+    await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 })
+    await page.waitForSelector('html.has-journey', { state: 'attached' })
+    await page.locator('a.skip').click({ force: true })
+    await page.waitForFunction(() => window.__journey.sections.visit.active, null, { timeout: 5000 })
+    await page.waitForFunction(() => +getComputedStyle(document.querySelector('#visit .panel')).opacity > 0.9, null, { timeout: 8000 })
+    const box = await page.getByRole('heading', { name: 'Find us' }).boundingBox()
+    assert.ok(box.y >= 0 && box.y + box.height <= 800)
+    // worst case: a white pixel behind the panel
+    const ratio = await page.evaluate(() => {
+      const panel = document.querySelector('#visit .panel')
+      const label = document.querySelector('#visit .hours th')
+      const parse = (s) => s.match(/[\d.]+/g).map(Number)
+      const [pr, pg, pb, pa = 1] = parse(getComputedStyle(panel).backgroundColor)
+      const bg = [pr, pg, pb].map((v) => v * pa + 255 * (1 - pa))
+      const fg = parse(getComputedStyle(label).color).slice(0, 3)
+      const L = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+      const [a, c] = [L(fg), L(bg)]
+      return (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05)
+    })
+    assert.ok(ratio >= 4.5, `contrast ${ratio.toFixed(2)}`)
+    await page.close()
+  } finally { await b.close() }
+})
