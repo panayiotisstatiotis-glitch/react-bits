@@ -532,3 +532,26 @@ test('(task8-h) one "Pause motion" toggle pauses the ambient video and the grain
     assert.equal(await grain(), 'running')
   } finally { await nogl.close() }
 })
+
+test('(task9-a) deep link /en/#visit shows the Visit heading within 3s with the journey section active; panel readable; credit follows the data source', async () => {
+  // Its own browser: pages other tests leave open keep rendering on software GL and starve the 3 s budget.
+  const b = await chromium.launch({ args: GL_ARGS })
+  try {
+  const page = await b.newPage({ viewport: { width: 1280, height: 800 } })
+  const errors = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.goto(`${BASE}/en/#visit`)
+  const h = page.getByRole('heading', { name: 'Find us' })
+  await h.waitFor({ state: 'visible', timeout: 3000 })
+  await page.waitForFunction(() => window.__journey.sections.visit.active === true, null, { timeout: 3000 })
+  await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 })
+  await page.waitForFunction(() => +getComputedStyle(document.querySelector('#visit .panel')).opacity > 0.9, null, { timeout: 10000 })
+  const box = await h.boundingBox()
+  assert.ok(box.y >= 0 && box.y + box.height <= 800, 'heading inside the viewport')
+  const src = (await (await fetch(`${BASE}/map/paphos.json`)).json()).source
+  const credit = await page.locator('#visit .credit').innerText()
+  assert.equal(/OpenStreetMap/.test(credit), src === 'osm')
+  assert.deepEqual(errors, [])
+  } finally { await b.close() }
+})

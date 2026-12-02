@@ -54,6 +54,8 @@ const el: Dict = {
     google: 'Google Maps',
     apple: 'Apple Maps',
     instagram: 'Instagram',
+    creditOsm: '© Συνεισφέροντες του OpenStreetMap',
+    creditStylised: 'Στυλιζαρισμένη απεικόνιση της γειτονιάς, χωρίς κλίμακα',
   },
   footer: { language: 'Γλώσσα', tiktok: 'TikTok', facebook: 'Facebook' },
   motion: { pause: 'Παύση κίνησης', play: 'Αναπαραγωγή κίνησης' },

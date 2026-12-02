@@ -52,6 +52,8 @@ const en = {
     google: 'Google Maps',
     apple: 'Apple Maps',
     instagram: 'Instagram',
+    creditOsm: '© OpenStreetMap contributors',
+    creditStylised: 'Stylised illustration of the neighbourhood, not to scale',
   },
   footer: { language: 'Language', tiktok: 'TikTok', facebook: 'Facebook' },
   motion: { pause: 'Pause motion', play: 'Play motion' },

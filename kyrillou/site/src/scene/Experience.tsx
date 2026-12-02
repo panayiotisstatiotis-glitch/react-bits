@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { useEffect, useState, type ReactNode } from 'react'
 import OpeningScene from './OpeningScene.tsx'
 import CollectionsScene from './CollectionsScene.tsx'
+import MapScene from './MapScene.tsx'
 import SpinViewer from './SpinViewer.tsx'
 import { journey } from './journey.ts'
 import { RoomEnvironment, StudioLight } from './lights.tsx'
@@ -39,6 +40,7 @@ function Mount({ when, children }: { when: () => boolean; children: ReactNode })
 }
 
 const s = journey.sections
+let aimed = false
 
 export default function Experience() {
   const tier = useTier()
@@ -50,7 +52,25 @@ export default function Experience() {
     const root = document.documentElement
     root.classList.add('has-journey')
     ScrollTrigger.refresh()
+    // The tall journey heights (and late images) move a #hash target after the browser placed it: keep
+    // aiming at it until the reader scrolls themselves, or for 4 s. #visit lands on its destination (scroll-margin).
+    let stop = () => {}
+    if (!aimed && location.hash) {
+      aimed = true
+      const el = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+      if (el) {
+        const aim = () => el.scrollIntoView({ behavior: 'instant' })
+        const ro = new ResizeObserver(aim)
+        ro.observe(document.querySelector('main')!)
+        const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+        const timer = setTimeout(() => stop(), 4000)
+        stop = () => (ro.disconnect(), clearTimeout(timer), events.forEach((e) => removeEventListener(e, stop)))
+        events.forEach((e) => addEventListener(e, stop, { passive: true }))
+        aim()
+      }
+    }
     return () => {
+      stop()
       root.classList.remove('has-journey')
       ScrollTrigger.refresh()
     }
@@ -87,6 +107,13 @@ export default function Experience() {
               </Mount>
               <Mount when={() => s['view-360'].active || s.collections.progress > 0.97}>
                 <SpinViewer low={low} />
+              </Mount>
+              {/* Find us: from a screen before the section arrives until its bottom has left. */}
+              <Mount when={() => {
+                const r = document.getElementById('visit')!.getBoundingClientRect()
+                return r.top < innerHeight * 1.5 && r.bottom > -100
+              }}>
+                <MapScene low={low} />
               </Mount>
               <Clock />
             </Canvas>

@@ -162,3 +162,20 @@ html.lenis { scroll-behavior: auto; }
 }
 .is-reduced .scene { opacity: 0.25; transition: opacity 300ms ease; }
 .is-reduced .scene[data-active] { opacity: 1; }
+
+/* Find us: the dive runs behind a pinned stage; the panel is one container that MapScene fades in. */
+.credit { display: none; margin-top: 1.5rem; font-size: .75rem; color: var(--taupe); }
+.has-journey .visit { scroll-margin-top: -170svh; padding-block: 0; }
+.has-journey .visit .pin { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; }
+.has-journey .visit .panel { max-width: 30rem; padding: 1.5rem 1.75rem; background: rgb(14 12 10 / .82); border: 1px solid var(--umber); opacity: 0; }
+.has-journey .visit .credit { display: block; margin-top: 1rem; }
+@media (max-width: 47.99rem) {
+  .has-journey .visit .pin { align-items: end; padding-bottom: 1rem; }
+  .has-journey .visit .panel { max-width: none; padding: 1rem 1.1rem; }
+  .has-journey .visit h2 { font-size: 1.75rem; margin-bottom: .6rem; }
+  .has-journey .visit .open-now { margin: .75rem 0; }
+  .has-journey .visit .hours { margin-bottom: 1rem; }
+  .has-journey .visit .hours th, .has-journey .visit .hours td { padding: .25rem 0; font-size: .9rem; }
+  .has-journey .visit .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .has-journey .visit .btn { padding: .55rem .8rem; font-size: .9rem; }
+}

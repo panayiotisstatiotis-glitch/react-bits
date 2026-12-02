@@ -54,9 +54,9 @@ const PIVOT = new THREE.Vector3(0, 0, -0.25)
 const FRONT = new THREE.Vector3(0, 0, 0)
 
 /** A DOM node whose opacity, rise (px) and blur (px) are written only when they change. */
-type Styled = { el: HTMLElement; o: number; y: number; b: number }
-const styled = (el: HTMLElement): Styled => ({ el, o: NaN, y: NaN, b: NaN })
-function look(s: Styled, o: number, y = 0, b = 0) {
+export type Styled = { el: HTMLElement; o: number; y: number; b: number }
+export const styled = (el: HTMLElement): Styled => ({ el, o: NaN, y: NaN, b: NaN })
+export function look(s: Styled, o: number, y = 0, b = 0) {
   o = Math.round(o * 1000) / 1000
   y = Math.round(y * 10) / 10
   b = Math.round(b * 10) / 10
@@ -64,7 +64,7 @@ function look(s: Styled, o: number, y = 0, b = 0) {
   if (y !== s.y) s.el.style.transform = (s.y = y) ? `translate3d(0, ${y}px, 0)` : ''
   if (b !== s.b) s.el.style.filter = (s.b = b) ? `blur(${b}px)` : ''
 }
-const clear = (s: Styled) => (s.el.style.opacity = s.el.style.transform = s.el.style.filter = s.el.style.pointerEvents = '')
+export const clear = (s: Styled) => (s.el.style.opacity = s.el.style.transform = s.el.style.filter = s.el.style.pointerEvents = '')
 
 type Dom = { section: HTMLElement; veil: Styled; chart: Styled; canvas: Styled; labels: Styled[]; infos: Styled[]; medias: Styled[] }
 

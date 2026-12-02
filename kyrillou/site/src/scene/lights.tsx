@@ -26,7 +26,7 @@ export function StudioLight({ always = false }: { always?: boolean }) {
   const key = useRef<THREE.DirectionalLight>(null)
   const rim = useRef<THREE.DirectionalLight>(null)
   useFrame(() => {
-    const on = always || !journey.sections.top.active ? 1 : 0
+    const on = always || (!journey.sections.top.active && !journey.sections.visit.active) ? 1 : 0
     key.current!.intensity = 2.4 * on
     rim.current!.intensity = 1.6 * on
   })
