@@ -1,5 +1,6 @@
 import { BRANDS } from '../content/brands.ts'
 import type { Dict } from '../i18n/index.ts'
+import FocusBand from './FocusBand.tsx'
 
 export default function Brands({ t }: { t: Dict }) {
   return (
@@ -8,6 +9,7 @@ export default function Brands({ t }: { t: Dict }) {
       <ul className="wall">
         {BRANDS.map((b) => <li key={b}>{b}</li>)}
       </ul>
+      <FocusBand list="#brands .wall" />
       <p className="muted">{t.brands.more}</p>
     </section>
   )

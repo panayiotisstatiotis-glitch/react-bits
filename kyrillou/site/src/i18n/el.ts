@@ -31,7 +31,7 @@ const el: Dict = {
   view360: {
     title: 'Από κάθε γωνία',
     hint: 'Σύρετε για να το γυρίσετε',
-    placeholder: 'Τρισδιάστατη προβολή — σύντομα',
+    turn: 'Περιστροφή του σκελετού',
     colourways: 'Χρώμα',
   },
   optometrist: {

@@ -32,6 +32,16 @@ function Sun({ target, shadows }: { target: THREE.Object3D; shadows: boolean }) 
   )
 }
 
+/** The room's light as an environment map: the warm window and the cool rim. Shared by every scene (mounted in Experience). */
+export function RoomEnvironment() {
+  return (
+    <Environment resolution={256} frames={1}>
+      <Lightformer form="rect" color="#ffcf96" intensity={3.5} position={SUN.toArray()} scale={[2, 2, 1]} target={[0, 0, 0]} />
+      <Lightformer form="rect" color="#6b7da8" intensity={0.6} position={[4, 0, 2]} scale={[1, 4, 1]} target={[0, 0, 0]} />
+    </Environment>
+  )
+}
+
 /** The world beyond the lens: the same window light, far behind and out of focus. */
 function WindowLight() {
   const mesh = useRef<THREE.Mesh>(null)
@@ -68,9 +78,10 @@ function WindowLight() {
     const u = mat.uniforms
     u.uTime.value += dt
     u.uAspect.value = state.size.width / state.size.height
-    // Fades in on the beyond clock (λ 5); fades out as the Collections journey takes over the canvas.
+    // Fades in on the beyond clock (λ 5). The Collections stage slides its veil over it, and this
+    // scene unmounts once that stage is pinned (Experience).
     fade.current = damp(fade.current, view.passed ? 1 : 0, 5, dt)
-    u.uOpacity.value = fade.current * (1 - range(journey.sections.collections.progress, 0.1, 0.2))
+    u.uOpacity.value = fade.current
     if (mesh.current) mesh.current.visible = u.uOpacity.value > 0.002
   })
   return (
@@ -217,10 +228,6 @@ function Scene({ low }: { low: boolean }) {
           <meshBasicMaterial map={tex.caustic} transparent opacity={0.4} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
         </mesh>
       ))}
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" color="#ffcf96" intensity={3.5} position={SUN.toArray()} scale={[2, 2, 1]} target={[0, 0, 0]} />
-        <Lightformer form="rect" color="#6b7da8" intensity={0.6} position={[4, 0, 2]} scale={[1, 4, 1]} target={[0, 0, 0]} />
-      </Environment>
       <Glasses ref={group} lens={low ? 'clear' : 'glass'} fogMaterials={fog} shadows={!low} />
       <Sparkles count={low ? 40 : 70} scale={[2.6, 2.2, 2.2]} position={[-1.2, 1.1, 0.9]} size={1.6} speed={0.18} opacity={0.55} noise={0.6} color="#ffd9a8" />
       <WindowLight />

@@ -29,7 +29,7 @@ const en = {
   view360: {
     title: 'In the round',
     hint: 'Drag to turn',
-    placeholder: '3D viewer — coming soon',
+    turn: 'Turn the frame',
     colourways: 'Colourway',
   },
   optometrist: {

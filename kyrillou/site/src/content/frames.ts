@@ -23,12 +23,13 @@ const acetate = { en: 'Acetate', el: 'Ασετάτ' }
 const metal = { en: 'Metal', el: 'Μέταλλο' }
 const flexible = { en: 'Flexible nylon', el: 'Εύκαμπτο νάιλον' }
 
-// Placeholders (spec §7): real names, brands and photos to come.
+// Placeholders (spec §7): real names, brands and photos to come. The first colourway is the one the
+// generated model shows (the 360° viewer tints the others from it).
 export const FRAMES: Frame[] = [
-  { id: 'panto', collection: 'optical', name: 'Panto', brand: 'TODO', material: acetate, colorways: [black, tortoise, blue], todo: true },
+  { id: 'panto', collection: 'optical', name: 'Panto', brand: 'TODO', material: acetate, colorways: [tortoise, black, blue], todo: true },
   { id: 'line', collection: 'optical', name: 'Line', brand: 'TODO', material: metal, colorways: [gold, silver], todo: true },
   { id: 'cat-eye', collection: 'sun', name: 'Cat-eye', brand: 'TODO', material: acetate, colorways: [black, tortoise, rose], todo: true },
   { id: 'aviator', collection: 'sun', name: 'Aviator', brand: 'TODO', material: metal, colorways: [gold, silver], todo: true },
   { id: 'round', collection: 'kids', name: 'Round', brand: 'TODO', material: flexible, colorways: [blue, rose], todo: true },
-  { id: 'flex', collection: 'kids', name: 'Flex', brand: 'TODO', material: flexible, colorways: [black, blue], todo: true },
+  { id: 'flex', collection: 'kids', name: 'Flex', brand: 'TODO', material: flexible, colorways: [blue, black], todo: true },
 ]

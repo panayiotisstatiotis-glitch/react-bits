@@ -236,3 +236,169 @@ test('(task6-b) has-journey is set while the journey runs, absent for reduced mo
   assert.equal(await p.evaluate(() => document.documentElement.classList.contains('has-journey')), false)
   } finally { await nogl.close(); await b.close() }
 })
+
+// Task 8 ----------------------------------------------------------------------------------------
+
+const DESKTOP = { width: 1280, height: 800 }
+const errorsOf = (page) => {
+  const errors = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('pageerror', (e) => errors.push(String(e)))
+  return errors
+}
+/** Scrolls the collections journey to progress p (0..1) and waits for the engine to read it. */
+async function toCollections(page, p) {
+  await page.evaluate((p) => {
+    const el = document.getElementById('collections')
+    scrollTo(0, el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight))
+  }, p)
+  await page.waitForFunction((p) => Math.abs(window.__journey.sections.collections.progress - p) < 0.002, p, { timeout: 20000 })
+}
+const opacities = (page, sel) => page.locator(sel).evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)))
+
+test('(task8-a) 360° viewer: a 200px drag turns it 2 rad, ArrowRight 15°, a flick coasts, colourways toggle', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  const errors = errorsOf(page)
+  await page.goto(`${BASE}/en/`)
+  await page.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
+  await page.evaluate(() => scrollTo(0, document.getElementById('view-360').getBoundingClientRect().top + scrollY))
+  const stage = page.locator('#view-360 .stage')
+  await page.waitForSelector('#view-360 .stage[data-angle]', { state: 'visible', timeout: 30000 })
+  const angle = async () => Number(await stage.getAttribute('data-angle'))
+  const box = await stage.boundingBox()
+  const y = box.y + box.height / 2
+  const a0 = await angle()
+  await page.mouse.move(box.x + box.width / 2 - 100, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 100, y, { steps: 10 })
+  await page.waitForTimeout(150) // held still: the last 100 ms carry no speed
+  const a1 = await angle()
+  await page.mouse.up()
+  assert.ok(Math.abs(a1 - a0 - 2) < 0.05, `drag of 200px turned ${a1 - a0} rad`)
+  await page.waitForTimeout(400)
+  assert.ok(Math.abs((await angle()) - a1) < 1e-3, 'no coast after holding still')
+
+  await stage.focus()
+  await page.keyboard.press('ArrowRight')
+  const a2 = await angle()
+  assert.ok(Math.abs(a2 - a1 - 0.2618) < 0.01, `ArrowRight turned ${a2 - a1} rad`)
+
+  // A flick (released while moving) keeps turning after the pointer is up. Sent through CDP with
+  // explicit 16 ms timestamps: software GL stalls the main thread, so real-time moves would arrive too far apart to be a flick.
+  const cdp = await page.context().newCDPSession(page)
+  const t0 = Date.now() / 1000
+  const x0 = box.x + box.width / 2
+  const send = (type, x, t) => cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, timestamp: t0 + t })
+  await send('mousePressed', x0, 0)
+  for (let i = 1; i <= 6; i++) await send('mouseMoved', x0 + i * 10, i * 0.016)
+  await send('mouseReleased', x0 + 60, 6 * 0.016)
+  const a3 = await angle()
+  await page.waitForFunction((a) => Number(document.querySelector('#view-360 .stage').dataset.angle) > a + 0.05, a3, { timeout: 10000 })
+
+  const buttons = page.locator('#view-360 .swatch-buttons button')
+  await buttons.nth(1).click()
+  assert.equal(await buttons.nth(1).getAttribute('aria-pressed'), 'true')
+  assert.equal(await buttons.nth(0).getAttribute('aria-pressed'), 'false')
+  assert.deepEqual(errors, [])
+  await page.close()
+})
+
+test('(task8-b) collections portraits in the raw HTML: AVIF + WebP, sized, lazy except the first; shown without JS', async () => {
+  const html = await (await fetch(`${BASE}/en/`)).text()
+  const body = html.slice(html.indexOf('id="collections"'), html.indexOf('id="view-360"'))
+  const pics = [...body.matchAll(/<picture>(.*?)<\/picture>/g)].map((m) => m[1])
+  assert.equal(pics.length, 6)
+  pics.forEach((p, i) => {
+    assert.match(p, /<source type="image\/avif" srcSet="[^"]*-480\.avif 480w, [^"]*-960\.avif 960w, [^"]*-1600\.avif 1600w"/i)
+    const img = p.match(/<img [^>]*>/)[0]
+    for (const attr of [/srcSet="[^"]*-480\.webp 480w[^"]*1600w"/i, /sizes="[^"]+"/, /width="960"/, /height="1200"/, /alt="[^"]+"/]) assert.match(img, attr, `${i}: ${attr}`)
+    assert.equal(/loading="lazy"/.test(img), i > 0, `${i} lazy`)
+  })
+  const b = await chromium.launch()
+  try {
+    const page = await (await b.newContext({ javaScriptEnabled: false, viewport: DESKTOP })).newPage()
+    await page.goto(`${BASE}/en/`)
+    const img = page.locator('#collections article img').nth(3)
+    await img.scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => document.querySelectorAll('#collections article img')[3].naturalWidth > 0)
+    assert.ok(await img.isVisible())
+  } finally { await b.close() }
+})
+
+test('(task8-c) collections: the pinned stage shows one frame at a time, macro → full frame + info → portrait; loads only current + next', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  const errors = errorsOf(page)
+  const glbs = []
+  page.on('request', (r) => r.url().endsWith('.glb') && glbs.push(r.url().split('/').pop()))
+  await page.goto(`${BASE}/en/`)
+  await page.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
+  const frameAt = async (j, f) => toCollections(page, (j + f) / 6)
+  // macro: no info yet, the stage is not covered
+  await frameAt(0, 0.2)
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#collections .veil')).opacity) < 0.01, null, { timeout: 30000 })
+  assert.deepEqual(await opacities(page, '#collections .info'), [0, 0, 0, 0, 0, 0])
+  // full frame: the current info panel only
+  await frameAt(0, 0.58)
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#collections .info')).opacity) > 0.99, null, { timeout: 30000 })
+  assert.deepEqual((await opacities(page, '#collections .info')).slice(1), [0, 0, 0, 0, 0])
+  // portrait handoff: the portrait is in focus in the same container
+  await frameAt(0, 0.88)
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#collections .media')).opacity) > 0.99, null, { timeout: 30000 })
+  // a frame in the second collection: its label and info take over
+  await frameAt(2, 0.58)
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelectorAll('#collections .info')[2]).opacity) > 0.99, null, { timeout: 30000 })
+  assert.deepEqual((await opacities(page, '#collections .group-name')).map(Math.round), [0, 1, 0])
+  assert.ok(!glbs.some((u) => /^(round|flex)/.test(u)), `loaded ${glbs.join(', ')}`)
+  assert.ok(glbs.some((u) => u.startsWith('cat-eye')) && glbs.some((u) => u.startsWith('aviator')), `loaded ${glbs.join(', ')}`) // either tier
+  assert.deepEqual(errors, [])
+  await page.close()
+})
+
+test('(task8-d) ambient video plays only while visible on the high tier; poster only on the low tier and with reduced motion', async () => {
+  // The video does not need WebGL. Without it the tier stays what width and cores say (software GL
+  // would make PerformanceMonitor demote it mid-test, which correctly shows the poster instead).
+  const nogl = await chromium.launch({ args: ['--disable-webgl', '--disable-gpu'] })
+  const video = '#optometrist video'
+  try {
+    const play = await nogl.newPage({ viewport: DESKTOP })
+    await play.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }))
+    await play.goto(`${BASE}/en/`)
+    await play.waitForFunction(() => window.__journey?.tier === 'high')
+    assert.equal(await play.locator(video).evaluate((v) => v.preload), 'none', 'nothing loads while far away')
+    await play.locator(video).evaluate((v) => v.scrollIntoView({ block: 'center' }))
+    await play.waitForFunction((s) => !document.querySelector(s).paused, video, { timeout: 15000 })
+    await play.evaluate(() => scrollTo(0, 0))
+    await play.waitForFunction((s) => document.querySelector(s).paused, video, { timeout: 15000 })
+  } finally { await nogl.close() }
+  for (const opts of [{ viewport: { width: 390, height: 844 } }, { viewport: DESKTOP, reducedMotion: 'reduce' }]) {
+    const ctx = await browser.newContext(opts)
+    const page = await ctx.newPage()
+    await page.goto(`${BASE}/en/`)
+    await page.waitForFunction(() => window.__journey)
+    await page.locator(video).evaluate((v) => v.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(1000)
+    assert.deepEqual(await page.locator(video).evaluate((v) => [v.paused, v.readyState, v.poster.endsWith('.webp')]), [true, 0, true], JSON.stringify(opts))
+    await ctx.close()
+  }
+})
+
+test('(task8-e) brands focus band: rows sharpen in the centre band; nothing blurred with reduced motion', async () => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await browser.newContext({ reducedMotion, viewport: DESKTOP })
+    const page = await ctx.newPage()
+    await page.goto(`${BASE}/en/`)
+    await page.waitForFunction(() => window.__journey)
+    // has-journey changes section heights (collections is tall), so scroll only after it is set
+    if (reducedMotion === 'no-preference') await page.waitForSelector('html.has-journey #brands .wall[data-band]', { state: 'attached', timeout: 20000 })
+    await page.locator('#brands .wall li').first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    if (reducedMotion === 'no-preference') await page.waitForSelector('#brands .wall li:first-child[data-in]', { state: 'attached', timeout: 10000 }) // Lenis eases the scroll in
+    await page.waitForTimeout(900) // the sharpening transition
+    const filters = await page.locator('#brands .wall li').evaluateAll((lis) => lis.map((li) => getComputedStyle(li).filter))
+    if (reducedMotion === 'reduce') assert.ok(filters.every((f) => f === 'none'), filters.join())
+    else {
+      assert.match(filters[0], /^(none|blur\(0px\))$/, 'the centred row is sharp')
+      assert.ok(filters.some((f) => /blur\((?!0px)/.test(f)), `rows outside the band are soft: ${filters.join()}`)
+    }
+    await ctx.close()
+  }
+})

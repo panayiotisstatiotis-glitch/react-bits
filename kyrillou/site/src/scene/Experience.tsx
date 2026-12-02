@@ -4,8 +4,10 @@ import { PerformanceMonitor } from '@react-three/drei'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import * as THREE from 'three'
-import { Component, useEffect, useState, type ReactNode } from 'react'
-import OpeningScene from './OpeningScene.tsx'
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
+import OpeningScene, { RoomEnvironment } from './OpeningScene.tsx'
+import CollectionsScene from './CollectionsScene.tsx'
+import SpinViewer from './SpinViewer.tsx'
 import { journey } from './journey.ts'
 import { declineTier, useTier } from './useTier.ts'
 
@@ -24,16 +26,38 @@ function Clock() {
   return null
 }
 
-/** Mounts the opening while its journey, or the first fifth of Collections' (the window light handover), is on screen. */
-function Gate({ low }: { low: boolean }) {
-  const [on, setOn] = useState(true)
+/** Mounts its scene only while `when()` holds, checked every frame (journey state never lives in React). */
+function Mount({ when, children }: { when: () => boolean; children: ReactNode }) {
+  const [on, setOn] = useState(when)
   useFrame(() => {
-    const s = journey.sections
-    const next = s.top.active || s.collections.progress < 0.2
+    const next = when()
     if (next !== on) setOn(next)
   })
-  return on ? <OpeningScene low={low} /> : null
+  return on ? children : null
 }
+
+/**
+ * Warm key and cool rim (spec §4) for the collections and the 360° viewer; dark during the opening,
+ * which has its own sun. Always mounted, so the light count (and with it every shader) stays the same
+ * between scenes.
+ */
+function StudioLight() {
+  const key = useRef<THREE.DirectionalLight>(null)
+  const rim = useRef<THREE.DirectionalLight>(null)
+  useFrame(() => {
+    const on = journey.sections.top.active ? 0 : 1
+    key.current!.intensity = 2.4 * on
+    rim.current!.intensity = 1.6 * on
+  })
+  return (
+    <>
+      <directionalLight ref={key} position={[-2.5, 2.5, 3]} color="#ffd9b0" intensity={0} />
+      <directionalLight ref={rim} position={[3, 1.5, -3]} color="#9fb3dc" intensity={0} />
+    </>
+  )
+}
+
+const s = journey.sections
 
 class Boundary extends Component<{ onError: () => void; children: ReactNode }> {
   state = { failed: false }
@@ -89,7 +113,18 @@ export default function Experience() {
             >
               <color attach="background" args={['#0e0c0a']} />
               <PerformanceMonitor onDecline={declineTier} />
-              <Gate low={low} />
+              <RoomEnvironment />
+              <StudioLight />
+              {/* The opening until the Collections stage pins (its veil covers the hand-over); each later scene a little before it is on screen, so its frame has loaded. */}
+              <Mount when={() => s.top.active || s.collections.progress === 0}>
+                <OpeningScene low={low} />
+              </Mount>
+              <Mount when={() => s.collections.active || (s.top.progress > 0.7 && s.collections.progress === 0)}>
+                <CollectionsScene low={low} />
+              </Mount>
+              <Mount when={() => s['view-360'].active || s.collections.progress > 0.97}>
+                <SpinViewer low={low} />
+              </Mount>
               <Clock />
             </Canvas>
           </Boundary>

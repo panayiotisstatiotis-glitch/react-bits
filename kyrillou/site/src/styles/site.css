@@ -18,11 +18,16 @@ address { font-style: normal; }
 .opening h1 { font-size: clamp(2.6rem, min(8vw, 11vh), 6rem); line-height: 1; max-width: 12ch; letter-spacing: -.01em; }
 .skip { color: var(--taupe); font-size: .9rem; width: fit-content; }
 
-/* Lookbook rows: each frame is a wide row, name and photo plate (TODO) left, details right. */
+/* Lookbook rows (no JS, no WebGL, reduced motion): portrait left, details right. */
 .group { margin-bottom: clamp(3rem, 8vw, 6rem); }
 .group-name { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1.5rem; border-bottom: 1px solid var(--umber); padding-bottom: 1rem; }
-.frame { display: grid; gap: .5rem 2rem; grid-template-columns: 1fr; padding: 1.75rem 0; border-bottom: 1px solid var(--umber); }
-.frame h4 { font-size: 1.75rem; }
+.frame { display: grid; gap: 1rem 2.5rem; grid-template-columns: 1fr; padding: 1.75rem 0; border-bottom: 1px solid var(--umber); }
+.frame h4 { font-size: 1.75rem; margin-bottom: .25rem; }
+.info { display: grid; gap: .5rem; align-content: start; }
+.media { position: relative; width: min(100%, 20rem); aspect-ratio: 4 / 5; background: var(--espresso); }
+.media img, .stage img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.media .tag { position: absolute; left: .6rem; bottom: .6rem; background: rgb(14 12 10 / .75); }
+.chart, .veil { display: none; }
 .swatches { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .9rem; color: var(--taupe); }
 .swatches i, .swatch-buttons i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .45rem; border: 1px solid var(--umber); vertical-align: -1px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .75rem; }
@@ -30,28 +35,34 @@ address { font-style: normal; }
 .btn:hover { background: var(--espresso); }
 .quiet { color: var(--taupe); font-size: .9rem; }
 @media (min-width: 48rem) {
-  .frame { grid-template-columns: 1fr 1.4fr; align-items: start; }
-  .frame > * { grid-column: 2; }
-  .frame h4 { grid-column: 1; grid-row: 1; font-size: 2.25rem; }
-  .frame .frame-photo { grid-column: 1; grid-row: 2 / span 4; }
+  .frame { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: start; }
+  .frame h4 { font-size: 2.25rem; }
 }
 
-.view360 { text-align: center; display: grid; gap: 1.5rem; justify-items: center; }
+.view360 { text-align: center; }
+.view360 .pin { display: grid; gap: 1.5rem; justify-items: center; }
 .view360 h2 { font-size: clamp(2rem, 6vw, 4rem); }
-.stage { width: min(100%, 36rem); aspect-ratio: 16 / 9; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 60%, var(--umber), var(--espresso) 70%); border: 1px solid var(--umber); color: var(--taupe); }
-.swatch-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.swatch-buttons button { font: inherit; color: var(--bone); background: none; border: 1px solid var(--umber); padding: .5rem .9rem; border-radius: 2px; cursor: pointer; }
+/* Without the 3D viewer the stage is the frame's portrait, cropped to the glasses; the controls need the viewer. */
+.stage { position: relative; width: min(100%, 48rem); aspect-ratio: 16 / 9; overflow: hidden; background: var(--espresso); border: 1px solid var(--umber); }
+.stage img { object-position: 50% 37%; }
+.view360 .hint, .swatch-buttons { display: none; }
+.swatch-buttons { flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.swatch-buttons button { font: inherit; color: var(--bone); background: none; border: 1px solid var(--umber); min-height: 44px; padding: .5rem .9rem; border-radius: 2px; cursor: pointer; }
 .swatch-buttons button[aria-pressed='true'] { border-color: var(--gold); }
 
-.optometrist { display: grid; gap: 2.5rem; grid-template-columns: 1fr; align-items: center; }
+.optometrist { position: relative; isolation: isolate; display: grid; gap: 2.5rem; grid-template-columns: 1fr; align-items: center; }
+/* The ambient loop behind the section, in soft focus; darkened and feathered so the text keeps AA contrast. */
+.ambient { position: absolute; z-index: -1; top: 0; left: calc(-1 * max(16px, 5vw)); width: calc(100% + 2 * max(16px, 5vw)); height: 100%; object-fit: cover; object-position: 50% 75%; filter: blur(4px) brightness(.22); mask-image: radial-gradient(farthest-side, #000 55%, transparent); }
 .optometrist h2 { font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 1rem; }
-.frame-photo { aspect-ratio: 4 / 3; max-width: 16rem; margin: .5rem 0; font-size: .85rem; }
 .photo-slot { aspect-ratio: 4 / 5; max-width: 22rem; display: grid; place-items: center; padding: 1rem; text-align: center; background: var(--espresso); border: 1px dashed var(--gold); color: var(--taupe); }
 .services { margin-top: 2rem; display: grid; gap: .9rem; font-size: 1.15rem; }
 .services li { border-top: 1px solid var(--umber); padding-top: .9rem; }
 @media (min-width: 48rem) { .optometrist { grid-template-columns: 22rem 1fr; gap: 5rem; } }
 
 .wall { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; font-family: var(--serif); font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1.25; margin-bottom: 2rem; }
+/* Focus band (FocusBand.tsx, JS and motion only): rows sharpen as they cross the middle of the viewport. */
+[data-band] > li { filter: blur(3px); opacity: .4; transition: filter .45s var(--ease-out), opacity .45s var(--ease-out); }
+[data-band] > li[data-in] { filter: blur(0); opacity: 1; }
 .reviews { text-align: center; display: grid; gap: 1rem; justify-items: center; }
 .rating { font-family: var(--serif); font-size: clamp(1.75rem, 5vw, 3rem); }
 
@@ -71,7 +82,43 @@ address { font-style: normal; }
 
 /* Tall journey heights only while the canvas journey runs (Experience sets html.has-journey). */
 .has-journey .opening { min-height: 400svh; }
-.has-journey .collections { min-height: 600svh; }
+.has-journey .collections { min-height: 800svh; padding-block: 0; }
+
+/* Collections stage: one pinned screen; the frames stack in it and CollectionsScene shows one at a time. */
+.has-journey .collections .pin { position: sticky; top: 0; height: 100svh; }
+.has-journey .collections .veil { display: block; position: fixed; inset: 0; background: var(--obsidian); opacity: 0; pointer-events: none; }
+.has-journey .collections .label { position: absolute; top: 2rem; left: 0; margin: 0; }
+.has-journey .collections .chart { display: grid; position: absolute; inset: 0; place-content: center; gap: .3em; margin: 0; padding: 0; list-style: none; text-align: center; font-family: var(--serif); text-transform: uppercase; letter-spacing: .2em; line-height: 1.15; }
+.chart li:nth-child(1) { font-size: clamp(2.4rem, 8vw, 5.5rem); }
+.chart li:nth-child(2) { font-size: clamp(1.6rem, 5vw, 3.4rem); }
+.chart li:nth-child(3) { font-size: clamp(1.1rem, 3vw, 2rem); }
+.has-journey .collections .group { position: absolute; inset: 0; margin: 0; }
+.has-journey .collections .group-name { position: absolute; top: 3.6rem; left: 0; margin: 0; padding: 0; border: 0; opacity: 0; }
+.has-journey .collections .frame { position: absolute; inset: 0; grid-template-columns: auto minmax(0, 24rem); justify-content: center; align-content: center; align-items: center; gap: 2rem 4rem; padding: 8.5rem 0 2.5rem; border: 0; pointer-events: none; }
+.has-journey .collections .media { width: auto; height: min(62svh, 38rem); background: none; opacity: 0; }
+.has-journey .collections .info { opacity: 0; }
+@media (max-width: 47.99rem) and (orientation: portrait) {
+  .has-journey .collections { min-height: 600svh; }
+  .has-journey .collections .frame { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 1.25rem; padding-top: 7rem; }
+  .has-journey .collections .media { height: min(46svh, 100vw); }
+  .has-journey .collections .info { justify-self: stretch; }
+}
+@media (max-height: 34rem) {
+  .has-journey .collections .label { top: 1rem; }
+  .has-journey .collections .group-name { top: 2.6rem; font-size: 1.75rem; }
+  .has-journey .collections .frame { padding-top: 5.5rem; }
+  .has-journey .collections .media { height: calc(100svh - 7.5rem); }
+}
+
+/* 360° viewer: pinned for a moment; the canvas draws the frame inside the stage. */
+.has-journey .view360 { min-height: 180svh; padding-block: 0; }
+.has-journey .view360 .pin { position: sticky; top: 0; min-height: 100svh; align-content: center; }
+.has-journey .stage { background: none; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.has-journey .stage:active { cursor: grabbing; }
+.has-journey .stage picture { display: none; }
+.has-journey .view360 .hint { display: block; transition: opacity .2s var(--ease-out); }
+.has-journey .view360 .hint[data-done] { opacity: 0; }
+.has-journey .swatch-buttons { display: flex; }
 .has-journey .visit { min-height: 300svh; }
 .opening h1 { color: #f6dcb4; }
 .skip:focus-visible { opacity: 1 !important; }
