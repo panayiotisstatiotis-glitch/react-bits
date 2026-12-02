@@ -9,11 +9,15 @@ import OpeningScene from './OpeningScene.tsx'
 import { journey } from './journey.ts'
 import { declineTier, useTier } from './useTier.ts'
 
-/** Renders R3F from the shared gsap clock instead of its own rAF loop. Keep Lenis's tick (journey.ts) registered before this one so the camera reads same-frame scroll. */
+/**
+ * Renders R3F from the shared gsap clock instead of its own rAF loop. Keep Lenis's tick (journey.ts)
+ * registered before this one so the camera reads same-frame scroll. With frameloop="never" R3F takes
+ * the timestamp as clock.elapsedTime and the useFrame delta, so it must be in seconds, like gsap's.
+ */
 function Clock() {
   const advance = useThree((s) => s.advance)
   useEffect(() => {
-    const tick = (t: number) => (journey.frame++, advance(t * 1000))
+    const tick = (t: number) => (journey.frame++, advance(t))
     gsap.ticker.add(tick)
     return () => gsap.ticker.remove(tick)
   }, [advance])
