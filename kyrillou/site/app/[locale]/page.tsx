@@ -1,4 +1,5 @@
 import { getDict, type Locale } from '../../src/i18n/index.ts'
+import Header from '../../src/sections/Header.tsx'
 import Opening from '../../src/sections/Opening.tsx'
 import Collections from '../../src/sections/Collections.tsx'
 import Optometrist from '../../src/sections/Optometrist.tsx'
@@ -12,11 +13,12 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const t = getDict(locale)
   return (
     <>
+      <Header t={t} locale={locale} />
       <main>
         <Opening t={t} locale={locale} />
         <Collections t={t} />
-        <Optometrist t={t} />
         <Brands t={t} locale={locale} />
+        <Optometrist t={t} />
         <Reviews t={t} />
         <Visit t={t} locale={locale} />
       </main>

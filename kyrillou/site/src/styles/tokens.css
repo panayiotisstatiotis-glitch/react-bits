@@ -4,14 +4,18 @@
   --umber: #2b221b;
   --bone: #eee7db;
   --taupe: #a39886;
-  --champagne: #d8c29d;
-  --gold: #b08d57;
-  --fascia: #1e2b3c;
+  --accent: #e3b778;
   --serif: 'Noto Serif Display Variable', 'Iowan Old Style', Georgia, serif;
   --sans: 'Commissioner Variable', 'Helvetica Neue', Arial, sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --header-h: 3.5rem;
+  --gutter-l: max(16px, 5vw, env(safe-area-inset-left));
+  --gutter-r: max(16px, 5vw, env(safe-area-inset-right));
   color-scheme: dark;
+}
+@media (min-width: 48rem) {
+  :root { --header-h: 4rem; }
 }
 
 html,
@@ -25,9 +29,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 a {
-  color: var(--champagne);
+  color: var(--accent);
 }
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

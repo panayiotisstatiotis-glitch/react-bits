@@ -140,3 +140,8 @@ export const photoWidths = (crop: Photo['crop']) => {
 }
 export const photoSrcSet = (id: string, crop: Photo['crop'], ext: 'avif' | 'webp') =>
   photoWidths(crop).map((w) => `/photos/${id}-${w}.${ext} ${w}w`).join(', ')
+export const photo = (id: string) => {
+  const p = PHOTOS.find((x) => x.id === id)
+  if (!p) throw new Error(`no photo "${id}" in PHOTOS`)
+  return p
+}

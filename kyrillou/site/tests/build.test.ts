@@ -8,7 +8,9 @@ test('en page', () => assert.match(read('en/index.html'), /<html lang="en"/))
 test('el page', () => {
   const html = read('el/index.html')
   assert.match(html, /<html lang="el"/)
-  assert.ok(html.includes('Δες τη διαφορά.'))
+  // The headline's words are separate spans (they come into focus in turn); its text is still the tagline.
+  const h1 = html.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, '').replace(/<!-- -->/g, '')
+  assert.equal(h1, 'Δες τη διαφορά.')
 })
 test('root redirects to /en', () => assert.match(read('index.html'), /http-equiv="refresh"[^>]*\/en\//))
 test('404 page exists', () => assert.ok(read('404.html').includes('Kyrillou Eyecare')))

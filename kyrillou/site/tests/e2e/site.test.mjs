@@ -67,10 +67,25 @@ for (const locale of ['en', 'el']) {
   })
 }
 
-test('no horizontal overflow at 320px on /el/', async () => {
+// Every visible match is at least 44px tall (the padded box itself; a negative margin only cancels the layout cost).
+async function assertHitAreas(page, selectors) {
+  for (const sel of selectors) {
+    let seen = 0
+    for (const el of await page.locator(sel).all()) {
+      if (!(await el.isVisible())) continue
+      seen++
+      const h = await el.evaluate((e) => e.getBoundingClientRect().height)
+      assert.ok(h >= 43.5, `${sel} hit height ${h}`)
+    }
+    assert.ok(seen > 0, `no visible ${sel}`)
+  }
+}
+
+test('no horizontal overflow at 320px on /el/; header controls have a 44px hit area', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 640 } })
   await page.goto(`${BASE}/el/`)
   assert.ok((await page.evaluate(() => document.scrollingElement.scrollWidth)) <= 320)
+  await assertHitAreas(page, ['.call', '.menu-btn', '.btn'])
   await page.close()
 })
 
@@ -100,18 +115,13 @@ test('no canvas, no console errors, no failed same-origin requests; the map embe
   await page.close()
 })
 
-test('/el/: Latin names carry lang="en"; reviews and footer have headings; small links have a 44px hit area', async () => {
+test('/el/: Latin names carry lang="en"; reviews and footer have headings; links and buttons have a 44px hit area', async () => {
   const page = await browser.newPage({ viewport: DESKTOP })
   await page.goto(`${BASE}/el/`)
   assert.equal(await page.locator('#brands li[lang="en"]').count(), 13)
   assert.equal(await page.locator('footer a[href*="instagram"][lang="en"]').count(), 1)
   assert.equal(await page.locator('#reviews h2').count(), 1)
   assert.equal(await page.locator('footer h2').count(), 1)
-  for (const sel of ['footer a', '.btn', 'a.skip']) {
-    for (const el of await page.locator(sel).all()) {
-      const h = await el.evaluate((e) => e.getBoundingClientRect().height) // the padded box itself; the negative margin only cancels the layout cost
-      assert.ok(h >= 43.5, `${sel} hit height ${h}`)
-    }
-  }
+  await assertHitAreas(page, ['footer a', '.btn', '.call', '.nav a', '.site-header .lang a'])
   await page.close()
 })
