@@ -26,13 +26,14 @@ Paths are inside `kyrillou/site/`.
 | 8 | **Domain (`SITE_URL`)** | It is `https://example.com` until set, so canonical links, hreflang, the sitemap and the structured data point at the wrong host. Build with `SITE_URL=https://yourdomain.com npm run build` (an environment variable in Vercel or Cloudflare Pages). |
 | 9 | **Check the map** | Google could not be reached from the machine that built the site, so the embedded map was not checked. Open `/en/#visit` and make sure the pin is on the shop. The embed searches the listing by name and address (no key needed). If it shows the wrong place, get a Maps Embed API key and use `https://www.google.com/maps/embed/v1/place?key=YOUR_KEY&q=place_id:ChIJZ5ByjZgH5xQRPqAQ7rplSpk` in `SHOP.mapEmbed` (`src/lib/shop.ts`). |
 
-## Updating the Google review count
+## Updating the Google rating
 
-The line "5.0 on Google · 8 reviews" is typed, not fetched live.
+The line "5.0 on Google" and the five gold stars above it are typed, not fetched live. The number of reviews is left out on purpose, so it never goes out of date.
 
-1. Check the rating and count on the Google listing (`SHOP.reviewsUrl` in `src/lib/shop.ts`).
-2. Edit `reviews.rating` in `src/i18n/en.ts` and `src/i18n/el.ts`. Change both, or the Greek page will disagree. Change only the numbers and keep the `\u00a0` before the dot: it is a no-break space that stops the dot from starting a new line.
-3. Rebuild and redeploy (`npm run build`).
+1. Check the rating on the Google listing (`SHOP.reviewsUrl` in `src/lib/shop.ts`).
+2. Edit `reviews.rating` in `src/i18n/en.ts` and `src/i18n/el.ts`. Change both, or the Greek page will disagree.
+3. The stars are always five (`src/sections/Reviews.tsx`). If the rating drops below 4.8, remove the `<svg className="stars">` line so the picture never says more than the number.
+4. Rebuild and redeploy (`npm run build`).
 
 ## Photos on the site
 

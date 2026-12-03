@@ -254,3 +254,48 @@ test('marquee: pauses on hover and with its checkbox; reduced motion: still list
   assert.equal(await p2.locator('[data-reveal="out"]').count(), 0)
   await still.close()
 })
+
+// True when the element is what a click at its centre lands on (nothing drawn over it takes the click).
+const onTop = (page, sel) => page.locator(sel).first().evaluate((el) => {
+  const r = el.getBoundingClientRect()
+  return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+})
+
+test('prelude: glasses over the strip, name spelled, Directions free; scrolling past it clears the veil; reduced motion: none of it', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/en/`)
+  const veil = () => page.locator('.veil').evaluate((v) => ({ visibility: getComputedStyle(v).visibility, opacity: +getComputedStyle(v).opacity }))
+  const brand = () => page.locator('.site-header > .brand').evaluate((b) => +getComputedStyle(b).opacity)
+  assert.deepEqual(await veil(), { visibility: 'visible', opacity: 1 })
+  assert.equal(await page.locator('.veil-name').textContent(), SHOP.name.replace(' ', ''))
+  assert.equal(await brand(), 0) // the spelled name stands in for the header's
+  assert.equal(await onTop(page, '.hero-info [data-directions]'), true)
+  assert.equal(await onTop(page, '.clip-toggle'), false) // the veil takes the click, not the hidden button
+  const d = await page.evaluate(() => innerHeight * 0.8) // --prelude-d
+  assert.ok(Math.abs((await page.evaluate(() => document.querySelector('#collections').getBoundingClientRect().top - document.querySelector('#top').getBoundingClientRect().bottom)) - d) < 1)
+  await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), d)
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.veil')).visibility === 'hidden')
+  assert.equal(await brand(), 1)
+  assert.equal(await page.locator('#top').evaluate((s) => Math.round(s.getBoundingClientRect().top)), 64) // right under the header
+  assert.equal(await onTop(page, '.clip-toggle'), true)
+  await page.close()
+
+  const still = await browser.newContext({ viewport: DESKTOP, reducedMotion: 'reduce' })
+  const p2 = await still.newPage()
+  await p2.goto(`${BASE}/en/`)
+  assert.equal(await p2.locator('.veil').isVisible(), false)
+  assert.equal(await p2.locator('.site-header > .brand').evaluate((b) => getComputedStyle(b).opacity), '1')
+  assert.equal(await p2.evaluate(() => document.querySelector('#collections').getBoundingClientRect().top - document.querySelector('#top').getBoundingClientRect().bottom), 0)
+  assert.equal(await onTop(p2, '.strip .frame'), true) // nothing over the photos (the clip is a still here, with no toggle)
+  await still.close()
+})
+
+test('reviews: the rating without a count, and five stars [en, el]', async () => {
+  for (const locale of ['en', 'el']) {
+    const html = await (await fetch(`${BASE}/${locale}/`)).text()
+    const reviews = html.slice(html.indexOf('id="reviews"'), html.indexOf('id="visit"'))
+    assert.ok(reviews.includes(`>${getDict(locale).reviews.rating}<`))
+    assert.ok(!/\d\s*(reviews|κριτικές)/.test(reviews), 'no review count')
+    assert.equal((reviews.match(/<svg class="stars"[^]*?<\/svg>/)?.[0].match(/<path /g) ?? []).length, 5)
+  }
+})

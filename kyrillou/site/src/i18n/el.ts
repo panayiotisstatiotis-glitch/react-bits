@@ -11,6 +11,7 @@ const el: Dict = {
     directions: 'Οδηγίες πορείας',
     pause: 'Παύση βίντεο',
     play: 'Αναπαραγωγή βίντεο',
+    scroll: 'Κύλιση',
   },
   nav: {
     label: 'Ενότητες',
@@ -51,7 +52,7 @@ const el: Dict = {
     ],
   },
   brands: { title: 'Στα ράφια μας', more: 'και πολλά ακόμη στο κατάστημα', pause: 'Παύση της κινούμενης λίστας' },
-  reviews: { title: 'Κριτικές', rating: '5.0 στο Google\u00a0· 8 κριτικές', link: 'Διαβάστε τις κριτικές' },
+  reviews: { title: 'Κριτικές', rating: '5.0 στο Google', link: 'Διαβάστε τις κριτικές' },
   visit: {
     title: 'Βρείτε μας',
     hours: 'Ωράριο',

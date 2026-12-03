@@ -87,10 +87,11 @@ address { font-style: normal; }
 
 /* Contact sheet: frames from the shop video at close to their real size, bleeding off the right edge. */
 .sheet { padding-block: clamp(.75rem, 2vh, 1.5rem) clamp(1.5rem, 4vh, 3rem); }
-.strip { display: flex; gap: 4px; height: clamp(13rem, calc(100svh - var(--header-h) - 26rem), 35rem); overflow: hidden; padding-inline-start: var(--gutter-l); margin-bottom: clamp(1.5rem, 4vh, 2.75rem); }
+:root { --strip-h: clamp(13rem, calc(100svh - var(--header-h) - 26rem), 35rem); } /* also sizes the prelude's glasses */
+@media (min-width: 48rem) { :root { --strip-h: clamp(13rem, calc(100svh - var(--header-h) - 22rem), 36rem); } }
+.strip { display: flex; gap: 4px; height: var(--strip-h); overflow: hidden; padding-inline-start: var(--gutter-l); margin-bottom: clamp(1.5rem, 4vh, 2.75rem); }
 .frame { position: relative; flex: none; height: 100%; aspect-ratio: 268 / 480; overflow: hidden; background: var(--espresso); }
 .frame img, .frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
-@media (min-width: 48rem) { .strip { height: clamp(13rem, calc(100svh - var(--header-h) - 22rem), 36rem); } }
 .clip-toggle { position: absolute; left: .5rem; bottom: .5rem; min-height: 36px; padding: 0 .65rem; border: 0; border-radius: 2px; background: rgb(14 12 10 / .75); color: var(--bone); font-size: .75rem; }
 .clip-toggle::after { content: ''; position: absolute; inset: -4px; }
 
@@ -103,6 +104,62 @@ address { font-style: normal; }
 /* Opacity starts just above zero so the headline still counts as painted (LCP) from the first frame. */
 @keyframes focus-pull { from { filter: blur(16px); transform: scale(1.06); } }
 @keyframes focus-word { from { opacity: .01; filter: blur(10px); } }
+
+/* Prelude: the strip seen through a pair of glasses drawn in SVG (Prelude.tsx). On native scroll the opening holds
+   still for --prelude-d while the view zooms through the left lens, then the page moves on as before. Without
+   scroll-driven animations, or under reduced motion, none of it exists: no veil, no extra scroll, nothing hidden. */
+.veil { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    :root { --prelude-d: 80svh; }
+    .prelude::after { content: ''; display: block; height: var(--prelude-d); }
+    .prelude .hero { position: sticky; top: var(--header-h); }
+    .prelude .strip { position: relative; }
+    .veil { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; align-items: center; padding-block: clamp(.75rem, 3.5vh, 2rem); pointer-events: none; }
+    .veil .dark { fill: var(--obsidian); pointer-events: visiblePainted; } /* the veil takes clicks; the lenses let them through */
+    .glasses { display: block; width: min(84vw, 38rem, var(--strip-h) * .9); height: auto; overflow: visible; }
+    .zoom { transform-box: view-box; transform-origin: 100px 86px; } /* the left lens's centre */
+    .rim { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; }
+    .veil-name { display: grid; justify-items: center; gap: .55rem; line-height: 1; white-space: nowrap; text-transform: uppercase; }
+    .veil-name span span { display: inline-block; }
+    .veil-big { padding-inline-start: .3em; font-family: var(--serif); font-size: min(9vw, 3.75rem, var(--strip-h) * .14); letter-spacing: .3em; color: var(--bone); } /* the start padding balances the last letter's spacing */
+    .veil-small { padding-inline-start: .55em; font-size: .75rem; letter-spacing: .55em; color: var(--taupe); }
+    .veil-cue { font-size: .7rem; letter-spacing: .3em; text-transform: uppercase; color: var(--taupe); }
+    .veil-cue span { display: block; padding-inline-start: .3em; }
+    .veil-cue span::after { content: ''; display: block; width: 1px; height: 1.25rem; margin: .45rem auto 0; background: currentColor; }
+    /* One timeline drives it all: the first --prelude-d of the page's scroll. */
+    .veil, .zoom, .rim, .veil-name, .veil-cue, .site-header > .brand { animation: auto linear both; animation-timeline: scroll(root); animation-range: 0 var(--prelude-d); }
+    .veil { animation-name: prelude-veil; }
+    .zoom { animation-name: prelude-zoom; }
+    .rim { animation-name: prelude-rim; }
+    .veil-name { animation-name: prelude-name; }
+    .veil-cue { animation-name: prelude-cue; }
+    .site-header > .brand { animation-name: prelude-brand; } /* the header's name takes over from the spelled one */
+    .site-header > .brand:focus-visible { animation: none; }
+    .strip:has(:focus-visible) .veil { display: none; } /* tabbing into the strip lifts the veil, so focus is never hidden */
+    /* First visit: the rim draws itself and the name is spelled out (html.intro; a click, key or wheel fast-forwards). */
+    .intro .rim path { stroke-dasharray: 1; animation: focus-draw 1.6s var(--ease-in-out) .2s backwards; }
+    .intro .veil-big span { animation: focus-letter .6s var(--ease-out) calc(250ms + var(--i) * 70ms) backwards; }
+    .intro .veil-small span { animation: focus-letter .5s var(--ease-out) calc(850ms + var(--i) * 35ms) backwards; }
+    .intro .veil-cue span { animation: focus-cue .6s var(--ease-out) 1.5s backwards; }
+  }
+}
+/* The scale grows by the same factor in each quarter, so the zoom feels even rather than fast then slow. */
+@keyframes prelude-zoom {
+  0% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(25px, -1.5px) scale(1.68); }
+  50% { transform: translate(50px, -3px) scale(2.83); }
+  75% { transform: translate(75px, -4.5px) scale(4.76); }
+  100% { transform: translate(100px, -6px) scale(8); }
+}
+@keyframes prelude-veil { 0%, 60% { opacity: 1; } 95% { opacity: 0; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes prelude-rim { 0%, 35% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes prelude-name { 0% { opacity: 1; transform: none; } 30%, 100% { opacity: 0; transform: translateY(-.75rem); } }
+@keyframes prelude-cue { 0% { opacity: 1; } 15%, 100% { opacity: 0; } }
+@keyframes prelude-brand { 0%, 50% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes focus-draw { from { stroke-dashoffset: 1; } }
+@keyframes focus-letter { from { opacity: .01; filter: blur(6px); transform: translateY(.25em); } }
+@keyframes focus-cue { from { opacity: 0; } }
 
 /* Photos below the opening wipe in and sharpen as they enter (Reveal.tsx sets data-reveal; never under reduced motion). */
 [data-reveal=out] { clip-path: inset(0 0 100% 0); filter: blur(12px); }
@@ -191,6 +248,7 @@ address { font-style: normal; }
 /* Reviews */
 .reviews { display: grid; gap: 1.25rem; justify-items: start; }
 .reviews .label { margin-bottom: 0; }
+.stars { display: block; width: 8.75rem; height: 1.75rem; fill: var(--accent); }
 .more { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .25em; }
 
 .visit { display: grid; gap: 2.5rem; }

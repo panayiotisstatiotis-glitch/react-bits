@@ -9,6 +9,7 @@ const en = {
     directions: 'Get directions',
     pause: 'Pause video',
     play: 'Play video',
+    scroll: 'Scroll',
   },
   nav: {
     label: 'Sections',
@@ -49,7 +50,7 @@ const en = {
     ],
   },
   brands: { title: 'On our shelves', more: 'and more in store', pause: 'Pause the moving list' },
-  reviews: { title: 'Reviews', rating: '5.0 on Google\u00a0· 8 reviews', link: 'Read the reviews' },
+  reviews: { title: 'Reviews', rating: '5.0 on Google', link: 'Read the reviews' },
   visit: {
     title: 'Find us',
     hours: 'Opening hours',
