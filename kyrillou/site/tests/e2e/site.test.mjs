@@ -707,6 +707,8 @@ test('(task10b-b) the journey still starts without paint timing (old browsers, b
       PerformanceObserver.prototype.observe = function (o) { return o && o.type === 'paint' ? undefined : observe.call(this, o) }
       const get = performance.getEntriesByType.bind(performance)
       performance.getEntriesByType = (t) => (t === 'paint' ? [] : get(t))
+      const byName = performance.getEntriesByName.bind(performance)
+      performance.getEntriesByName = (n, t) => (n === 'first-contentful-paint' || n === 'first-paint' || t === 'paint' ? [] : byName(n, t))
     })
     await page.goto(`${BASE}/en/`)
     await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 }) // after the 3 s fallback
