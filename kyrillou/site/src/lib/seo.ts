@@ -2,7 +2,7 @@ import { SHOP } from './shop.ts'
 import { HOURS } from './hours.ts'
 import { getDict, type Locale } from '../i18n/index.ts'
 
-// The real domain is set at build time (SITE_URL); see docs/owner-checklist.md.
+// The real domain is set at build time (SITE_URL); see kyrillou/docs/owner-checklist.md.
 export const SITE_URL = (process.env.SITE_URL ?? 'https://example.com').replace(/\/+$/, '')
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
