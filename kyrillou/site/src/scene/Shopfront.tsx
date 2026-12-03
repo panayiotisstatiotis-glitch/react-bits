@@ -71,6 +71,33 @@ function interiorTexture() {
       g.stroke()
     }
   }
+  // vignette: the room falls off towards its edges, so the plane reads as depth, not a flat card
+  const v = g.createRadialGradient(512, 256, 120, 512, 256, 620)
+  v.addColorStop(0, 'rgba(40,20,5,0)')
+  v.addColorStop(1, 'rgba(40,20,5,.6)')
+  g.fillStyle = v
+  g.fillRect(0, 0, 1024, 512)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+/** A dim, warm room behind an upper window: a lamp glow low on one side and a soft ceiling. */
+function windowTexture() {
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 96
+  const g = c.getContext('2d')!
+  const bg = g.createLinearGradient(0, 0, 0, 96)
+  bg.addColorStop(0, '#2a1d14')
+  bg.addColorStop(1, '#5a3d24')
+  g.fillStyle = bg
+  g.fillRect(0, 0, 128, 96)
+  const lamp = g.createRadialGradient(34, 70, 0, 34, 70, 60)
+  lamp.addColorStop(0, 'rgba(255,190,110,.55)')
+  lamp.addColorStop(1, 'rgba(255,190,110,0)')
+  g.fillStyle = lamp
+  g.fillRect(0, 0, 128, 96)
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   return t
@@ -98,10 +125,11 @@ export default function Shopfront() {
       sign: signTexture(),
       inside: interiorTexture(),
       glow: glowTexture(),
+      room: windowTexture(),
       wall: new THREE.MeshStandardMaterial({ color: '#f1eee8', roughness: 0.9 }),
       fascia: new THREE.MeshStandardMaterial({ color: FASCIA, roughness: 0.6 }),
       frame: new THREE.MeshStandardMaterial({ color: '#2a2e33', roughness: 0.5, metalness: 0.4 }),
-      dark: new THREE.MeshStandardMaterial({ color: '#202833', roughness: 0.3, metalness: 0.2 }),
+      pane: new THREE.MeshStandardMaterial({ color: '#9db0c4', transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.7, depthWrite: false }),
     }),
     [],
   )
@@ -128,14 +156,14 @@ export default function Shopfront() {
       </mesh>
       {mullions.map((x) => (
         <mesh key={x} position={[x, GLASS_H / 2, 0.1]} material={m.frame}>
-          <boxGeometry args={[0.12, GLASS_H, 0.14]} />
+          <boxGeometry args={[0.07, GLASS_H, 0.1]} />
         </mesh>
       ))}
       <mesh position={[0, GLASS_H, 0.1]} material={m.frame}>
-        <boxGeometry args={[W, 0.12, 0.14]} />
+        <boxGeometry args={[W, 0.08, 0.1]} />
       </mesh>
       <mesh position={[0.1, 2.2, 0.12]} material={m.frame}>
-        <boxGeometry args={[4.2, 0.08, 0.1]} />
+        <boxGeometry args={[4.2, 0.05, 0.08]} />
       </mesh>
       {/* fascia */}
       <mesh position={[0, GLASS_H + FASCIA_H / 2, 0.2]} material={m.fascia} castShadow>
@@ -145,11 +173,24 @@ export default function Shopfront() {
         <planeGeometry args={[W, FASCIA_H * 0.9]} />
         <meshBasicMaterial map={m.sign} toneMapped={false} />
       </mesh>
-      {/* upper storey windows */}
+      {/* upper storey windows: a dim warm room behind a pane with a thin frame and one transom */}
       {[-3.4, 0, 3.4].map((x) => (
-        <mesh key={x} position={[x, GLASS_H + FASCIA_H + TOP_H / 2, 0.02]} material={m.dark}>
-          <boxGeometry args={[2, 1.3, 0.06]} />
-        </mesh>
+        <group key={x} position={[x, GLASS_H + FASCIA_H + TOP_H / 2, 0.02]}>
+          <mesh position={[0, 0, 0.01]}>
+            <planeGeometry args={[1.9, 1.3]} />
+            <meshBasicMaterial map={m.room} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0, 0.04]} material={m.pane}>
+            <planeGeometry args={[1.9, 1.3]} />
+          </mesh>
+          {(
+            [[0, 0.675, 2.04, 0.07], [0, -0.675, 2.04, 0.07], [-0.985, 0, 0.07, 1.4], [0.985, 0, 0.07, 1.4], [0, 0.1, 1.9, 0.04], [0, 0, 0.04, 1.3]] as const
+          ).map(([px, py, w, h], i) => (
+            <mesh key={i} position={[px, py, 0.05]} material={m.frame}>
+              <boxGeometry args={[w, h, 0.07]} />
+            </mesh>
+          ))}
+        </group>
       ))}
       {/* parapet */}
       <mesh position={[0, GLASS_H + FASCIA_H + TOP_H + 0.2, -0.1]} material={m.wall} castShadow>

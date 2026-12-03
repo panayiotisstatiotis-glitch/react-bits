@@ -83,15 +83,19 @@ export function templePrintTexture(text: string) {
 }
 
 /** Soft round sprite for bokeh discs. */
-export function discTexture() {
+/** The map pin: the shop's navy (--fascia) core in a soft pale halo, so it still reads against the dusk town. */
+export function pinTexture() {
   const [c, g] = canvas(128, 128)
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  grd.addColorStop(0, 'rgba(255,255,255,0.9)')
-  grd.addColorStop(0.6, 'rgba(255,255,255,0.75)')
-  grd.addColorStop(0.85, 'rgba(255,255,255,0.35)')
-  grd.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = grd
+  const halo = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+  halo.addColorStop(0, 'rgba(255,244,228,0.95)')
+  halo.addColorStop(0.55, 'rgba(255,238,214,0.8)')
+  halo.addColorStop(1, 'rgba(255,238,214,0)')
+  g.fillStyle = halo
   g.fillRect(0, 0, 128, 128)
+  g.fillStyle = '#1e2b3c'
+  g.beginPath()
+  g.arc(64, 64, 22, 0, Math.PI * 2)
+  g.fill()
   return toTexture(c)
 }
 
