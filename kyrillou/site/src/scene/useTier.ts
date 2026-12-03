@@ -14,8 +14,10 @@ export function declineTier() {
   if (!held) setTier('low')
 }
 
-// e2e hook (like window.__journey): force a tier and hold it, so software GL's PerformanceMonitor cannot change it mid-test.
-;(window as unknown as { __setTier: (tier: Tier) => void }).__setTier = (tier) => ((held = true), setTier(tier))
+// e2e hook, present only with ?e2e in the URL (window.__journey stays always on, read-only): force a tier and hold it, so software GL's PerformanceMonitor cannot change it mid-test.
+if (new URLSearchParams(location.search).has('e2e')) {
+  ;(window as unknown as { __setTier: (tier: Tier) => void }).__setTier = (tier) => ((held = true), setTier(tier))
+}
 
 export function useTier(): Tier {
   return useSyncExternalStore(

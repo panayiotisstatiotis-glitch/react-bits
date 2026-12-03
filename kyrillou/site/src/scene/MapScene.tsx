@@ -7,9 +7,10 @@ import { journey } from './journey.ts'
 import { motionPaused } from './motion.ts'
 import { clear, look, styled, type Styled } from './CollectionsScene.tsx'
 import { streetFrame } from './map.ts'
+import { view } from './rects.ts'
 import { clamp01, easeInOut, easeOut, range } from './scroll.ts'
 import Shopfront from './Shopfront.tsx'
-import { discTexture } from './textures.ts'
+import { pinTexture } from './textures.ts'
 
 // Dusk: a low warm sun from the south-west (lights.tsx), a cool sky above, a muted haze at the horizon.
 const HORIZON = '#cfa585'
@@ -65,7 +66,7 @@ export default function MapScene({ low }: { low: boolean }) {
     return () => void (gone = true)
   }, [low])
   const frame = useMemo(() => assets?.frame ?? streetFrame([{ line: [[-720, 9], [720, 9]], name: 'Nikodimou Mylona' }]), [assets])
-  const glow = useMemo(discTexture, [])
+  const glow = useMemo(pinTexture, [])
   const skyMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -136,7 +137,7 @@ export default function MapScene({ low }: { low: boolean }) {
     const d = dom.current
     if (!d) return
     const p = journey.sections.visit.progress
-    const r = d.section.getBoundingClientRect()
+    const r = view(d.section)
     const H = size.height
     // The canvas fades in as the section rises and out as the footer comes up.
     const enter = easeInOut(range(1 - r.top / H, 0.25, 1))
@@ -202,7 +203,7 @@ export default function MapScene({ low }: { low: boolean }) {
         <Shopfront />
       </group>
       <sprite ref={pin} position={[0, 8, 0]} renderOrder={5}>
-        <spriteMaterial map={glow} color="#e6b86a" transparent depthTest={false} sizeAttenuation={false} fog={false} toneMapped={false} />
+        <spriteMaterial map={glow} color="#ffffff" transparent depthTest={false} sizeAttenuation={false} fog={false} toneMapped={false} />
       </sprite>
     </>
   )

@@ -11,6 +11,7 @@ import { causticTexture, plasterTexture, shutterTexture } from './textures.ts'
 import { useFogClear } from './useFogClear.ts'
 
 const WALL_Z = -0.85
+const LENS = ['lens-left', 'lens-right']
 const PASS_AT = 0.6 // share of the #top journey where the camera crosses the lens plane
 
 /** Per-frame rig output the scene meshes read. Module state, never React state. */
@@ -91,6 +92,7 @@ function Rig() {
   const size = useThree((s) => s.size)
   const st = useRef({ blur: 0, flood: 0, head: 0, tiltX: 0, tiltY: 0 })
   const ptr = useRef({ x: 0, y: 0 })
+  const fine = useRef(false) // read once: the pointer type does not change mid-journey
   const dom = useRef<{ canvas?: HTMLElement | null; flood?: HTMLElement | null; head: HTMLElement[]; cue?: HTMLElement | null; heading?: HTMLElement | null }>({ head: [] })
 
   useEffect(() => {
@@ -103,7 +105,8 @@ function Rig() {
       heading: q('#collections-h'),
     }
     const move = (e: PointerEvent) => (ptr.current = { x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 })
-    if (finePointer()) window.addEventListener('pointermove', move, { passive: true })
+    fine.current = finePointer()
+    if (fine.current) window.addEventListener('pointermove', move, { passive: true })
     return () => {
       window.removeEventListener('pointermove', move)
       const d = dom.current
@@ -134,7 +137,7 @@ function Rig() {
     view.passed = passed
 
     // Cursor attention: fine pointer only, fades out as the camera leaves.
-    const influence = finePointer() ? 1 - dolly : 0
+    const influence = fine.current ? 1 - dolly : 0
     st.current.tiltX = damp(st.current.tiltX, ptr.current.x * influence, 4, dt)
     st.current.tiltY = damp(st.current.tiltY, ptr.current.y * influence, 4, dt)
     view.pointerX = st.current.tiltX
@@ -183,6 +186,7 @@ function Scene({ low }: { low: boolean }) {
   const dust = useRef<THREE.Points>(null)
   const idle = useRef(0) // time for the idle bob and the dust; stands still while motion is paused
   const v = useMemo(() => new THREE.Vector3(), [])
+  const lenses = useRef<THREE.Object3D[]>([])
 
   useFrame((_, dt) => {
     const g = group.current
@@ -197,15 +201,15 @@ function Scene({ low }: { low: boolean }) {
     // Through the lens the room falls away and only warm, defocused light remains.
     if (wall.current) wall.current.visible = !view.passed
     // Where sunlight through each lens lands on the wall: a bright, slightly prismatic patch.
-    ;['lens-left', 'lens-right'].forEach((name, i) => {
+    if (lenses.current.length < 2) lenses.current = LENS.flatMap((name) => g.getObjectByName(name) ?? [])
+    for (let i = 0; i < lenses.current.length; i++) {
       const m = caustics[i].current
-      const lens = g.getObjectByName(name)
-      if (!m || !lens) return
-      lens.getWorldPosition(v)
+      if (!m) continue
+      lenses.current[i].getWorldPosition(v)
       const k = (WALL_Z + 0.002 - SUN.z) / (v.z - SUN.z)
       m.position.set(SUN.x + (v.x - SUN.x) * k, SUN.y + (v.y - SUN.y) * k, WALL_Z + 0.002)
       m.visible = !view.passed
-    })
+    }
   })
 
   return (

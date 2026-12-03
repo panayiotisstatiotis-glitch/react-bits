@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { useRef } from 'react'
 import { journey } from './journey.ts'
+import { view } from './rects.ts'
 
 /** Where the late sun comes from (the opening's shutters); the room's light is built around it. */
 export const SUN = new THREE.Vector3(-2.2, 1.25, 2.8)
@@ -41,8 +42,9 @@ export function StudioLight({ always = false }: { always?: boolean }) {
 /** Where the dusk sun of the Find us map is (low, south-west). */
 export const MAP_SUN = new THREE.Vector3(-0.8, 0.2, 0.55).normalize()
 /** The Visit section is within a screen and a half of the viewport (or just passed): the map scene is mounted. */
+let visit: HTMLElement | null
 export const visitNear = () => {
-  const r = document.getElementById('visit')!.getBoundingClientRect()
+  const r = view(visit ??= document.getElementById('visit')!)
   return r.top < innerHeight * 1.5 && r.bottom > -100
 }
 

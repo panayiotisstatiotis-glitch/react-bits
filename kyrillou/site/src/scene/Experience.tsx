@@ -5,6 +5,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import * as THREE from 'three'
 import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import OpeningScene from './OpeningScene.tsx'
 import CollectionsScene from './CollectionsScene.tsx'
 import MapScene from './MapScene.tsx'
@@ -15,6 +16,8 @@ import { preloadMap } from './mapAssets.ts'
 import { declineTier, useTier } from './useTier.ts'
 import { Boundary, hasWebGL } from './webgl.tsx'
 
+const MAX_DT = 0.1
+
 /**
  * Renders R3F from the shared gsap clock instead of its own rAF loop. Keep Lenis's tick (journey.ts)
  * registered before this one so the camera reads same-frame scroll. With frameloop="never" R3F takes
@@ -23,7 +26,16 @@ import { Boundary, hasWebGL } from './webgl.tsx'
 function Clock() {
   const advance = useThree((s) => s.advance)
   useEffect(() => {
-    const tick = (t: number) => (journey.frame++, advance(t))
+    // R3F's delta is timestamp - elapsed, so feeding it an own clock that never steps more than
+    // MAX_DT keeps the first frame (t = time since gsap started) and tab-return gaps from jumping.
+    let now = 0
+    let last = gsap.ticker.time
+    const tick = (t: number) => {
+      now += Math.min(t - last, MAX_DT)
+      last = t
+      journey.frame++
+      advance(now)
+    }
     gsap.ticker.add(tick)
     return () => gsap.ticker.remove(tick)
   }, [advance])
@@ -82,7 +94,8 @@ export default function Experience() {
     <>
       <div className="canvas" aria-hidden="true">
         {failed ? (
-          <img className="still" src="/stills/opening.webp" alt="" width={1600} height={1000} />
+          // The still lives inside #top (a fixed child of its clipped box), so it never sits behind later sections.
+          createPortal(<img className="still" src="/stills/opening.webp" alt="" width={1600} height={1000} />, document.getElementById('top')!)
         ) : (
           <Boundary onError={() => setFailed(true)}>
             <Canvas

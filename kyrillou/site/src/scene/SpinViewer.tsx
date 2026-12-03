@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { FRAMES } from '../content/frames.ts'
 import { GeneratedFrame } from './GeneratedFrame.tsx'
+import { inPin } from './rects.ts'
 import { cover, depthFor, pose, toCamera } from './place.ts'
 import { Pool } from './Pool.tsx'
 import { KEY_STEP, RAD_PER_PX, releaseVelocity, stepSpin } from './spin.ts'
@@ -50,6 +51,7 @@ export default function SpinViewer({ low, local = false, coast = true }: { low: 
   const rig = useRef<THREE.Group>(null)
   const pool = useRef<THREE.Mesh>(null)
   const stage = useRef<HTMLElement | null>(null)
+  const host = useRef<{ pin: Element; section: Element } | null>(null)
   const [tint, setTint] = useState<THREE.Color>()
   const v = useMemo(() => ({ at: new THREE.Vector3() }), [])
 
@@ -58,6 +60,7 @@ export default function SpinViewer({ low, local = false, coast = true }: { low: 
     const hint = document.querySelector<HTMLElement>('#view-360 .hint')
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('#view-360 .swatch-buttons button')]
     stage.current = el
+    host.current = { pin: el.parentElement!, section: document.getElementById('view-360')! }
     const attrs: Record<string, string> = { role: 'slider', tabindex: '0', 'aria-label': el.dataset.label ?? '', 'aria-valuemin': '0', 'aria-valuemax': '359' }
     for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, val)
     show(el, true)
@@ -146,7 +149,7 @@ export default function SpinViewer({ low, local = false, coast = true }: { low: 
     let w = W
     let h = H
     if (!local) {
-      const r = el.getBoundingClientRect()
+      const r = inPin(el, host.current!.pin, host.current!.section)
       x = r.left
       y = r.top
       w = r.width

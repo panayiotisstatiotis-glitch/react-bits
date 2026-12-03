@@ -2,6 +2,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import type { SceneId } from '../content/frames.ts'
+import { view } from './rects.ts'
 import { reducedMotion } from './scroll.ts'
 
 export type Tier = 'high' | 'low'
@@ -54,7 +55,7 @@ export function startJourney() {
       s.active = y >= st.start && y <= st.end
       if (journey.reduced) {
         // Crossfade follows what is on screen, which is wider than the journey range.
-        const r = el.getBoundingClientRect()
+        const r = view(el)
         el.toggleAttribute('data-active', r.top < innerHeight && r.bottom > 0)
       }
     })

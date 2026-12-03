@@ -6,6 +6,7 @@ import { ASSETS } from '../content/assets.ts'
 import { FRAMES, type FrameId } from '../content/frames.ts'
 import { GeneratedFrame } from './GeneratedFrame.tsx'
 import { journey } from './journey.ts'
+import { inPin, view } from './rects.ts'
 import { cover, depthFor, pose, toCamera } from './place.ts'
 import { Pool } from './Pool.tsx'
 import { clamp01, easeInOut, easeOut, range } from './scroll.ts'
@@ -66,7 +67,7 @@ export function look(s: Styled, o: number, y = 0, b = 0) {
 }
 export const clear = (s: Styled) => (s.el.style.opacity = s.el.style.transform = s.el.style.filter = s.el.style.pointerEvents = '')
 
-type Dom = { section: HTMLElement; veil: Styled; chart: Styled; canvas: Styled; labels: Styled[]; infos: Styled[]; medias: Styled[] }
+type Dom = { section: HTMLElement; pin: Element; veil: Styled; chart: Styled; canvas: Styled; labels: Styled[]; infos: Styled[]; medias: Styled[] }
 
 /**
  * The collections journey on the pinned stage (Collections.tsx). Per frame: a macro emerges from the
@@ -96,6 +97,7 @@ export default function CollectionsScene({ low }: { low: boolean }) {
     const all = (sel: string) => [...section.querySelectorAll<HTMLElement>(sel)].map(styled)
     const d: Dom = {
       section,
+      pin: section.querySelector('.pin')!,
       veil: styled(section.querySelector<HTMLElement>('.veil')!),
       chart: styled(section.querySelector<HTMLElement>('.chart')!),
       canvas: styled(gl.domElement),
@@ -134,7 +136,7 @@ export default function CollectionsScene({ low }: { low: boolean }) {
 
     // HTML (Support): veil, eye chart, collection labels, info panels, portraits. The veil (fixed,
     // under the stage text) darkens the room as the stage comes up, then lifts off each macro.
-    const entry = started ? 1 : range(1 - d.section.getBoundingClientRect().top / size.height, 0.2, 0.9)
+    const entry = started ? 1 : range(1 - view(d.section).top / size.height, 0.2, 0.9)
     const down = j < N - 1 ? range(f, EXIT_AT, 1) : 0 // lights down as a frame leaves
     look(d.veil, started ? Math.max(1 - range(f, REVEAL[0], REVEAL[1]), down) : easeInOut(entry))
     look(d.chart, 1 - range(t, 0.02, 0.12))
@@ -174,7 +176,7 @@ export default function CollectionsScene({ low }: { low: boolean }) {
     let yaw = sh.yaw
     let pitch = sh.pitch
     if (f > MACRO_END) {
-      const r = d.medias[j].el.getBoundingClientRect()
+      const r = inPin(d.medias[j].el, d.pin, d.section)
       // pull back into the portrait box and orbit
       const e1 = easeInOut(range(f, MACRO_END, PULL_END))
       toCamera(v.tmp, camera, r.left + r.width / 2, r.top + r.height / 2, depthFor(camera, FIT, r.width * FIT_PX, H), W, H)
