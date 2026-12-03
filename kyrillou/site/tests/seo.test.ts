@@ -22,3 +22,16 @@ test('contact and geo facts', () => {
   assert.equal(ld.geo.latitude, 34.774459);
   assert.equal(ld.sameAs.length, 3);
 });
+
+test('sitemap entries carry hreflang alternates', async () => {
+  const { default: sitemap } = await import('../app/sitemap.ts');
+  const e = sitemap() as any[];
+  assert.equal(e.length, 2);
+  for (const x of e) assert.deepEqual(Object.keys(x.alternates.languages), ['en', 'el']);
+});
+
+test('SITE_URL has no trailing slash', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync(process.execPath, ['-e', "import('./src/lib/seo.ts').then(m=>console.log(m.SITE_URL))"], { env: { ...process.env, SITE_URL: 'https://x.test//' }, encoding: 'utf8' });
+  assert.equal(out.trim(), 'https://x.test');
+});

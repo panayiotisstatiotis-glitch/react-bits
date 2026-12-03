@@ -20,7 +20,9 @@ export type OpenStatus =
 
 const fmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Nicosia',
-  weekday: 'short',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
@@ -28,7 +30,8 @@ const fmt = new Intl.DateTimeFormat('en-GB', {
 
 export function openStatus(now: Date): OpenStatus {
   const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
-  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
+  // numeric parts, not locale weekday names, so ICU variants cannot break it
+  const day = new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay();
   const t = `${p.hour}:${p.minute}`; // zero-padded, so string comparison is time order
 
   for (const [from, to] of HOURS[day as 0]) {

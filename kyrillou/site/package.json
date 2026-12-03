@@ -1,6 +1,7 @@
 {
   "name": "kyrillou-site",
   "private": true,
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -3,7 +3,7 @@ import { HOURS } from './hours.ts'
 import { getDict, type Locale } from '../i18n/index.ts'
 
 // TODO: domain
-export const SITE_URL = process.env.SITE_URL ?? 'https://example.com'
+export const SITE_URL = (process.env.SITE_URL ?? 'https://example.com').replace(/\/+$/, '')
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 

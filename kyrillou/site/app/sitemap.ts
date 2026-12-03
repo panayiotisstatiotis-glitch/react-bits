@@ -5,5 +5,8 @@ import { SITE_URL } from '../src/lib/seo.ts'
 export const dynamic = 'force-static'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return locales.map((l) => ({ url: `${SITE_URL}/${l}/` }))
+  return locales.map((l) => ({
+    url: `${SITE_URL}/${l}/`,
+    alternates: { languages: Object.fromEntries(locales.map((x) => [x, `${SITE_URL}/${x}/`])) },
+  }))
 }
