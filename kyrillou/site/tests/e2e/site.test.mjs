@@ -622,7 +622,7 @@ test('(task10a-a) /el/: Latin names carry lang="en"; reviews and footer have hea
   assert.equal(await page.locator('footer h2').count(), 1)
   for (const sel of ['footer a', '.quiet', '.btn', 'a.skip']) {
     for (const el of await page.locator(sel).all()) {
-      const h = await el.evaluate((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.height + (parseFloat(s.marginTop) < 0 ? -2 * parseFloat(s.marginTop) - 0 : 0) })
+      const h = await el.evaluate((e) => e.getBoundingClientRect().height) // the padded box itself; the negative margin only cancels the layout cost
       assert.ok(h >= 43.5, `${sel} hit height ${h}`)
     }
   }
@@ -679,4 +679,21 @@ test('(task10a-d) the scene loop does not measure the layout every frame', async
   assert.ok(r1 - r0 < (f1 - f0) / 4, `${r1 - r0} rect reads in ${f1 - f0} frames`)
   assert.deepEqual(errors, [])
   await page.close()
+})
+
+// Task 10b --------------------------------------------------------------------------------------
+
+test('(task10b-a) jumping straight into the map section renders the town (not a black canvas), desktop and phone', async () => {
+  const sharp = require('sharp')
+  for (const vp of [DESKTOP, { width: 390, height: 800 }]) {
+    const page = await browser.newPage({ viewport: vp })
+    await page.goto(`${BASE}/en/`)
+    await page.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
+    await page.evaluate(() => { const el = document.getElementById('visit'); scrollTo({ top: el.getBoundingClientRect().top + scrollY + 0.3 * (el.offsetHeight - innerHeight), behavior: 'instant' }) })
+    await page.waitForSelector('html.map-ready', { state: 'attached', timeout: 20000 })
+    await page.waitForTimeout(1000)
+    const stats = await sharp(await page.screenshot()).stats()
+    assert.ok(stats.channels[0].mean > 60, `${vp.width}px: mean red ${stats.channels[0].mean}`)
+    await page.close()
+  }
 })
