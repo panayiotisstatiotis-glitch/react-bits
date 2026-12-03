@@ -1,6 +1,6 @@
 import { FRAMES, type Collection } from '../content/frames.ts'
 import { SHOP } from '../lib/shop.ts'
-import type { Dict, Locale } from '../i18n/index.ts'
+import { enLang, type Dict, type Locale } from '../i18n/index.ts'
 import FocusBand from './FocusBand.tsx'
 import Portrait from './Portrait.tsx'
 
@@ -22,7 +22,7 @@ export default function Collections({ t, locale }: { t: Dict; locale: Locale }) 
           {GROUPS.map((g) => <li key={g}>{c[g]}</li>)}
         </ol>
         <FocusBand list="#collections .chart" />
-        {GROUPS.map((g) => (
+        {GROUPS.filter((g) => FRAMES.some((f) => f.collection === g)).map((g) => (
           <div key={g} className="group">
             <h3 className="group-name">{c[g]}</h3>
             {FRAMES.filter((f) => f.collection === g).map((f) => (
@@ -32,14 +32,16 @@ export default function Collections({ t, locale }: { t: Dict; locale: Locale }) 
                   <span className="tag">{c.photo}</span>
                 </div>
                 <div className="info">
-                  <h4>{f.name} <span className="tag">{t.todo}</span></h4>
-                  <p className="muted">{c.brand}</p>
-                  <p>{f.material[locale]}</p>
-                  <ul className="swatches" aria-label={c.colourways}>
-                    {f.colorways.map((w) => (
-                      <li key={w.id}><i style={{ background: w.hex }} aria-hidden="true" />{w.label[locale]}</li>
-                    ))}
-                  </ul>
+                  <h4><span lang={enLang(locale)}>{f.name}</span> <span className="tag">{t.todo}</span></h4>
+                  {f.brand && <p className="muted">{c.brand}</p>}
+                  {f.material[locale] && <p>{f.material[locale]}</p>}
+                  {f.colorways.length > 0 && (
+                    <ul className="swatches" aria-label={c.colourways}>
+                      {f.colorways.map((w) => (
+                        <li key={w.id}><i style={{ background: w.hex }} aria-hidden="true" />{w.label[locale]}</li>
+                      ))}
+                    </ul>
+                  )}
                   <p className="actions">
                     <a className="btn" href={SHOP.phoneHref}>{c.ask}</a>
                     <a className="quiet" data-directions href={SHOP.googleDirections}>{c.directions}</a>

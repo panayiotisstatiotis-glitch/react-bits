@@ -18,11 +18,11 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       <SceneLoader />
       <MotionToggle pause={t.motion.pause} play={t.motion.play} />
       <main>
-        <Opening t={t} />
+        <Opening t={t} locale={locale} />
       <Collections t={t} locale={locale} />
       <Viewer360 t={t} locale={locale} />
       <Optometrist t={t} />
-      <Brands t={t} />
+      <Brands t={t} locale={locale} />
       <Reviews t={t} />
       <Visit t={t} locale={locale} />
       </main>

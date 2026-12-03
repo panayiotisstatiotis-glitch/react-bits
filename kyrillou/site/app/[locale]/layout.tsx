@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import '@fontsource-variable/noto-serif-display/standard.css'
 import '@fontsource-variable/commissioner/wght.css'
 import '../../src/styles/tokens.css'
@@ -9,6 +9,9 @@ import { opticianJsonLd, SITE_URL } from '../../src/lib/seo.ts'
 
 export const dynamicParams = false
 export const generateStaticParams = () => locales.map((locale) => ({ locale }))
+
+// Edge to edge under the notch (site.css pads content back with env()); the bar matches the page top.
+export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#0e0c0a' }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const locale = (await params).locale as Locale

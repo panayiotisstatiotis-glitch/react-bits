@@ -44,7 +44,7 @@ const en = {
     ],
   },
   brands: { title: 'On our shelves', more: 'and more in store' },
-  reviews: { rating: '5.0 on Google · 8 reviews', link: 'Read the reviews' },
+  reviews: { title: 'Reviews', rating: '5.0 on Google · 8 reviews', link: 'Read the reviews' },
   visit: {
     title: 'Find us',
     hours: 'Opening hours',
@@ -55,7 +55,7 @@ const en = {
     creditOsm: '© OpenStreetMap contributors',
     creditStylised: 'Stylised illustration of the neighbourhood, not to scale',
   },
-  footer: { language: 'Language', tiktok: 'TikTok', facebook: 'Facebook' },
+  footer: { title: 'Contact, hours and language', language: 'Language', tiktok: 'TikTok', facebook: 'Facebook' },
   motion: { pause: 'Pause motion', play: 'Play motion' },
 
 }

@@ -72,3 +72,8 @@ test('portraits and the video stay small (1600w WebP <= 250 KB, AVIF smaller; MP
   }
   assert.ok(size(AMBIENT_VIDEO.mp4) <= 1_500_000 && size(AMBIENT_VIDEO.webm) <= 1_500_000)
 })
+
+test('every collection has frames, and every frame has material and colourways (the journey assumes it)', () => {
+  for (const c of ['optical', 'sun', 'kids']) assert.equal(FRAMES.filter((f) => f.collection === c).length, 2, c)
+  for (const f of FRAMES) assert.ok(f.material.en && f.material.el && f.colorways.length > 0, f.id)
+})

@@ -1,7 +1,9 @@
 /* Taupe #A39886 on obsidian is ~6.6:1; champagne ~11:1; bone ~15:1 (all AA for small text). */
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+button, a { touch-action: manipulation; }
+button { user-select: none; -webkit-user-select: none; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-main, footer { max-width: 72rem; margin: 0 auto; padding: 0 max(16px, 5vw); }
+main, footer { max-width: 72rem; margin: 0 auto; padding: 0 max(16px, 5vw, env(safe-area-inset-right)) 0 max(16px, 5vw, env(safe-area-inset-left)); }
 h1, h2, h3, h4 { font-family: var(--serif); font-weight: 400; margin: 0; overflow-wrap: anywhere; }
 p, ul, address { margin: 0; overflow-wrap: anywhere; }
 ul { padding: 0; list-style: none; }
@@ -18,6 +20,9 @@ address { font-style: normal; }
 .opening h1 { font-size: clamp(2.6rem, min(8vw, 11vh), 6rem); line-height: 1; max-width: 12ch; letter-spacing: -.01em; }
 .skip { color: var(--taupe); font-size: .9rem; width: fit-content; }
 
+/* Small text links keep their look but get a 44px hit area (padding balanced by negative margin). */
+.footer a, .quiet, .skip { display: inline-block; padding-block: 14px; margin-block: -14px; }
+
 /* Lookbook rows (no JS, no WebGL, reduced motion): portrait left, details right. */
 .group { margin-bottom: clamp(3rem, 8vw, 6rem); }
 .group-name { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1.5rem; border-bottom: 1px solid var(--umber); padding-bottom: 1rem; }
@@ -31,8 +36,17 @@ address { font-style: normal; }
 .swatches { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .9rem; color: var(--taupe); }
 .swatches i, .swatch-buttons i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .45rem; border: 1px solid var(--umber); vertical-align: -1px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .75rem; }
-.btn { display: inline-block; padding: .7rem 1.1rem; border: 1px solid var(--gold); color: var(--bone); text-decoration: none; border-radius: 2px; transition: background-color .2s var(--ease-out); }
-.btn:hover { background: var(--espresso); }
+.btn { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: .5rem 1.1rem; border: 1px solid var(--gold); color: var(--bone); text-decoration: none; border-radius: 2px; }
+.btn:active { transform: scale(.97); background: var(--espresso); }
+.btn, .swatch-buttons button, .motion-toggle { transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), transform .16s var(--ease-out); }
+.swatch-buttons button:active, .motion-toggle:active { transform: scale(.97); }
+.quiet, .skip, .footer a { transition: color .2s var(--ease-out); }
+.quiet:active, .skip:active, .footer a:active { color: var(--bone); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { background: var(--espresso); }
+  .swatch-buttons button:hover { border-color: var(--gold); }
+  .quiet:hover, .skip:hover, .footer a:hover { color: var(--bone); }
+}
 .quiet { color: var(--taupe); font-size: .9rem; }
 @media (min-width: 48rem) {
   .frame { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: start; }
@@ -59,9 +73,10 @@ address { font-style: normal; }
 .services li { border-top: 1px solid var(--umber); padding-top: .9rem; }
 @media (min-width: 48rem) { .optometrist { grid-template-columns: 22rem 1fr; gap: 5rem; } }
 
+.wall li { overflow-wrap: anywhere; }
 .wall { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; font-family: var(--serif); font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1.25; margin-bottom: 2rem; }
 /* Focus band (FocusBand.tsx, JS and motion only): rows sharpen as they cross the middle of the viewport. */
-[data-band] > li { filter: blur(3px); opacity: .4; transition: filter .45s var(--ease-out), opacity .45s var(--ease-out); }
+[data-band] > li { filter: blur(2px); opacity: .6; /* bone on obsidian stays above 4.5:1 */ transition: filter .45s var(--ease-out), opacity .45s var(--ease-out); }
 [data-band] > li[data-in] { filter: blur(0); opacity: 1; }
 .reviews { text-align: center; display: grid; gap: 1rem; justify-items: center; }
 .rating { font-family: var(--serif); font-size: clamp(1.75rem, 5vw, 3rem); }
@@ -71,10 +86,10 @@ address { font-style: normal; }
 .latin { display: block; font-size: .85rem; color: var(--taupe); margin-top: .25rem; }
 .open-now { margin: 1.5rem 0; color: var(--champagne); }
 .hours { border-collapse: collapse; width: 100%; max-width: 28rem; margin-bottom: 2rem; }
-.hours th, .hours td { text-align: start; font-weight: 400; padding: .5rem 0; border-top: 1px solid var(--umber); }
+.hours th, .hours td { overflow-wrap: anywhere; text-align: start; font-weight: 400; padding: .5rem 0; border-top: 1px solid var(--umber); }
 .hours th { color: var(--taupe); padding-inline-end: 1rem; }
 .hours td span + span::before { content: ' · '; color: var(--taupe); }
-.footer { padding-block: 4rem; border-top: 1px solid var(--umber); display: grid; gap: 1rem; font-size: .9rem; }
+.footer { padding-block: 4rem calc(4rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--umber); display: grid; gap: 1.5rem; font-size: .9rem; }
 .footer .hours.compact { font-size: .85rem; }
 .brand-mark { font-family: var(--serif); font-size: 1.5rem; }
 .socials, .lang { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
@@ -135,6 +150,9 @@ main, footer { position: relative; z-index: 1; }
 .canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .flood { position: fixed; inset: 0; z-index: 0; opacity: 0; pointer-events: none; background: radial-gradient(120% 90% at 30% 15%, #fbeedb 0%, #f1d7ae 55%, #ddb47a 100%); }
 .canvas canvas, .still { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* No WebGL: the opening still, fixed inside the clipped #top box (as under reduced motion), darkened for the text. */
+.opening:has(.still) { position: relative; clip-path: inset(0 -100vw); isolation: isolate; }
+.still { position: fixed; inset: 0; z-index: -1; filter: brightness(.45); }
 html.lenis, html.lenis body { height: auto; }
 html.lenis { scroll-behavior: auto; }
 .lenis.lenis-stopped { overflow: hidden; }

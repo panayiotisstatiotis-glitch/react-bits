@@ -453,7 +453,7 @@ test('(task8-g) collections: the stage never goes empty at f=.4 through a tier d
   const glbs = []
   page.on('request', (r) => r.url().endsWith('.glb') && glbs.push(r.url().split('/').pop()))
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }))
-  await page.goto(`${BASE}/en/`)
+  await page.goto(`${BASE}/en/?e2e`)
   await page.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
   // Hold the tier at high (the hook also keeps the PerformanceMonitor from demoting it under software GL).
   await page.waitForFunction(() => typeof window.__setTier === 'function')
@@ -544,7 +544,7 @@ test('(task9-a) deep link /en/#visit shows the Visit heading within 3s with the 
   await page.goto(`${BASE}/en/#visit`)
   const h = page.getByRole('heading', { name: 'Find us' })
   await h.waitFor({ state: 'visible', timeout: 3000 })
-  await page.waitForFunction(() => window.__journey.sections.visit.active === true, null, { timeout: 3000 })
+  await page.waitForFunction(() => window.__journey?.sections.visit.active === true, null, { timeout: 3000 })
   await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 })
   await page.waitForFunction(() => +getComputedStyle(document.querySelector('#visit .panel')).opacity > 0.9, null, { timeout: 10000 })
   const box = await h.boundingBox()
@@ -608,4 +608,75 @@ test('(task9-c) the skip link lands on the Visit content under Lenis; panel text
     assert.ok(ratio >= 4.5, `contrast ${ratio.toFixed(2)}`)
     await page.close()
   } finally { await b.close() }
+})
+
+// Task 10a --------------------------------------------------------------------------------------
+
+test('(task10a-a) /el/: Latin names carry lang="en"; reviews and footer have headings; footer/quiet links have a 44px hit area', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/el/`)
+  assert.equal(await page.locator('#collections h4 > span[lang="en"]').count(), 6)
+  assert.equal(await page.locator('#brands li[lang="en"]').count(), 13)
+  assert.equal(await page.locator('footer a[href*="instagram"][lang="en"]').count(), 1)
+  assert.equal(await page.locator('#reviews h2').count(), 1)
+  assert.equal(await page.locator('footer h2').count(), 1)
+  for (const sel of ['footer a', '.quiet', '.btn', 'a.skip']) {
+    for (const el of await page.locator(sel).all()) {
+      const h = await el.evaluate((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.height + (parseFloat(s.marginTop) < 0 ? -2 * parseFloat(s.marginTop) - 0 : 0) })
+      assert.ok(h >= 43.5, `${sel} hit height ${h}`)
+    }
+  }
+  await page.close()
+})
+
+test('(task10a-b) __setTier exists only with ?e2e; the open-now client payload carries no whole dictionary', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/en/`)
+  await page.waitForFunction(() => window.__journey)
+  assert.equal(await page.evaluate(() => typeof window.__setTier), 'undefined')
+  await page.goto(`${BASE}/en/?e2e`)
+  await page.waitForFunction(() => typeof window.__setTier === 'function')
+  const html = await (await fetch(`${BASE}/en/`)).text()
+  assert.ok(!html.includes('metaDescription'), 'the dictionary is not serialised into the page')
+  await page.close()
+})
+
+test('(task10a-c) no WebGL: the still sits behind #top only, not behind later sections', async () => {
+  const b = await chromium.launch({ args: ['--disable-webgl', '--disable-gpu'] })
+  try {
+    const page = await b.newPage({ viewport: DESKTOP })
+    await page.goto(`${BASE}/en/`)
+    await page.waitForSelector('img.still', { state: 'attached' })
+    const hit = () => page.evaluate(() => {
+      const img = document.querySelector('img.still')
+      const r = img.getBoundingClientRect()
+      return { inTop: !!img.closest('#top'), visible: document.elementsFromPoint(innerWidth / 2, 2).includes(img) }
+    })
+    assert.deepEqual(await hit(), { inTop: true, visible: true })
+    await page.locator('#brands').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(300)
+    assert.equal((await hit()).visible, false, 'the still is clipped away below the opening')
+    await page.close()
+  } finally { await b.close() }
+})
+
+test('(task10a-d) the scene loop does not measure the layout every frame', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.addInitScript(() => {
+    window.__rects = 0
+    const g = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function () { window.__rects++; return g.call(this) }
+  })
+  const errors = errorsOf(page)
+  await page.goto(`${BASE}/en/`)
+  await page.waitForSelector('html.has-journey', { state: 'attached', timeout: 20000 })
+  await toCollections(page, 0.4 / 6 + 0.06) // f > MACRO_END: the portrait box is read every frame
+  await page.waitForTimeout(500)
+  const [r0, f0] = await page.evaluate(() => [window.__rects, window.__journey.frame])
+  await page.waitForTimeout(1500)
+  const [r1, f1] = await page.evaluate(() => [window.__rects, window.__journey.frame])
+  assert.ok(f1 - f0 > 5, 'frames advanced')
+  assert.ok(r1 - r0 < (f1 - f0) / 4, `${r1 - r0} rect reads in ${f1 - f0} frames`)
+  assert.deepEqual(errors, [])
+  await page.close()
 })

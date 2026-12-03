@@ -46,7 +46,7 @@ const el: Dict = {
     ],
   },
   brands: { title: 'Στα ράφια μας', more: 'και πολλά ακόμη στο κατάστημα' },
-  reviews: { rating: '5.0 στο Google · 8 κριτικές', link: 'Διαβάστε τις κριτικές' },
+  reviews: { title: 'Κριτικές', rating: '5.0 στο Google · 8 κριτικές', link: 'Διαβάστε τις κριτικές' },
   visit: {
     title: 'Βρείτε μας',
     hours: 'Ωράριο',
@@ -57,7 +57,7 @@ const el: Dict = {
     creditOsm: '© Συνεισφέροντες του OpenStreetMap',
     creditStylised: 'Στυλιζαρισμένη απεικόνιση της γειτονιάς, χωρίς κλίμακα',
   },
-  footer: { language: 'Γλώσσα', tiktok: 'TikTok', facebook: 'Facebook' },
+  footer: { title: 'Επικοινωνία, ωράριο και γλώσσα', language: 'Γλώσσα', tiktok: 'TikTok', facebook: 'Facebook' },
   motion: { pause: 'Παύση κίνησης', play: 'Αναπαραγωγή κίνησης' },
 
 }

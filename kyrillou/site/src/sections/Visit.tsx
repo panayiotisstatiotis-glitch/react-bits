@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { SHOP } from '../lib/shop.ts'
-import type { Dict, Locale } from '../i18n/index.ts'
+import { enLang, type Dict, type Locale } from '../i18n/index.ts'
 import OpenNow from './OpenNow.tsx'
 import { HoursRows } from './Hours.tsx'
 
@@ -23,16 +23,16 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
           <span className="street">{latin}</span>
         )}
       </address>
-      <OpenNow t={t} />
+      <OpenNow strings={t.openNow} days={t.days} />
       <table className="hours">
         <caption className="sr-only">{t.visit.hours}</caption>
         <tbody><HoursRows t={t} /></tbody>
       </table>
       <p className="actions">
         <a className="btn" href={SHOP.phoneHref}>{t.visit.call}: {SHOP.phone}</a>
-        <a className="btn" data-directions href={SHOP.googleDirections}>{t.visit.google}</a>
-        <a className="btn" data-directions href={SHOP.appleDirections}>{t.visit.apple}</a>
-        <a className="btn" href={SHOP.instagram}>{t.visit.instagram}</a>
+        <a className="btn" data-directions href={SHOP.googleDirections} lang={enLang(locale)}>{t.visit.google}</a>
+        <a className="btn" data-directions href={SHOP.appleDirections} lang={enLang(locale)}>{t.visit.apple}</a>
+        <a className="btn" href={SHOP.instagram} lang={enLang(locale)}>{t.visit.instagram}</a>
       </p>
       <p className="credit">{mapSource === 'osm' ? t.visit.creditOsm : t.visit.creditStylised}</p>
       </div></div>
