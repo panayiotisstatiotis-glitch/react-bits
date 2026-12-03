@@ -17,7 +17,7 @@ Paths are inside `kyrillou/site/`.
 | 4 | **Constantina's degree** | "MSc in Optometry, England" is left off the site until you confirm the degree, title and country. |
 | 5 | **Brand list** | The site lists 13 brands and "and more in store" (`src/content/brands.ts`). Balenciaga and Ray-Ban were only partly visible in the video: please confirm them, and send any brands that are missing. |
 | 6 | **Greek copy** | Have a native Greek speaker read `/el/` end to end (`src/i18n/el.ts`). |
-| 7 | **Logo and WhatsApp** (optional) | The site uses the name in type. Send a logo file (SVG or PNG) and a WhatsApp number if you want them on the page. |
+| 7 | **Logo and WhatsApp** (optional) | The site uses the name in type, and the browser-tab icon (`app/icon.svg`) is a placeholder gold "K". Send a logo file (SVG or PNG) to replace both, and a WhatsApp number if you want it on the page. |
 
 ## Settings
 
@@ -31,30 +31,30 @@ Paths are inside `kyrillou/site/`.
 The line "5.0 on Google · 8 reviews" is typed, not fetched live.
 
 1. Check the rating and count on the Google listing (`SHOP.reviewsUrl` in `src/lib/shop.ts`).
-2. Edit `reviews.rating` in `src/i18n/en.ts` and `src/i18n/el.ts`. Change both, or the Greek page will disagree.
+2. Edit `reviews.rating` in `src/i18n/en.ts` and `src/i18n/el.ts`. Change both, or the Greek page will disagree. Change only the numbers and keep the `\u00a0` before the dot: it is a no-break space that stops the dot from starting a new line.
 3. Rebuild and redeploy (`npm run build`).
 
 ## Photos on the site
 
 Every photo is a frame of the owner's walkthrough video, cut at the second shown and only cropped (`src/content/photos.ts`). No photo is generated, retouched, enlarged or "enhanced".
 
-| Photo | Second in the video | Shows |
-|---|---|---|
-| shopfront | 0:23.6 | The shopfront and navy sign |
-| interior | 0:59.7 | White shelving walls, Ferragamo stands |
-| counter | 1:54 | The counter, fitting mirror, Persol tower |
-| best-seller-wall | 1:18 | The Best Seller wire wall |
-| prada-shelves | 1:28.4 | Glass shelves under the Prada sign |
-| ferragamo-cubes | 1:02.4 | Ferragamo sunglasses in white cubes |
-| sunglasses-shelves | 1:08.4 | Rows of sunglasses on glass shelves |
-| mirror-lens-column | 2:36.1 | Coloured mirror lenses |
-| red-unit-sunglasses | 2:50 | The red display unit, sunglasses |
-| sport-sunglasses | 2:56 | Sports sunglasses on an acrylic stand |
-| optical-columns | 2:14 | Optical frames on white columns |
-| optical-stairs | 2:20 | Frame columns by the staircase |
-| optical-red-unit | 2:46.3 | Optical frames in the red unit |
-| kids-sunglasses | 2:38.4 | Children's sunglasses by a gold mirror |
-| kids-shelves | 2:34.4 | Children's sunglasses beside optical frames |
-| interior-walk (clip) | 0:57.5, 7 s | The slow walk into the shop, muted loop |
+| Photo | Second in the video | Shows | Used in |
+|---|---|---|---|
+| shopfront | 0:23.6 | The shopfront and navy sign | Opening strip, first photo |
+| interior | 0:59.7 | White shelving walls, Ferragamo stands | Not used (spare) |
+| counter | 1:54 | The counter, fitting mirror, Persol tower | Optometrist (stand-in, see item 3) |
+| best-seller-wall | 1:18 | The Best Seller wire wall | Opening strip; Collections, Sunglasses |
+| prada-shelves | 1:28.4 | Glass shelves under the Prada sign | Opening strip; Brands |
+| ferragamo-cubes | 1:02.4 | Ferragamo sunglasses in white cubes | Opening strip; Collections, Sunglasses |
+| sunglasses-shelves | 1:08.4 | Rows of sunglasses on glass shelves | Collections, Sunglasses |
+| mirror-lens-column | 2:36.1 | Coloured mirror lenses | Opening strip; Collections, Sunglasses |
+| red-unit-sunglasses | 2:50 | The red display unit, sunglasses | Opening strip; Collections, Sunglasses |
+| sport-sunglasses | 2:56 | Sports sunglasses on an acrylic stand | Collections, Sunglasses |
+| optical-columns | 2:14 | Optical frames on white columns | Opening strip; Collections, Optical |
+| optical-stairs | 2:20 | Frame columns by the staircase | Collections, Optical |
+| optical-red-unit | 2:46.3 | Optical frames in the red unit | Opening strip; Collections, Optical |
+| kids-sunglasses | 2:38.4 | Children's sunglasses by a gold mirror | Opening strip; Collections, Kids |
+| kids-shelves | 2:34.4 | Children's sunglasses beside optical frames | Collections, Kids |
+| interior-walk (clip) | 0:57.5, 7 s | The slow walk into the shop, muted loop | Opening strip, second frame (its poster is a still from the same clip) |
 
 Frames with a recognisable customer, a face in a mirror, a cartoon character board, or motion blur were left out.

@@ -1,8 +1,8 @@
 /* Contrast on obsidian: taupe #A39886 ~6.6:1, accent #E3B778 ~10:1, bone ~15:1 (all AA for small text). */
 html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-/* While the menu is open the page behind it stays put. */
-html:has(.menu[open]) { overflow: hidden; }
+/* While the menu or the photo viewer is open the page behind it stays put. */
+html:has(dialog[open]) { overflow: hidden; }
 button, a { touch-action: manipulation; }
 button { user-select: none; -webkit-user-select: none; font: inherit; color: inherit; cursor: pointer; }
 [id] { scroll-margin-top: var(--header-h); }
@@ -11,9 +11,11 @@ p, ul, address { margin: 0; overflow-wrap: anywhere; }
 ul { padding: 0; list-style: none; }
 address { font-style: normal; }
 .section, .footer { max-width: 72rem; margin-inline: auto; padding-inline: var(--gutter-l) var(--gutter-r); }
-.section { padding-block: clamp(5rem, 14vw, 10rem); }
+.section { padding-block: clamp(4rem, 9vw, 7rem); }
 .muted { color: var(--taupe); }
-.label { font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: var(--taupe); margin-bottom: 3rem; }
+.label { font-family: var(--sans); font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: var(--taupe); margin-bottom: 1rem; }
+/* Section titles: large serif, tight; Greek words never split (the longest fits 320px). */
+.title { font-family: var(--serif); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 380; line-height: 1; letter-spacing: -.02em; color: var(--bone); overflow-wrap: normal; text-wrap: balance; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: .5rem 1.25rem; border: 1px solid var(--accent); border-radius: 2px; color: var(--bone); font-weight: 500; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .16s var(--ease-out); }
@@ -37,6 +39,7 @@ address { font-style: normal; }
 .lang [aria-current] { color: var(--bone); }
 .site-header .lang a, .site-header .lang span { display: flex; align-items: center; min-height: 44px; }
 .menu-btn { display: none; place-items: center; width: 44px; height: 44px; margin-inline-end: -10px; padding: 0; border: 0; background: none; color: var(--bone); }
+.menu-btn:focus-visible { outline-offset: -2px; } /* it sits on the screen edge, where an outer ring would be cut */
 @media (hover: hover) and (pointer: fine) {
   .nav a:hover, .lang a:hover { color: var(--bone); }
   .call:hover { background: var(--accent); color: var(--obsidian); }
@@ -66,33 +69,23 @@ address { font-style: normal; }
 .menu-info { display: grid; gap: .75rem; margin-top: auto; padding-top: 1.5rem; border-top: 1px solid var(--umber); }
 .menu-info address { color: var(--taupe); }
 .menu-info .open-now { margin: 0; }
+.menu-info .hours { margin: .25rem 0; max-width: none; font-size: .9rem; }
 .menu-info .lang { display: flex; gap: 1.5rem; }
 .menu-info .lang a, .menu-info .lang span { padding-block: 12px; }
 
-/* Opening, shared by both versions. */
+/* Opening. */
 .hero .label { margin-bottom: clamp(.75rem, 2vh, 1.25rem); }
 .display { font-family: var(--serif); font-size: clamp(3rem, 8vw, 7.5rem); font-weight: 380; line-height: .92; letter-spacing: -.025em; color: var(--bone); overflow-wrap: normal; }
 .word { display: inline-block; }
+/* Phones: the last word always takes its own line, so the late web font cannot rewrap the headline and push the page down (CLS). */
+@media (max-width: 39.99rem) { .display .word:last-child { display: block; } }
 .hero-body { padding-inline: var(--gutter-l) var(--gutter-r); }
 .hero-info { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; margin-top: clamp(1.25rem, 3.5vh, 2.5rem); padding-top: 1.25rem; border-top: 1px solid rgb(238 231 219 / .16); }
 .hero-info .open-now { margin: 0 0 .25rem; color: var(--bone); }
 .hero-info address { color: var(--taupe); }
 @media (max-width: 47.99rem) { .hero-info .btn { flex: 1 1 100%; } }
 
-/* Version A, cover: the shopfront full bleed under the header. */
-.cover { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100svh; box-sizing: border-box; margin-top: calc(-1 * var(--header-h)); padding-block: calc(var(--header-h) + 2rem) clamp(1.5rem, 5vh, 3.5rem); }
-.cover-photo { position: absolute; inset: 0; z-index: -2; }
-.cover-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 28% 62%; } /* the sign sits under the header, the headline over the doorway */
-/* Photo overlay: darker at the foot under the headline, and at the top under the header. */
-.cover::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(14 12 10 / .95), rgb(14 12 10 / .72) 32%, rgb(14 12 10 / 0) 62%), linear-gradient(to bottom, rgb(14 12 10 / .7), rgb(14 12 10 / 0) 25%); }
-.cover .display { max-width: 7ch; }
-/* Over the cover the header starts clear and fills in as the page scrolls (solid where unsupported). */
-@supports (animation-timeline: scroll()) {
-  :root:has(.cover) .site-header { animation: header-fill linear both; animation-timeline: scroll(); animation-range: 0 40svh; }
-}
-@keyframes header-fill { from { background-color: rgb(14 12 10 / 0); border-bottom-color: rgb(43 34 27 / 0); } }
-
-/* Version B, contact sheet: frames from the shop video at close to their real size, bleeding off the right edge. */
+/* Contact sheet: frames from the shop video at close to their real size, bleeding off the right edge. */
 .sheet { padding-block: clamp(.75rem, 2vh, 1.5rem) clamp(1.5rem, 4vh, 3rem); }
 .strip { display: flex; gap: 4px; height: clamp(13rem, calc(100svh - var(--header-h) - 26rem), 35rem); overflow: hidden; padding-inline-start: var(--gutter-l); margin-bottom: clamp(1.5rem, 4vh, 2.75rem); }
 .frame { position: relative; flex: none; height: 100%; aspect-ratio: 268 / 480; overflow: hidden; background: var(--espresso); }
@@ -111,23 +104,98 @@ address { font-style: normal; }
 @keyframes focus-pull { from { filter: blur(16px); transform: scale(1.06); } }
 @keyframes focus-word { from { opacity: .01; filter: blur(10px); } }
 
-/* Sections below the opening (restyled after the opening is chosen). */
-.groups { display: grid; gap: .5rem; font-family: var(--serif); font-size: clamp(2rem, 6vw, 4rem); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .75rem; }
-.optometrist h2 { font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 1rem; }
-.services { margin-top: 2rem; display: grid; gap: .9rem; font-size: 1.15rem; }
-.services li { border-top: 1px solid var(--umber); padding-top: .9rem; }
+/* Photos below the opening wipe in and sharpen as they enter (Reveal.tsx sets data-reveal; never under reduced motion). */
+[data-reveal=out] { clip-path: inset(0 0 100% 0); filter: blur(12px); }
+[data-reveal=in] { clip-path: inset(0); filter: blur(0); transition: clip-path .85s var(--ease-in-out), filter .85s var(--ease-out); }
 
-.wall li { overflow-wrap: anywhere; }
-.wall { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; font-family: var(--serif); font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1.25; margin-bottom: 2rem; }
-/* Focus band (FocusBand.tsx, JS and motion only): rows sharpen as they cross the middle of the viewport. */
-[data-band] > li { filter: blur(2px); opacity: .6; /* bone on obsidian stays above 4.5:1 */ transition: filter .3s var(--ease-out), opacity .3s var(--ease-out); }
-[data-band] > li[data-in] { filter: blur(0); opacity: 1; }
-.reviews { text-align: center; display: grid; gap: 1rem; justify-items: center; }
-.rating { font-family: var(--serif); font-size: clamp(1.75rem, 5vw, 3rem); }
+/* Collections: the displays as one strip, grouped, bleeding off the right edge; it starts on the page's text column (--edge). */
+.collections { position: relative; max-width: none; padding-inline: 0; }
+.collections .head { max-width: 72rem; margin: 0 auto clamp(2rem, 4vw, 3rem); padding-inline: var(--gutter-l) var(--gutter-r); }
+.jump { display: flex; flex-wrap: wrap; gap: 0 .4em; }
+.jump span { color: var(--taupe); }
+.jump a { white-space: nowrap; color: var(--bone); text-decoration: underline 1px var(--umber); text-underline-offset: .14em; transition: color .15s ease, text-decoration-color .15s ease; }
+.gallery { --edge: max(var(--gutter-l), (100% - 72rem) / 2); position: relative; display: flex; gap: clamp(2rem, 4vw, 3.5rem); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge) var(--gutter-r); padding: 6px var(--gutter-r) 1.25rem var(--edge); scrollbar-width: thin; scrollbar-color: var(--umber) transparent; }
+.gallery[data-dragging] { scroll-snap-type: none; user-select: none; -webkit-user-select: none; }
+.group { flex: none; display: grid; align-content: start; gap: .9rem; }
+.group .label { position: sticky; left: 0; width: max-content; margin: 0; } /* pinned at the strip's padding edge while its group passes */
+.group ul { display: flex; gap: .5rem; }
+.group li { scroll-snap-align: start; }
+.shot { display: block; padding: 0; border: 0; background: var(--espresso); }
+.shot picture { display: block; } /* a block box, so the reveal's clip-path has something to clip */
+.shot img { display: block; width: auto; height: clamp(17rem, 42vw, 26rem); }
+/* The lens: 2× over the photo under the cursor, soft edge (Gallery.tsx; mouse only, never under reduced motion). */
+.lens { position: absolute; top: 0; left: 0; z-index: 2; width: 160px; height: 160px; border-radius: 50%; pointer-events: none; background-repeat: no-repeat; opacity: 0; transition: opacity .15s ease; mask-image: radial-gradient(closest-side, #000 84%, transparent); }
+.lens[data-on] { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .gallery { cursor: grab; }
+  .shot { cursor: zoom-in; }
+  .gallery[data-dragging], .gallery[data-dragging] .shot { cursor: grabbing; }
+  .jump a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+}
+
+/* Photo viewer: a native modal <dialog>; the photos sit on a snap track (swipe, keys, buttons). Fades in 200ms, out 150ms. */
+.lightbox { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--obsidian); color: var(--bone); transition: opacity .2s var(--ease-out), overlay .2s allow-discrete, display .2s allow-discrete; }
+.lightbox[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.lightbox:not([open]) { opacity: 0; transition-duration: .15s; }
+@starting-style { .lightbox[open] { opacity: 0; } }
+.lightbox::backdrop { background: none; }
+.lb-track { display: flex; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.lb-track::-webkit-scrollbar { display: none; }
+.lb-track li { flex: none; display: grid; place-items: center; width: 100%; box-sizing: border-box; padding: 4.5rem var(--gutter-r) .5rem var(--gutter-l); scroll-snap-align: center; scroll-snap-stop: always; }
+.lb-track picture { display: contents; }
+/* shortcut: capped at 1.5× the 480px source frames so they stay presentable; lift the cap when the original video arrives */
+.lb-track img { display: block; width: auto; height: min(100%, 45rem); max-width: 100%; object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) { .lb-track { scroll-behavior: smooth; } }
+.lb-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: .75rem var(--gutter-r) max(1rem, env(safe-area-inset-bottom)) var(--gutter-l); }
+.lb-caption { text-align: center; font-size: .9rem; line-height: 1.4; color: var(--taupe); }
+.lb-caption span { margin-inline-end: .6em; color: var(--bone); font-variant-numeric: tabular-nums; }
+.lb-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--umber); border-radius: 2px; background: var(--obsidian); transition: border-color .15s ease, opacity .15s ease, transform .16s var(--ease-out); }
+.lb-btn[aria-disabled=true] { opacity: .35; cursor: default; }
+.lb-btn:not([aria-disabled=true]):active { transform: scale(.94); }
+.lb-close { position: absolute; top: max(.75rem, env(safe-area-inset-top)); right: var(--gutter-r); }
+@media (hover: hover) and (pointer: fine) { .lb-btn:not([aria-disabled=true]):hover { border-color: var(--accent); } }
+
+/* A real photo beside a section's text, at its own size (the frames are 268px wide). */
+.side-photo { display: block; }
+.side-photo img { display: block; width: auto; max-width: 100%; height: auto; }
+
+/* Brands: the shelves photo, then the names as a slow marquee; still and wrapped under reduced motion. */
+.brands, .optometrist { display: grid; gap: 2.5rem clamp(2.5rem, 6vw, 6rem); align-items: center; }
+@media (min-width: 48rem) {
+  .brands { grid-template-columns: auto minmax(0, 1fr); }
+  .optometrist { grid-template-columns: minmax(0, 1fr) auto; }
+}
+.brands-body { min-width: 0; }
+.marquee { overflow: hidden; margin-block: clamp(1.75rem, 4vw, 3rem) 1rem; }
+.marquee ul { display: flex; flex-wrap: wrap; gap: 0 .5em; font-family: var(--serif); font-size: clamp(2rem, 4.5vw, 3.75rem); line-height: 1.2; letter-spacing: -.015em; white-space: nowrap; }
+.marquee li:not(:last-child)::after { content: '·' / ''; margin-inline-start: .5em; color: var(--taupe); }
+.marquee ul[aria-hidden], .marquee-pause { display: none; }
+.brands-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; }
+.marquee-pause { align-items: center; gap: .6rem; min-height: 44px; font-size: .85rem; color: var(--taupe); cursor: pointer; }
+.marquee-pause input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track { display: flex; width: max-content; animation: marquee 60s linear infinite; }
+  .marquee ul { flex-wrap: nowrap; padding-inline-end: .5em; } /* the seam between the copies gets the same gap */
+  .marquee li::after { content: '·' / ''; margin-inline-start: .5em; color: var(--taupe); }
+  .marquee ul[aria-hidden] { display: flex; }
+  .marquee-pause { display: inline-flex; }
+  .marquee:hover .marquee-track, .brands:has(.marquee-pause :checked) .marquee-track { animation-play-state: paused; }
+}
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Optometrist */
+.services { display: grid; max-width: 36rem; margin-top: clamp(1.75rem, 4vw, 3rem); font-size: 1.15rem; }
+.services li { padding-block: .9rem; border-top: 1px solid var(--umber); }
+.services li:last-child { border-bottom: 1px solid var(--umber); }
+
+/* Reviews */
+.reviews { display: grid; gap: 1.25rem; justify-items: start; }
+.reviews .label { margin-bottom: 0; }
+.more { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .25em; }
 
 .visit { display: grid; gap: 2.5rem; }
-.visit h2 { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1.5rem; }
+.visit .title { margin-bottom: 1.5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .street { display: block; font-size: 1.25rem; }
 .latin { display: block; font-size: .85rem; color: var(--taupe); margin-top: .25rem; }
 .open-now { margin: 1.5rem 0; color: var(--accent); }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Metadata, Viewport } from 'next'
-import '@fontsource-variable/noto-serif-display/standard.css'
+import '@fontsource-variable/noto-serif-display/wght.css'
 import '@fontsource-variable/commissioner/wght.css'
 import '../../src/styles/tokens.css'
 import '../../src/styles/site.css'

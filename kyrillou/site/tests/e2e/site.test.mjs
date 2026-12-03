@@ -20,7 +20,8 @@ let server, browser
 before(async () => {
   server = spawn('python3', ['-m', 'http.server', String(PORT), '-d', 'out', '-b', '127.0.0.1'], { stdio: 'ignore' })
   for (let i = 0; i < 50; i++) {
-    try { if ((await fetch(`${BASE}/en/`)).ok) break } catch {}
+    // read the body: an unread one leaves undici's parser paused, and it asserts on that socket later
+    try { const r = await fetch(`${BASE}/en/`); await r.arrayBuffer(); if (r.ok) break } catch {}
     await new Promise((r) => setTimeout(r, 100))
   }
   browser = await chromium.launch()
@@ -118,10 +119,138 @@ test('no canvas, no console errors, no failed same-origin requests; the map embe
 test('/el/: Latin names carry lang="en"; reviews and footer have headings; links and buttons have a 44px hit area', async () => {
   const page = await browser.newPage({ viewport: DESKTOP })
   await page.goto(`${BASE}/el/`)
-  assert.equal(await page.locator('#brands li[lang="en"]').count(), 13)
+  assert.equal(await page.locator('#brands ul:not([aria-hidden]) li[lang="en"]').count(), 13)
   assert.equal(await page.locator('footer a[href*="instagram"][lang="en"]').count(), 1)
   assert.equal(await page.locator('#reviews h2').count(), 1)
   assert.equal(await page.locator('footer h2').count(), 1)
-  await assertHitAreas(page, ['footer a', '.btn', '.call', '.nav a', '.site-header .lang a'])
+  await assertHitAreas(page, ['footer a', '.btn', '.call', '.nav a', '.site-header .lang a', '.marquee-pause', '#reviews .more'])
   await page.close()
+})
+
+const returning = () => { try { sessionStorage.setItem('intro', '1') } catch {} } // no opening: the final state at once
+const captionIs = (page, n) => page.waitForFunction((n) => document.querySelector('.lb-caption').textContent.startsWith(`${n} / 11`), n)
+
+test('gallery: a photo opens the viewer; arrows, Esc, focus back on the photo last seen', async () => {
+  const ctx = await browser.newContext({ viewport: DESKTOP })
+  await ctx.addInitScript(returning)
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/en/`)
+  const shots = page.locator('.gallery .shot')
+  assert.equal(await shots.count(), 11)
+  await shots.nth(0).scrollIntoViewIfNeeded()
+  await shots.nth(2).click()
+  const dialog = page.locator('dialog.lightbox')
+  assert.equal(await dialog.evaluate((d) => d.open), true)
+  await captionIs(page, 3)
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'hidden')
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Close photo viewer')
+  await page.keyboard.press('ArrowRight')
+  await captionIs(page, 4)
+  await page.keyboard.press('Escape')
+  // The dialog's close event (one task after it closes) moves focus to the photo last seen.
+  await page.waitForFunction(() => [...document.querySelectorAll('.gallery .shot')].indexOf(document.activeElement) === 3)
+  assert.equal(await page.locator('dialog.lightbox').evaluate((d) => d.open), false)
+  await ctx.close()
+})
+
+test('gallery: arrow keys move between photos; the group links scroll the strip, not the page', async () => {
+  const ctx = await browser.newContext({ viewport: DESKTOP })
+  await ctx.addInitScript(returning)
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/en/`)
+  await page.locator('.gallery .shot').first().focus()
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('.gallery .shot')].indexOf(document.activeElement)), 1)
+  const kids = page.locator('.jump a', { hasText: 'Kids' })
+  await kids.scrollIntoViewIfNeeded()
+  const y = await page.evaluate(() => scrollY)
+  await kids.click()
+  await page.waitForFunction(() => {
+    const g = document.querySelector('.gallery')
+    return Math.abs(g.scrollLeft - Math.min(document.getElementById('c-kids').offsetLeft - g.querySelector('.group').offsetLeft, g.scrollWidth - g.clientWidth)) < 2
+  })
+  assert.equal(await page.evaluate(() => scrollY), y)
+  await ctx.close()
+})
+
+test('gallery: a mouse drag moves the strip, lands on a photo and does not open the viewer; the lens follows the mouse', async () => {
+  const ctx = await browser.newContext({ viewport: DESKTOP })
+  await ctx.addInitScript(returning)
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/en/`)
+  await page.locator('.gallery').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(1000) // the photos wipe in first (clip-path also clips the pointer)
+  const box = await page.locator('.gallery .shot').nth(1).boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForFunction(() => document.querySelector('.lens').hasAttribute('data-on'))
+  assert.match(await page.locator('.lens').evaluate((l) => l.style.backgroundImage), /\/photos\/optical-stairs-/)
+  await page.mouse.down()
+  for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width / 2 - i * 30, box.y + box.height / 2)
+  await page.mouse.up()
+  await page.waitForFunction(() => !document.querySelector('.gallery').hasAttribute('data-dragging'))
+  const { left, snaps } = await page.evaluate(() => {
+    const g = document.querySelector('.gallery')
+    const li = [...g.querySelectorAll('li')]
+    return { left: g.scrollLeft, snaps: li.map((x) => Math.min(x.offsetLeft - li[0].offsetLeft, g.scrollWidth - g.clientWidth)) }
+  })
+  assert.ok(left > 0, 'the strip moved')
+  assert.ok(snaps.some((p) => Math.abs(p - left) < 1), `rests on a photo (${left})`)
+  assert.equal(await page.locator('dialog.lightbox').evaluate((d) => d.open), false)
+  await ctx.close()
+})
+
+test('phone: the menu has the hours; a swipe in the viewer moves to the next photo', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
+  await ctx.addInitScript(returning)
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/en/`)
+  await page.click('.menu-btn[aria-controls="menu"]')
+  assert.equal(await page.locator('#menu .hours tr').count(), 7)
+  await page.keyboard.press('Escape')
+  await page.locator('.gallery .shot').first().scrollIntoViewIfNeeded()
+  await page.locator('.gallery .shot').first().tap()
+  await page.waitForFunction(() => document.querySelector('dialog.lightbox').open)
+  // Real touch input (a synthesized scroll gesture does not reach the track); the track's own snap does the rest.
+  const cdp = await ctx.newCDPSession(page)
+  const swipe = async (x0, x1, hold = 0) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: 400 }] })
+    for (let i = 1; i <= 12; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * i) / 12, y: 400 }] })
+      await page.waitForTimeout(16)
+    }
+    await page.waitForTimeout(hold)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  await swipe(300, 80)
+  await captionIs(page, 2)
+  await swipe(300, 230, 300) // short and held still before letting go: springs back (a quick flick would move on)
+  await page.waitForTimeout(800)
+  await captionIs(page, 2)
+  await ctx.close()
+})
+
+test('marquee: pauses on hover and with its checkbox; reduced motion: still list, no copy, nothing hidden by the reveal', async () => {
+  const ctx = await browser.newContext({ viewport: DESKTOP })
+  await ctx.addInitScript(returning)
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/en/`)
+  const state = () => page.locator('.marquee-track').evaluate((t) => getComputedStyle(t).animationPlayState)
+  assert.equal(await state(), 'running')
+  await page.locator('.marquee').hover()
+  assert.equal(await state(), 'paused')
+  await page.mouse.move(5, 5)
+  await page.locator('.marquee-pause input').check()
+  assert.equal(await state(), 'paused')
+  await ctx.close()
+
+  const still = await browser.newContext({ viewport: DESKTOP, reducedMotion: 'reduce' })
+  const p2 = await still.newPage()
+  await p2.goto(`${BASE}/en/`)
+  assert.equal(await p2.locator('.marquee-track').evaluate((t) => getComputedStyle(t).animationName), 'none')
+  assert.equal(await p2.locator('.marquee ul[aria-hidden]').isVisible(), false)
+  assert.equal(await p2.locator('.marquee-pause').isVisible(), false)
+  await p2.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+  await p2.waitForTimeout(300)
+  assert.equal(await p2.locator('[data-reveal="out"]').count(), 0)
+  await still.close()
 })

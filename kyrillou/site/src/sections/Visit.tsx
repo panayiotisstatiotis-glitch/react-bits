@@ -8,7 +8,8 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
   return (
     <section id="visit" className="section visit" aria-labelledby="visit-h">
       <div className="panel">
-        <h2 id="visit-h">{t.visit.title}</h2>
+        <p className="label">{t.nav.visit}</p>
+        <h2 id="visit-h" className="title">{t.visit.title}</h2>
         <address>
           {locale === 'el' ? (
             <>
@@ -25,9 +26,9 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
           <tbody><HoursRows t={t} /></tbody>
         </table>
         <p className="actions">
-          <a className="btn" href={SHOP.phoneHref}>{t.visit.call}: {SHOP.phone}</a>
-          <a className="btn" data-directions href={SHOP.googleDirections} lang={enLang(locale)}>{t.visit.google}</a>
+          <a className="btn btn-fill" data-directions href={SHOP.googleDirections} lang={enLang(locale)}>{t.visit.google}</a>
           <a className="btn" data-directions href={SHOP.appleDirections} lang={enLang(locale)}>{t.visit.apple}</a>
+          <a className="btn" href={SHOP.phoneHref}>{t.visit.call}: {SHOP.phone}</a>
           <a className="btn" href={SHOP.instagram} lang={enLang(locale)}>{t.visit.instagram}</a>
         </p>
       </div>

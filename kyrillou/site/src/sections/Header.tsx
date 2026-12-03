@@ -3,6 +3,7 @@ import { enLang, type Dict, type Locale } from '../i18n/index.ts'
 import LangLinks from './LangLinks.tsx'
 import Menu from './Menu.tsx'
 import OpenNow from './OpenNow.tsx'
+import { HoursRows } from './Hours.tsx'
 
 const NAV = ['collections', 'brands', 'optometrist', 'reviews', 'visit'] as const
 
@@ -20,10 +21,14 @@ export default function Header({ t, locale }: { t: Dict; locale: Locale }) {
       </a>
       <LangLinks locale={locale} label={t.footer.language} />
       <Menu links={links} navLabel={t.nav.label} menu={t.nav.menu} close={t.nav.close} brand={brand}>
-        <a className="btn btn-fill" href={SHOP.phoneHref}>{t.visit.call} {SHOP.phone}</a>
-        <a className="btn" data-directions href={SHOP.googleDirections}>{t.hero.directions}</a>
+        <a className="btn btn-fill" data-directions href={SHOP.googleDirections}>{t.hero.directions}</a>
+        <a className="btn" href={SHOP.phoneHref}>{t.visit.call} {SHOP.phone}</a>
         <address>{t.hero.address}</address>
         <OpenNow strings={t.openNow} days={t.days} />
+        <table className="hours compact">
+          <caption className="sr-only">{t.visit.hours}</caption>
+          <tbody><HoursRows t={t} short /></tbody>
+        </table>
         <LangLinks locale={locale} label={t.footer.language} />
       </Menu>
     </header>

@@ -34,6 +34,10 @@ const en = {
     optical: 'Optical',
     sun: 'Sunglasses',
     kids: 'Kids',
+    viewer: 'Photo viewer',
+    prev: 'Previous photo',
+    next: 'Next photo',
+    close: 'Close photo viewer',
   },
   optometrist: {
     title: 'Constantina, your optometrist',
@@ -44,8 +48,8 @@ const en = {
       "Kids' eyewear",
     ],
   },
-  brands: { title: 'On our shelves', more: 'and more in store' },
-  reviews: { title: 'Reviews', rating: '5.0 on Google · 8 reviews', link: 'Read the reviews' },
+  brands: { title: 'On our shelves', more: 'and more in store', pause: 'Pause the moving list' },
+  reviews: { title: 'Reviews', rating: '5.0 on Google\u00a0· 8 reviews', link: 'Read the reviews' },
   visit: {
     title: 'Find us',
     hours: 'Opening hours',

@@ -1,16 +1,21 @@
-import type { Dict } from '../i18n/index.ts'
+import { PHOTOS } from '../content/photos.ts'
+import type { Dict, Locale } from '../i18n/index.ts'
+import Gallery from './Gallery.tsx'
 
 const GROUPS = ['optical', 'sun', 'kids'] as const
 
-// Interim: the photo gallery of the real displays replaces this list once the opening is chosen.
-export default function Collections({ t }: { t: Dict }) {
+export default function Collections({ t, locale }: { t: Dict; locale: Locale }) {
   const c = t.collections
+  const groups = GROUPS.map((g) => ({
+    id: g,
+    name: c[g],
+    photos: PHOTOS.filter((p) => p.group === g && p.id !== 'prada-shelves'), // prada-shelves is the Brands photo
+  }))
   return (
     <section id="collections" className="section collections" aria-labelledby="collections-h">
-      <h2 id="collections-h" className="label">{c.title}</h2>
-      <ul className="groups">
-        {GROUPS.map((g) => <li key={g}>{c[g]}</li>)}
-      </ul>
+      <Gallery groups={groups} locale={locale} labels={c}>
+        <h2 id="collections-h" className="label">{c.title}</h2>
+      </Gallery>
     </section>
   )
 }
