@@ -66,7 +66,10 @@ export default function Experience() {
     if (failed) return
     const root = document.documentElement
     root.classList.add('has-journey')
+    // The class changes the layout: re-measure now (this also drops the cached boxes in rects.ts) and once the fonts have swapped in.
     ScrollTrigger.refresh()
+    let live = true
+    document.fonts?.ready.then(() => live && ScrollTrigger.refresh())
     // The tall journey heights (and late images) move a #hash target after the browser placed it: keep
     // aiming at it until the reader scrolls themselves, or for 4 s. #visit lands on its destination (scroll-margin).
     let stop = () => {}
@@ -85,6 +88,7 @@ export default function Experience() {
       }
     }
     return () => {
+      live = false
       stop()
       root.classList.remove('has-journey')
       ScrollTrigger.refresh()

@@ -26,13 +26,19 @@ export function view(el: Element) {
   return { left: b.x, top, width: b.w, height: b.h, bottom: top + b.h }
 }
 
+/** Layout offset of `el` inside `pin`: offsetTop/Left ignore CSS transforms (look() translates and fades these nodes), unlike getBoundingClientRect. */
+function offsetIn(el: Element, pin: Element) {
+  let x = 0
+  let y = 0
+  for (let n = el as HTMLElement | null; n && n !== pin; n = n.offsetParent as HTMLElement | null) (x += n.offsetLeft), (y += n.offsetTop)
+  return { x, y }
+}
+
 /** Viewport rect of `el`, which sits inside `pin`, a `position: sticky; top: 0` first child of `section`. */
 export function inPin(el: Element, pin: Element, section: Element) {
   let o = offsets.get(el)
   if (!o) {
-    const a = el.getBoundingClientRect()
-    const p = pin.getBoundingClientRect() // both pinned alike, so their difference holds at any scroll
-    offsets.set(el, (o = { x: a.left - p.left, y: a.top - p.top }))
+    offsets.set(el, (o = offsetIn(el, pin)))
   }
   const s = view(section)
   const ph = doc(pin).h
