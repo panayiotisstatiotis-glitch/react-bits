@@ -697,3 +697,36 @@ test('(task10b-a) jumping straight into the map section renders the town (not a 
     await page.close()
   }
 })
+
+test('(task10b-b) the journey still starts without paint timing (old browsers, background tabs)', async () => {
+  const b = await chromium.launch({ args: GL_ARGS })
+  try {
+    const page = await b.newPage({ viewport: DESKTOP })
+    await page.addInitScript(() => {
+      const observe = PerformanceObserver.prototype.observe
+      PerformanceObserver.prototype.observe = function (o) { return o && o.type === 'paint' ? undefined : observe.call(this, o) }
+      const get = performance.getEntriesByType.bind(performance)
+      performance.getEntriesByType = (t) => (t === 'paint' ? [] : get(t))
+    })
+    await page.goto(`${BASE}/en/`)
+    await page.waitForSelector('canvas', { state: 'visible', timeout: 30000 }) // after the 3 s fallback
+    await page.waitForSelector('html.has-journey', { state: 'attached' })
+    await page.close()
+  } finally { await b.close() }
+})
+
+test('(task10b-c) deep link /en/#visit before the journey mounts: heading in view, then the town renders (not black)', async () => {
+  const sharp = require('sharp')
+  const b = await chromium.launch({ args: GL_ARGS })
+  try {
+    const page = await b.newPage({ viewport: DESKTOP })
+    await page.goto(`${BASE}/en/#visit`)
+    await page.waitForSelector('html.map-ready', { state: 'attached', timeout: 40000 })
+    await page.waitForTimeout(1000)
+    const box = await page.getByRole('heading', { name: 'Find us' }).boundingBox()
+    assert.ok(box.y >= 0 && box.y + box.height <= DESKTOP.height, 'heading inside the viewport')
+    const stats = await sharp(await page.screenshot({ clip: { x: 0, y: 0, width: DESKTOP.width, height: 300 } })).stats()
+    assert.ok(stats.channels[0].mean > 40, `mean red ${stats.channels[0].mean}`)
+    await page.close()
+  } finally { await b.close() }
+})

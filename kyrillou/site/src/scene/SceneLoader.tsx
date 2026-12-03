@@ -12,10 +12,16 @@ export default function SceneLoader() {
     let stop: (() => void) | undefined
     let gone = false
     // Hold the 3D/GSAP chunks until the headline has painted (it is the LCP), then until the browser is idle.
+    // Never wait forever: no paint timing (old browsers), a tab opened in the background (FCP waits for it
+    // to be shown) and a slow paint all fall through to a start after 3 s at the latest.
     const painted = new Promise<void>((done) => {
       const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 1500 }) : setTimeout(done, 200))
-      if (performance.getEntriesByName('first-contentful-paint').length) idle()
-      else new PerformanceObserver((l, o) => (o.disconnect(), idle())).observe({ type: 'paint', buffered: true })
+      setTimeout(done, 3000)
+      if (document.visibilityState === 'hidden') return done()
+      if (performance.getEntriesByType?.('paint').some((e) => e.name === 'first-contentful-paint')) return idle()
+      try {
+        new PerformanceObserver((l, o) => (o.disconnect(), idle())).observe({ type: 'paint', buffered: true })
+      } catch {} // unsupported entry type: the timeout above starts it
     })
     painted.then(() => (gone ? undefined : import('./journey.ts'))).then((j) => {
       if (!j || gone) return
