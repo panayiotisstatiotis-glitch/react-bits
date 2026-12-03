@@ -13,29 +13,14 @@ const en = {
     today: 'today',
     tomorrow: 'tomorrow',
   },
-  todo: 'TODO',
-  verify: 'VERIFY',
   collections: {
     title: 'Collections',
     optical: 'Optical',
     sun: 'Sunglasses',
     kids: 'Kids',
-    brand: 'Brand — TODO',
-    photo: 'Frame photo — TODO',
-    ask: 'Ask about this frame in store',
-    directions: 'Directions',
-    colourways: 'Colourways',
-  },
-  view360: {
-    title: 'In the round',
-    hint: 'Drag to turn',
-    turn: 'Turn the frame',
-    colourways: 'Colourway',
   },
   optometrist: {
     title: 'Constantina, your optometrist',
-    credential: 'MSc in Optometry, England',
-    photo: 'Photo of Constantina — TODO',
     services: [
       'Eye examinations',
       'Progressive lenses',
@@ -52,12 +37,9 @@ const en = {
     google: 'Google Maps',
     apple: 'Apple Maps',
     instagram: 'Instagram',
-    creditOsm: '© OpenStreetMap contributors',
-    creditStylised: 'Stylised illustration of the neighbourhood, not to scale',
+    mapTitle: 'Map: Kyrillou Eyecare on Nikodimou Mylona, Paphos',
   },
   footer: { title: 'Contact, hours and language', language: 'Language', tiktok: 'TikTok', facebook: 'Facebook' },
-  motion: { pause: 'Pause motion', play: 'Play motion' },
-
 }
 
 export default en

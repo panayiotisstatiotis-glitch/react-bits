@@ -30,9 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       url: `/${locale}/`,
       locale: locale === 'el' ? 'el_GR' : 'en_GB',
       type: 'website',
-      images: [`/og-${locale}.png`],
     },
-    twitter: { card: 'summary_large_image', title: t.metaTitle, description: t.metaDescription, images: [`/og-${locale}.png`] },
+    twitter: { card: 'summary', title: t.metaTitle, description: t.metaDescription },
   }
 }
 

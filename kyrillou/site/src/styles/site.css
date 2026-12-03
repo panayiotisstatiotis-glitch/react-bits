@@ -1,5 +1,5 @@
 /* Taupe #A39886 on obsidian is ~6.6:1; champagne ~11:1; bone ~15:1 (all AA for small text). */
-html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 button, a { touch-action: manipulation; }
 button { user-select: none; -webkit-user-select: none; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -8,70 +8,34 @@ h1, h2, h3, h4 { font-family: var(--serif); font-weight: 400; margin: 0; overflo
 p, ul, address { margin: 0; overflow-wrap: anywhere; }
 ul { padding: 0; list-style: none; }
 address { font-style: normal; }
-.scene { padding: clamp(5rem, 14vw, 10rem) 0; }
+.section { padding: clamp(5rem, 14vw, 10rem) 0; }
 .muted { color: var(--taupe); }
 .eyebrow, .label { font-size: .8rem; letter-spacing: .24em; text-transform: uppercase; color: var(--taupe); }
 .label { margin-bottom: 3rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.tag { display: inline-block; font-size: .7rem; letter-spacing: .12em; padding: .05rem .4rem; border: 1px solid var(--gold); color: var(--champagne); border-radius: 2px; vertical-align: middle; }
 
-.opening { padding-block: 0; }
-.opening .pin { box-sizing: border-box; position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem; padding-block: 6rem 4rem; }
-.opening h1 { font-size: clamp(2.6rem, min(8vw, 11vh), 6rem); line-height: 1; max-width: 12ch; letter-spacing: -.01em; }
+.opening { min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem; padding-block: 6rem 4rem; }
+.opening h1 { font-size: clamp(2.6rem, min(8vw, 11vh), 6rem); line-height: 1; max-width: 12ch; letter-spacing: -.01em; color: #f6dcb4; }
 .skip { color: var(--taupe); font-size: .9rem; width: fit-content; }
 
 /* Small text links keep their look but get a 44px hit area (padding balanced by negative margin). */
-.footer a, .quiet, .skip { display: inline-block; padding-block: 14px; margin-block: -14px; }
+.footer a, .skip { display: inline-block; padding-block: 14px; margin-block: -14px; }
 
-/* Lookbook rows (no JS, no WebGL, reduced motion): portrait left, details right. */
-.group { margin-bottom: clamp(3rem, 8vw, 6rem); }
-.group-name { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1.5rem; border-bottom: 1px solid var(--umber); padding-bottom: 1rem; }
-.frame { display: grid; gap: 1rem 2.5rem; grid-template-columns: 1fr; padding: 1.75rem 0; border-bottom: 1px solid var(--umber); }
-.frame h4 { font-size: 1.75rem; margin-bottom: .25rem; }
-.info { display: grid; gap: .5rem; align-content: start; }
-.media { position: relative; width: min(100%, 20rem); aspect-ratio: 4 / 5; background: var(--espresso); }
-.media img, .stage img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.media .tag { position: absolute; left: .6rem; bottom: .6rem; background: rgb(14 12 10 / .75); }
-.chart, .veil { display: none; }
-.swatches { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .9rem; color: var(--taupe); }
-.swatches i, .swatch-buttons i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .45rem; border: 1px solid var(--umber); vertical-align: -1px; }
+.groups { display: grid; gap: .5rem; font-family: var(--serif); font-size: clamp(2rem, 6vw, 4rem); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .75rem; }
 .btn { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: .5rem 1.1rem; border: 1px solid var(--gold); color: var(--bone); text-decoration: none; border-radius: 2px; }
 .btn:active { transform: scale(.97); background: var(--espresso); }
-.btn, .swatch-buttons button, .motion-toggle { transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), transform .16s var(--ease-out); }
-.swatch-buttons button:active, .motion-toggle:active { transform: scale(.97); }
-.quiet, .skip, .footer a { transition: color .2s var(--ease-out); }
-.quiet:active, .skip:active, .footer a:active { color: var(--bone); }
+.btn { transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), transform .16s var(--ease-out); }
+.skip, .footer a { transition: color .2s var(--ease-out); }
+.skip:active, .footer a:active { color: var(--bone); }
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { background: var(--espresso); }
-  .swatch-buttons button:hover { border-color: var(--gold); }
-  .quiet:hover, .skip:hover, .footer a:hover { color: var(--bone); }
-}
-.quiet { color: var(--taupe); font-size: .9rem; }
-@media (min-width: 48rem) {
-  .frame { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: start; }
-  .frame h4 { font-size: 2.25rem; }
+  .skip:hover, .footer a:hover { color: var(--bone); }
 }
 
-.view360 { text-align: center; }
-.view360 .pin { display: grid; gap: 1.5rem; justify-items: center; }
-.view360 h2 { font-size: clamp(2rem, 6vw, 4rem); }
-/* Without the 3D viewer the stage is the frame's portrait, cropped to the glasses; the controls need the viewer. */
-.stage { position: relative; width: min(100%, 48rem); aspect-ratio: 16 / 9; overflow: hidden; background: var(--espresso); border: 1px solid var(--umber); }
-.stage img { object-position: 50% 37%; }
-.view360 .hint, .swatch-buttons { display: none; }
-.swatch-buttons { flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.swatch-buttons button { font: inherit; color: var(--bone); background: none; border: 1px solid var(--umber); min-height: 44px; padding: .5rem .9rem; border-radius: 2px; cursor: pointer; }
-.swatch-buttons button[aria-pressed='true'] { border-color: var(--gold); }
-
-.optometrist { position: relative; isolation: isolate; display: grid; gap: 2.5rem; grid-template-columns: 1fr; align-items: center; }
-/* The ambient loop behind the section, in soft focus; darkened and feathered so the text keeps AA contrast. */
-.ambient { position: absolute; z-index: -1; top: 0; left: calc(-1 * max(16px, 5vw, env(safe-area-inset-left))); width: calc(100% + max(16px, 5vw, env(safe-area-inset-left)) + max(16px, 5vw, env(safe-area-inset-right))); height: 100%; object-fit: cover; object-position: 50% 75%; filter: blur(4px) brightness(.22); mask-image: radial-gradient(farthest-side, #000 55%, transparent); }
 .optometrist h2 { font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 1rem; }
-.photo-slot { aspect-ratio: 4 / 5; max-width: 22rem; display: grid; place-items: center; padding: 1rem; text-align: center; background: var(--espresso); border: 1px dashed var(--gold); color: var(--taupe); }
 .services { margin-top: 2rem; display: grid; gap: .9rem; font-size: 1.15rem; }
 .services li { border-top: 1px solid var(--umber); padding-top: .9rem; }
-@media (min-width: 48rem) { .optometrist { grid-template-columns: 22rem 1fr; gap: 5rem; } }
 
 .wall li { overflow-wrap: anywhere; }
 .wall { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; font-family: var(--serif); font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1.25; margin-bottom: 2rem; }
@@ -81,6 +45,7 @@ address { font-style: normal; }
 .reviews { text-align: center; display: grid; gap: 1rem; justify-items: center; }
 .rating { font-family: var(--serif); font-size: clamp(1.75rem, 5vw, 3rem); }
 
+.visit { display: grid; gap: 2.5rem; }
 .visit h2 { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1.5rem; }
 .street { display: block; font-size: 1.25rem; }
 .latin { display: block; font-size: .85rem; color: var(--taupe); margin-top: .25rem; }
@@ -89,124 +54,13 @@ address { font-style: normal; }
 .hours th, .hours td { overflow-wrap: anywhere; text-align: start; font-weight: 400; padding: .5rem 0; border-top: 1px solid var(--umber); }
 .hours th { color: var(--taupe); padding-inline-end: 1rem; overflow-wrap: normal; white-space: nowrap; } /* a day name never splits mid-word (Παρασκευή at 320px) */
 .hours td span + span::before { content: ' · '; color: var(--taupe); }
+/* The embed loads lazily; until then the box holds its place so nothing shifts. */
+.map { aspect-ratio: 4 / 3; max-height: 32rem; background: var(--espresso); border: 1px solid var(--umber); }
+.map iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (min-width: 60rem) { .visit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .map { aspect-ratio: auto; height: 100%; min-height: 28rem; } }
+
 .footer { padding-block: 4rem calc(4rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--umber); display: grid; gap: 1.5rem; font-size: .9rem; }
 .footer .hours.compact { font-size: .85rem; }
 .brand-mark { font-family: var(--serif); font-size: 1.5rem; }
 .socials, .lang { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
 .lang [aria-current] { color: var(--bone); }
-
-/* Tall journey heights only while the canvas journey runs (Experience sets html.has-journey). */
-.has-journey .opening { min-height: 400svh; }
-.has-journey .collections { min-height: 800svh; padding-block: 0; }
-
-/* Collections stage: one pinned screen; the frames stack in it and CollectionsScene shows one at a time. */
-.has-journey .collections .pin { position: sticky; top: 0; height: 100svh; }
-.has-journey .collections .veil { display: block; position: fixed; inset: 0; background: var(--obsidian); opacity: 0; pointer-events: none; }
-.has-journey .collections .label { position: absolute; top: 2rem; left: 0; margin: 0; }
-.has-journey .collections .chart { display: grid; position: absolute; inset: 0; place-content: center; gap: .3em; margin: 0; padding: 0; list-style: none; text-align: center; font-family: var(--serif); text-transform: uppercase; letter-spacing: .2em; line-height: 1.15; }
-.chart li:nth-child(1) { font-size: clamp(2.4rem, 8vw, 5.5rem); }
-.chart li:nth-child(2) { font-size: clamp(1.6rem, 5vw, 3.4rem); }
-.chart li:nth-child(3) { font-size: clamp(1.1rem, 3vw, 2rem); }
-.has-journey .collections .group { position: absolute; inset: 0; margin: 0; }
-.has-journey .collections .group-name { position: absolute; top: 3.6rem; left: 0; margin: 0; padding: 0; border: 0; opacity: 0; }
-.has-journey .collections .frame { position: absolute; inset: 0; grid-template-columns: auto minmax(0, 24rem); justify-content: center; align-content: center; align-items: center; gap: 2rem 4rem; padding: 8.5rem 0 2.5rem; border: 0; pointer-events: none; }
-.has-journey .collections .media { width: auto; height: min(62svh, 38rem); background: none; opacity: 0; }
-.has-journey .collections .info { opacity: 0; }
-@media (max-width: 47.99rem) and (orientation: portrait) {
-  .has-journey .collections { min-height: 600svh; }
-  .has-journey .collections .frame { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 1.25rem; padding-top: 7rem; }
-  .has-journey .collections .media { height: min(46svh, 100vw); }
-  .has-journey .collections .info { justify-self: stretch; }
-}
-@media (max-height: 34rem) {
-  .has-journey .collections .label { top: 1rem; }
-  .has-journey .collections .group-name { top: 2.6rem; font-size: 1.75rem; }
-  .has-journey .collections .frame { padding-top: 5.5rem; }
-  .has-journey .collections .media { height: calc(100svh - 7.5rem); }
-}
-
-/* 360° viewer: pinned for a moment; the canvas draws the frame inside the stage. Under reduced
-   motion the stage has a canvas of its own (ViewerCanvas, html.has-viewer) and is not pinned. */
-.has-journey .view360 { min-height: 180svh; padding-block: 0; }
-.has-journey .view360 .pin { position: sticky; top: 0; min-height: 100svh; align-content: center; }
-:is(.has-journey, .has-viewer) .stage { background: none; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-:is(.has-journey, .has-viewer) .stage:active { cursor: grabbing; }
-:is(.has-journey, .has-viewer) .stage picture { display: none; }
-:is(.has-journey, .has-viewer) .view360 .hint { display: block; transition: opacity .2s var(--ease-out); }
-:is(.has-journey, .has-viewer) .view360 .hint[data-done] { opacity: 0; }
-:is(.has-journey, .has-viewer) .swatch-buttons { display: flex; }
-
-/* "Pause motion" (MotionToggle): small, in the top corner (clear of notches); nothing plays under reduced motion. */
-.motion-toggle { position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-height: 44px; padding: .5rem .9rem; font: inherit; font-size: .8rem; letter-spacing: .06em; color: var(--bone); background: rgb(14 12 10 / .78); border: 1px solid var(--umber); border-radius: 2px; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .motion-toggle:hover { border-color: var(--gold); } }
-@media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
-.motion-paused .grain { animation-play-state: paused; }
-.has-journey .visit { min-height: 300svh; }
-.opening h1 { color: #f6dcb4; }
-.skip:focus-visible { opacity: 1 !important; }
-
-/* Canvas shell: fixed behind the HTML, never affects layout. */
-main, footer { position: relative; z-index: 1; }
-.canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-.flood { position: fixed; inset: 0; z-index: 0; opacity: 0; pointer-events: none; background: radial-gradient(120% 90% at 30% 15%, #fbeedb 0%, #f1d7ae 55%, #ddb47a 100%); }
-.canvas canvas, .still { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* No WebGL: the opening still, fixed inside the clipped #top box (as under reduced motion), darkened for the text. */
-.opening:has(.still) { position: relative; clip-path: inset(0 -100vw); isolation: isolate; }
-.still { position: fixed; inset: 0; z-index: -1; filter: brightness(.45); }
-html.lenis, html.lenis body { height: auto; }
-html.lenis { scroll-behavior: auto; }
-.lenis.lenis-stopped { overflow: hidden; }
-
-/* Film grain: static texture, stepped so it reads as grain rather than motion. */
-.grain {
-  position: fixed; inset: -10%; z-index: 2; pointer-events: none; opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain 0.9s steps(4) infinite;
-}
-/* Phones: a still grain; the 4-step shuffle is not worth a full-screen layer repaint on a mid-range GPU. */
-@media (max-width: 47.99rem) { .grain { animation: none; } }
-@keyframes grain {
-  0% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-3%, 2%, 0); }
-  50% { transform: translate3d(2%, -3%, 0); }
-  75% { transform: translate3d(-2%, -1%, 0); }
-}
-
-/* Reduced motion: no flight, no drift, no grain motion; sections crossfade as they enter. */
-@media (prefers-reduced-motion: reduce) {
-  .grain { animation: none; }
-  .opening .pin { position: static; }
-  /* The opening as one still: the fixed image is clipped to the section, with a scrim for the text. */
-  .opening { position: relative; clip-path: inset(0 -100vw); isolation: isolate; }
-  .opening::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(14 12 10 / .55), rgb(14 12 10 / .55)), url('/stills/opening.webp') center / cover no-repeat; }
-}
-.is-reduced .scene { opacity: 0.25; transition: opacity 300ms var(--ease-out); }
-.is-reduced .scene[data-active] { opacity: 1; }
-
-/* Find us: the dive runs behind a pinned stage; the panel is one container that MapScene fades in. */
-.credit { display: none; margin-top: 1.5rem; font-size: .75rem; color: var(--taupe); }
-.has-journey .visit { scroll-margin-top: -170svh; padding-block: 0; }
-.has-journey .visit .pin { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; }
-.has-journey .visit .panel { max-width: 30rem; padding: 1.5rem 1.75rem; background: rgb(14 12 10 / .9); border: 1px solid var(--umber); }
-/* Hidden only once MapScene is really rendering the town (it adds html.map-ready); never without it. */
-.has-journey.map-ready .visit .panel { opacity: 0; }
-.has-journey .visit .credit { display: block; margin-top: 1rem; }
-@media (max-width: 47.99rem) {
-  .has-journey .visit .pin { align-items: end; padding-bottom: 1rem; }
-  .has-journey .visit .panel { max-width: none; padding: 1rem 1.1rem; }
-  .has-journey .visit h2 { font-size: 1.75rem; margin-bottom: .6rem; }
-  .has-journey .visit .open-now { margin: .75rem 0; }
-  .has-journey .visit .hours { margin-bottom: 1rem; }
-  .has-journey .visit .hours th, .has-journey .visit .hours td { padding: .25rem 0; font-size: .9rem; }
-  .has-journey .visit .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .has-journey .visit .btn { padding: .55rem .8rem; font-size: .9rem; }
-}
-@media (max-width: 24rem) {
-  /* 320px: the longest Greek panel must not run up under the Pause button */
-  .has-journey .visit .panel { padding: .75rem .9rem; }
-  .has-journey .visit h2 { font-size: 1.5rem; margin-bottom: .4rem; }
-  .has-journey .visit .open-now { margin: .5rem 0; }
-  .has-journey .visit .hours { margin-bottom: .6rem; }
-  .has-journey .visit .hours th, .has-journey .visit .hours td { padding: .15rem 0; font-size: .85rem; }
-  .has-journey .visit .btn { padding: .4rem .7rem; font-size: .85rem; }
-}

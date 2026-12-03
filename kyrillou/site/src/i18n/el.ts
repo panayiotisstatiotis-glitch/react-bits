@@ -15,29 +15,14 @@ const el: Dict = {
     today: 'σήμερα',
     tomorrow: 'αύριο',
   },
-  todo: 'TODO',
-  verify: 'VERIFY',
   collections: {
     title: 'Συλλογές',
     optical: 'Οπτικά',
     sun: 'Γυαλιά ηλίου',
     kids: 'Παιδικά',
-    brand: 'Μάρκα — TODO',
-    photo: 'Φωτογραφία σκελετού — TODO',
-    ask: 'Ρωτήστε για αυτόν τον σκελετό στο κατάστημα',
-    directions: 'Οδηγίες',
-    colourways: 'Χρώματα',
-  },
-  view360: {
-    title: 'Από κάθε γωνία',
-    hint: 'Σύρετε για να το γυρίσετε',
-    turn: 'Περιστροφή του σκελετού',
-    colourways: 'Χρώμα',
   },
   optometrist: {
     title: 'Κωνσταντίνα, η οπτομέτρης σας',
-    credential: 'MSc στην Οπτομετρία, Αγγλία',
-    photo: 'Φωτογραφία της Κωνσταντίνας — TODO',
     services: [
       'Εξέταση όρασης',
       'Προοδευτικοί φακοί',
@@ -54,12 +39,9 @@ const el: Dict = {
     google: 'Google Maps',
     apple: 'Apple Maps',
     instagram: 'Instagram',
-    creditOsm: '© Συνεισφέροντες του OpenStreetMap',
-    creditStylised: 'Στυλιζαρισμένη απεικόνιση της γειτονιάς, χωρίς κλίμακα',
+    mapTitle: 'Χάρτης: Kyrillou Eyecare στη Νικοδήμου Μυλωνά, Πάφος',
   },
   footer: { title: 'Επικοινωνία, ωράριο και γλώσσα', language: 'Γλώσσα', tiktok: 'TikTok', facebook: 'Facebook' },
-  motion: { pause: 'Παύση κίνησης', play: 'Αναπαραγωγή κίνησης' },
-
 }
 
 export default el

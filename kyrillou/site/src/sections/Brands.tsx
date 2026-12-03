@@ -4,7 +4,7 @@ import FocusBand from './FocusBand.tsx'
 
 export default function Brands({ t, locale }: { t: Dict; locale: Locale }) {
   return (
-    <section id="brands" data-scene="brands" className="scene brands" aria-labelledby="brands-h">
+    <section id="brands" className="section brands" aria-labelledby="brands-h">
       <h2 id="brands-h" className="label">{t.brands.title}</h2>
       <ul className="wall">
         {BRANDS.map((b) => <li key={b} lang={enLang(locale)}>{b}</li>)}

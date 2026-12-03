@@ -16,4 +16,7 @@ export const SHOP = {
   instagram: 'https://www.instagram.com/kyrilloueyecare',
   tiktok: 'https://www.tiktok.com/@kyrillou.eyecare',
   facebook: 'https://www.facebook.com/kyrilloueyecare',
+  // Keyless embed: searches the listing by name and address (an embed by place ID needs an API key).
+  mapEmbed: (hl: string) =>
+    `https://maps.google.com/maps?q=${encodeURIComponent('Kyrillou Eyecare, Nikodimou Mylona 24, 8046 Paphos, Cyprus')}&ll=34.774459,32.418925&z=17&hl=${hl}&output=embed`,
 };
