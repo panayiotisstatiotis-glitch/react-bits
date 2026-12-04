@@ -510,23 +510,30 @@ test('B keyboard: tabbing from the top into the footer shows the focused link (t
   await page.close()
 })
 
-test('B intro: scrolling the first screen lifts the opening text and brings the shopfront forward; reduced motion: still', async () => {
-  const lifted = async (reducedMotion) => {
+test('B prelude: an eye chart over the opening sharpens, then zooms through its O into the shop; reduced motion: none of it', async () => {
+  const probe = async (reducedMotion) => {
     const ctx = await browser.newContext({ viewport: DESKTOP, reducedMotion })
     const page = await ctx.newPage()
     await page.goto(`${BASE}/b/en/`)
-    await page.evaluate(() => scrollTo({ top: innerHeight * 0.4, behavior: 'instant' }))
-    await page.waitForTimeout(300)
-    const t = await page.evaluate(() => ['#top h1', '#top picture:nth-child(2)'].map((s) => {
-      const st = getComputedStyle(document.querySelector(s).closest('.b-lift, .b-zoom') || document.querySelector(s))
-      return st.translate + '|' + st.scale + '|' + st.opacity
-    }))
+    const at = (f) => page.evaluate(async (f) => {
+      scrollTo({ top: innerHeight * f, behavior: 'instant' })
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const c = document.querySelector('.b-chart'), cs = c && getComputedStyle(c)
+      const blur = c && getComputedStyle(c.querySelector('.soft')).filter
+      return { shown: !!c && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0, blur,
+        zoom: c ? getComputedStyle(c.querySelector('.zoom')).transform : 'none',
+        h1: document.querySelector('#top h1').getBoundingClientRect().top }
+    }, f)
+    const r = [await at(0), await at(0.3), await at(0.6), await at(1.3)]
     await ctx.close()
-    return t
+    return r
   }
-  const [text, front] = await lifted('no-preference')
-  assert.notEqual(text.split('|')[0], 'none', `text moves: ${text}`)
-  assert.ok(+text.split('|')[2] >= 0.5, `text stays readable: ${text}`)
-  assert.notEqual(front.split('|')[1], 'none', `shopfront scales: ${front}`)
-  assert.deepEqual(await lifted('reduce'), ['none|none|1', 'none|none|1'])
+  const [rest, focused, mid, past] = await probe('no-preference')
+  assert.ok(rest.shown, 'the chart covers the opening at the top of the page')
+  assert.match(rest.blur, /blur/, 'its small lines start out of focus')
+  assert.match(focused.blur, /^(none|blur\(0px\))$/, 'and come into focus as you scroll')
+  assert.notEqual(mid.zoom, 'none', `then it zooms: ${mid.zoom}`)
+  assert.ok(Math.abs(mid.h1 - rest.h1) < 2, `the opening holds still meanwhile: ${rest.h1} → ${mid.h1}`)
+  assert.ok(!past.shown, 'and is gone after the prelude')
+  assert.ok((await probe('reduce')).every((s) => !s.shown), 'reduced motion: no chart')
 })

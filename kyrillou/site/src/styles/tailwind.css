@@ -59,22 +59,54 @@
   box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.95);
 }
 
-/* Scroll-linked motion: photos rise into place and the opening's side arches drift apart as the page scrolls.
-   Only with no reduced-motion preference and where scroll timelines exist; everywhere else it is all still.
-   Photos start at 0.4 opacity, so nothing is ever hidden while it moves. */
+/* Scroll-linked motion. B's prelude (EyeChart.tsx): an eye chart covers the opening, which holds still for
+   --prelude-d while the chart's small lines come into focus and the view zooms through the O; then the arches drift
+   apart and photos rise into place as the page moves on. Only with no reduced-motion preference and where scroll
+   timelines exist; everywhere else there is no chart and no extra scroll. Photos start at 0.4 opacity, so nothing
+   is ever hidden while it moves. */
+.b-chart { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
+    :root { --prelude-d: 90svh; }
+    /* The header sits 0.75rem down and is 3.5rem tall (4.5rem from md), so the opening sticks where it starts. */
+    .b-prelude::after { content: ''; display: block; height: var(--prelude-d); }
+    .b-prelude > section { --hold: 4.25rem; position: sticky; top: var(--hold); }
+    @media (min-width: 48rem) { .b-prelude > section { --hold: calc(0.75rem + var(--header-h)); } }
+    /* The chart covers the screen while the opening is held, then scrolls away with it: it never rests over the page. */
+    .b-chart { position: absolute; top: calc(-1 * var(--hold)); left: 50%; width: 100vw; height: 100svh; translate: -50% 0; z-index: 30; display: grid; place-items: center; pointer-events: none; color: var(--color-bone); }
+    .b-prelude:has(:focus-visible) .b-chart { display: none; } /* tabbing into the opening lifts the chart, so focus is never hidden */
+    .b-chart svg { width: min(88vw, 34rem, 66svh); overflow: visible; }
+    .b-chart .dark { fill: var(--color-obsidian); pointer-events: visiblePainted; } /* the chart takes clicks; the O lets them through */
+    .b-chart text { fill: currentColor; font-weight: 800; }
+    .b-chart .sub { fill: var(--color-taupe); font-weight: 600; }
+    .b-chart .zoom { transform-box: view-box; transform-origin: 186px 303px; } /* the O's centre */
+    .b-chart .soft { filter: blur(1.6px); }
+    .b-chart .cue { position: absolute; bottom: 6svh; margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--color-taupe); }
+    .b-chart, .b-chart .zoom, .b-chart .soft, .b-chart .ink, .b-chart .cue { animation: auto linear both; animation-timeline: scroll(root); animation-range: 0 var(--prelude-d); }
+    .b-chart { animation-name: b-chart; }
+    .b-chart .zoom { animation-name: b-chart-zoom; }
+    .b-chart .soft { animation-name: b-focus; animation-range: 0 calc(var(--prelude-d) * 0.3); }
+    .b-chart .cue { animation-name: b-cue; }
+    .b-chart .ink { animation-name: b-ink; } /* the letters go before the dark, so the O's rim never fills the screen */
     .b-rise { animation: b-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
     .b-drift-l, .b-drift-r { transform-origin: bottom; }
-    .b-drift-l { animation: b-drift-l linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
-    .b-drift-r { animation: b-drift-r linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
-    /* The intro: as the first screen scrolls away, its words lift and dim a little and the shopfront comes forward. */
-    .b-lift { animation: b-lift linear both; animation-timeline: scroll(root); animation-range: 0 80svh; }
-    .b-zoom { transform-origin: bottom; animation: b-zoom linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
+    .b-drift-l { animation: b-drift-l linear both; animation-timeline: scroll(root); animation-range: var(--prelude-d) calc(var(--prelude-d) + 70svh); }
+    .b-drift-r { animation: b-drift-r linear both; animation-timeline: scroll(root); animation-range: var(--prelude-d) calc(var(--prelude-d) + 70svh); }
   }
 }
 @keyframes b-rise { from { translate: 0 2rem; opacity: 0.4; } }
 @keyframes b-drift-l { to { translate: -18% 0; rotate: -4deg; } }
-@keyframes b-lift { to { translate: 0 -4rem; opacity: 0.55; } }
-@keyframes b-zoom { to { scale: 1.12; } }
 @keyframes b-drift-r { to { translate: 18% 0; rotate: 4deg; } }
+@keyframes b-focus { to { filter: none; } }
+@keyframes b-ink { 0%, 55% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes b-cue { 15%, 100% { opacity: 0; } }
+@keyframes b-chart { 0%, 75% { opacity: 1; } 95% { opacity: 0; } 100% { opacity: 0; visibility: hidden; } }
+/* Held while the lines focus, then the scale grows by the same factor each step, so the zoom feels even; the O
+   drifts to the middle of the screen as it opens. */
+@keyframes b-chart-zoom {
+  0%, 30% { transform: translate(0, 0) scale(1); }
+  47.5% { transform: translate(3px, -30px) scale(3.3); }
+  65% { transform: translate(6px, -55px) scale(11); }
+  82.5% { transform: translate(10px, -75px) scale(36); }
+  100% { transform: translate(14px, -113px) scale(120); }
+}
