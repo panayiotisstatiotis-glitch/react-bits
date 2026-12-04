@@ -300,30 +300,17 @@ test('reviews: the rating without a count, and five stars [en, el]', async () =>
   }
 })
 
-test('footer version (/footer/): Directions, Call and back-to-top all on screen and clickable on a 320px phone; reduced motion: no marquee; the main site keeps its own footer', async () => {
-  const t = getDict('en')
-  assert.ok(!(await (await fetch(`${BASE}/en/`)).text()).includes('cinematic-footer-wrapper'))
-  const page = await browser.newPage({ viewport: { width: 320, height: 568 } })
-  await page.goto(`${BASE}/footer/en/`)
-  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
-  const footer = page.locator('footer.cinematic-footer-wrapper')
-  assert.equal(await page.locator('.site-header > .lang a').getAttribute('href'), '/footer/el/') // the language switch stays on this version
-  assert.equal(await footer.getByRole('link', { name: t.hero.directions, exact: true }).getAttribute('href'), SHOP.googleDirections)
-  assert.equal(await footer.getByRole('link', { name: `${t.visit.call} ${SHOP.phone}`, exact: true }).getAttribute('href'), SHOP.phoneHref)
-  for (const a of await footer.locator('a').all()) {
-    assert.ok(await a.evaluate((el) => {
-      const r = el.getBoundingClientRect()
-      return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
-    }), `${await a.textContent() || await a.getAttribute('aria-label')} is on screen and on top`)
-  }
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
-  await footer.getByRole('link', { name: t.footer.top }).click() // to the opening (#top), which ends the prelude right under the header
-  await page.waitForFunction(() => Math.abs(document.querySelector('#top').getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom) < 2)
+// Site B: the Mediterranean daylight version at /b/ (its own layout and styles; the footer is the cinematic one).
+test('B shell: own layout, no site A styles, the main site untouched', async () => {
+  const r = await fetch(`${BASE}/b/en/`)
+  assert.ok(r.ok, `/b/en/ responds (${r.status})`)
+  const html = await r.text()
+  assert.match(html, /<html lang="en"/)
+  assert.ok(!html.includes('class="site-header"'), 'B does not use the main site header')
+  assert.ok(!(await (await fetch(`${BASE}/en/`)).text()).includes('bg-paper'), 'the main site does not load B styles')
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/`)
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(251, 248, 243)')
+  assert.match(await page.evaluate(() => getComputedStyle(document.body).fontFamily), /Manrope/)
   await page.close()
-
-  const still = await browser.newContext({ viewport: DESKTOP, reducedMotion: 'reduce' })
-  const p2 = await still.newPage()
-  await p2.goto(`${BASE}/footer/en/`)
-  assert.equal(await p2.locator('.animate-footer-scroll-marquee').evaluate((el) => getComputedStyle(el).animationName), 'none')
-  await still.close()
 })

@@ -1,21 +1,29 @@
-/* Tailwind for the cinematic-footer version of the site only (imported by app/footer/[locale]/page.tsx).
-   Theme and utilities, no preflight reset, so the shop's own styles stay exactly as they are. Unlayered on purpose:
-   a utility class must beat the site's element rules (h2, p, button), which are unlayered too. */
-@import 'tailwindcss/theme.css';
-@tailwind utilities source(none);
-/* The shop already defines --ease-in-out (tokens.css); Tailwind's own would override it on this page. */
-@theme { --ease-*: initial; }
+/* Site B's stylesheet (imported by app/b/[locale]/layout.tsx only): Tailwind with its reset, and the daylight palette. */
+@import 'tailwindcss' source(none);
+@source '../b';
 @source '../components/ui';
-@source '../../app/footer';
+@source '../../app/b';
 
-/* shadcn's colour tokens, mapped to the shop's palette (tokens.css). */
+@theme {
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #fbf8f3;
+  --color-ink: #10202e;
+  --color-mute: #4f6070;
+  --color-sea: #145da0;
+  --color-foam: #e6f0f7;
+  --color-sand: #f1e6d3;
+  --color-night: #0b2540;
+}
+
+/* The cinematic footer's shadcn tokens: a night-sea footer under the daylight page. --header-h clears B's header. */
 :root {
-  --background: var(--obsidian);
-  --foreground: var(--bone);
-  --primary: var(--accent);
-  --secondary: var(--taupe);
-  --muted-foreground: var(--taupe);
-  --border: var(--umber);
+  --header-h: 4.5rem;
+  --background: #0b2540;
+  --foreground: #f4efe6;
+  --primary: #8ec5f0;
+  --secondary: #e8d2ac;
+  --muted-foreground: #a8bccf;
+  --border: #2c4c6c;
 }
 @theme inline {
   --color-background: var(--background);

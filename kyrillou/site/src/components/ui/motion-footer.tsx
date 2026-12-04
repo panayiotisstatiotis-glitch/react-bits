@@ -18,10 +18,10 @@ const MOTION = "(prefers-reduced-motion: no-preference)";
 // -------------------------------------------------------------------------
 // 1. THEME-ADAPTIVE INLINE STYLES
 // -------------------------------------------------------------------------
-// The site's own self-hosted sans (var(--sans)) replaces the Google Fonts import: no request to a third party.
+// The site's own self-hosted sans (Tailwind's --font-sans) replaces the Google Fonts import: no request to a third party.
 const STYLES = `
 .cinematic-footer-wrapper {
-  font-family: var(--sans);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 
   /* Dynamic Variables using standard shadcn/tailwind v4 tokens */
