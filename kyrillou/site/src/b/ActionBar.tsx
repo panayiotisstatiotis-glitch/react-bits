@@ -6,12 +6,13 @@ import { cn } from '../lib/utils.ts'
 import { btn } from './ui.ts'
 
 /**
- * Phones: today's hours, Call and Directions always at hand. It is the last thing in <main> and sticks to the
- * bottom of the screen, so it scrolls away with the page before the footer.
+ * Phones: today's hours, Call and Directions always at hand. It comes right after the opening in reading order
+ * but is laid out last in <main> (order-last), sticking to the bottom of the screen, so it scrolls away with the
+ * page before the footer.
  */
 export default function ActionBar({ t }: { t: Dict }) {
   return (
-    <div data-action-bar className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-3 mb-3 mt-12 rounded-[1.75rem] bg-white p-2 shadow-[0_10px_30px_-12px_rgb(16_32_46/0.5)] md:hidden">
+    <div data-action-bar className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 order-last mx-3 mb-3 mt-12 rounded-[1.75rem] bg-white p-2 shadow-[0_10px_30px_-12px_rgb(16_32_46/0.5)] md:hidden">
       <a href="#visit" className="flex min-h-8 items-center justify-center gap-1.5 px-3 pb-1 text-xs font-semibold text-mute [&_p]:m-0">
         <Clock aria-hidden="true" className="size-3.5 shrink-0 text-sea" />
         <OpenNow strings={t.openNow} days={t.days} />

@@ -40,3 +40,18 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
 }
+
+/* Scroll-linked motion: photos rise into place and the opening's side arches drift apart as the page scrolls.
+   Only with no reduced-motion preference and where scroll timelines exist; everywhere else it is all still.
+   Photos start at 0.4 opacity, so nothing is ever hidden while it moves. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .b-rise { animation: b-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    .b-drift-l, .b-drift-r { transform-origin: bottom; }
+    .b-drift-l { animation: b-drift-l linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
+    .b-drift-r { animation: b-drift-r linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
+  }
+}
+@keyframes b-rise { from { translate: 0 2rem; opacity: 0.4; } }
+@keyframes b-drift-l { to { translate: -18% 0; rotate: -4deg; } }
+@keyframes b-drift-r { to { translate: 18% 0; rotate: 4deg; } }

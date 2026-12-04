@@ -21,7 +21,8 @@ export default function Hero({ t, locale }: { t: Dict; locale: Locale }) {
           {t.hero.label}
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-mute">{t.metaDescription}</p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        {/* Phones get Call and Directions from the action bar, which follows this section. */}
+        <div className="mt-8 hidden flex-wrap gap-3 md:flex">
           <a href={SHOP.phoneHref} className={btn.primary}>
             <Phone aria-hidden="true" className="size-5" />
             {t.visit.call} {SHOP.phone}

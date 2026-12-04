@@ -336,9 +336,14 @@ test('B opening: name, Call and Directions in the first phone screen; the bar le
   await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
   assert.equal(await barInView(), false, 'the bar scrolls away before the footer')
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
-  const call = page.locator('#top a[href^="tel:"]').first()
+  const call = page.locator('main a[href^="tel:"]:visible').first() // on phones, the bar's
   await call.focus()
   assert.notEqual(await call.evaluate((a) => getComputedStyle(a).outlineStyle), 'none')
+  // One Call and one Directions in a taller phone's first screen, not the opening's pair as well.
+  await page.setViewportSize({ width: 375, height: 812 })
+  const shown = (href) => page.locator(`main a[href="${href}"]`).evaluateAll((as) => as.filter((a) => { const r = a.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight }).length)
+  assert.equal(await shown(SHOP.phoneHref), 1, 'one Call link on screen')
+  assert.equal(await shown(SHOP.googleDirections), 1, 'one Directions link on screen')
   await page.close()
 })
 
@@ -389,4 +394,44 @@ test('B optometrist, reviews and visit: credentials as written, rating with five
   await page.locator(maps).evaluate((a) => { a.scrollIntoView({ block: 'end', behavior: 'instant' }); scrollBy({ top: 100, behavior: 'instant' }) })
   assert.equal(await onTop(page, maps), true)
   await page.close()
+})
+
+// Steps through the whole page so every lazy photo, the video and the footer get their turn.
+const scrollThrough = async (page, each = async () => {}) => {
+  const h = await page.evaluate(() => document.documentElement.scrollHeight)
+  for (let y = 0; y <= h; y += 300) {
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y)
+    await page.waitForTimeout(40)
+    await each()
+  }
+}
+
+test('B whole page: footer on night sea, no overflow at 320 in Greek, no console errors; reduced motion: no animations', async () => {
+  const t = getDict('en')
+  const page = await browser.newPage({ viewport: DESKTOP })
+  const errors = []
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(`${BASE}/b/en/`)
+  assert.equal((await page.locator('footer h2').textContent()).trim(), t.tagline)
+  assert.equal(await page.locator('footer').evaluate((f) => getComputedStyle(f).backgroundColor), 'rgb(11, 37, 64)')
+  await scrollThrough(page)
+  assert.deepEqual(errors, [])
+  await page.close()
+
+  // Greek is the longer language; the side arches drift while scrolling, so check at every step.
+  const el = await browser.newPage({ viewport: { width: 320, height: 568 } })
+  await el.goto(`${BASE}/b/el/`)
+  let overflow = 0
+  await scrollThrough(el, async () => { overflow = Math.max(overflow, await el.evaluate(() => document.documentElement.scrollWidth - innerWidth)) })
+  assert.equal(overflow, 0)
+  assert.deepEqual(await el.locator('main a').evaluateAll((as) => as.filter((a) => a.getBoundingClientRect().width > innerWidth).map((a) => a.textContent)), [])
+  await el.close()
+
+  const still = await browser.newContext({ viewport: DESKTOP, reducedMotion: 'reduce' })
+  const p2 = await still.newPage()
+  await p2.goto(`${BASE}/b/en/`)
+  await scrollThrough(p2)
+  assert.equal(await p2.evaluate(() => document.getAnimations().length), 0)
+  await still.close()
 })

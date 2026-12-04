@@ -22,17 +22,19 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   return (
     <>
       <Header t={t} locale={locale} />
-      <main>
+      {/* overflow-x clip: the opening's side arches drift outward while scrolling; never a sideways scroll.
+          Flex column: the action bar follows the opening in reading order but is laid out last. */}
+      <main className="flex flex-col overflow-x-clip">
         <Hero t={t} locale={locale} />
+        <ActionBar t={t} />
         <Inside t={t} locale={locale} />
         <Collections t={t} locale={locale} />
         <Optometrist t={t} />
         <Reviews t={t} />
         <Visit t={t} locale={locale} />
-        <ActionBar t={t} />
       </main>
       <CinematicFooter
-        heading={t.visit.title}
+        heading={t.tagline}
         giantText={SHOP.name.split(' ')[0]}
         marquee={[t.hero.label, ...t.optometrist.services]}
         primaryLinks={[
