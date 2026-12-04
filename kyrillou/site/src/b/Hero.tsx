@@ -11,7 +11,7 @@ import { btn } from './ui.ts'
 export default function Hero({ t, locale }: { t: Dict; locale: Locale }) {
   return (
     <section id="top" aria-labelledby="b-top" className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-20 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-12 md:px-6 md:pt-20">
-      <div>
+      <div className="b-lift">
         {/* Phones show today's hours in the action bar instead. */}
         <div className="mb-6 hidden items-center gap-2 rounded-full gloss px-4 py-2 text-sm font-semibold text-accent md:inline-flex [&_p]:m-0">
           <Clock aria-hidden="true" className="size-4 shrink-0" />
@@ -44,7 +44,7 @@ export default function Hero({ t, locale }: { t: Dict; locale: Locale }) {
       {/* Phones see the shop first: the arches come above the text there. */}
       <div className="order-first flex items-end justify-center gap-3 sm:gap-4 md:order-none">
         <Arch photo={photo('interior')} locale={locale} sizes="150px" className="b-drift-l mb-6 w-[26%] max-w-[150px] md:mb-10 md:w-[29%]" />
-        <Arch photo={photo('shopfront')} locale={locale} sizes="220px" priority className="w-[38%] max-w-[220px] md:w-[42%]" />
+        <Arch photo={photo('shopfront')} locale={locale} sizes="220px" priority className="b-zoom w-[38%] max-w-[220px] md:w-[42%]" />
         <Arch photo={photo('counter')} locale={locale} sizes="150px" className="b-drift-r mb-6 w-[26%] max-w-[150px] md:mb-10 md:w-[29%]" />
       </div>
     </section>

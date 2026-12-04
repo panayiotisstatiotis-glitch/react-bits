@@ -509,3 +509,24 @@ test('B keyboard: tabbing from the top into the footer shows the focused link (t
   assert.equal(await page.evaluate(seen), true, `${await page.evaluate(() => document.activeElement.textContent.trim())} is focused and visible`)
   await page.close()
 })
+
+test('B intro: scrolling the first screen lifts the opening text and brings the shopfront forward; reduced motion: still', async () => {
+  const lifted = async (reducedMotion) => {
+    const ctx = await browser.newContext({ viewport: DESKTOP, reducedMotion })
+    const page = await ctx.newPage()
+    await page.goto(`${BASE}/b/en/`)
+    await page.evaluate(() => scrollTo({ top: innerHeight * 0.4, behavior: 'instant' }))
+    await page.waitForTimeout(300)
+    const t = await page.evaluate(() => ['#top h1', '#top picture:nth-child(2)'].map((s) => {
+      const st = getComputedStyle(document.querySelector(s).closest('.b-lift, .b-zoom') || document.querySelector(s))
+      return st.translate + '|' + st.scale + '|' + st.opacity
+    }))
+    await ctx.close()
+    return t
+  }
+  const [text, front] = await lifted('no-preference')
+  assert.notEqual(text.split('|')[0], 'none', `text moves: ${text}`)
+  assert.ok(+text.split('|')[2] >= 0.5, `text stays readable: ${text}`)
+  assert.notEqual(front.split('|')[1], 'none', `shopfront scales: ${front}`)
+  assert.deepEqual(await lifted('reduce'), ['none|none|1', 'none|none|1'])
+})
