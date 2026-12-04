@@ -60,7 +60,7 @@ const en = {
     instagram: 'Instagram',
     mapTitle: 'Map: Kyrillou Eyecare on Nikodimou Mylona, Paphos',
   },
-  footer: { title: 'Contact, hours and language', language: 'Language', tiktok: 'TikTok', facebook: 'Facebook' },
+  footer: { title: 'Contact, hours and language', language: 'Language', tiktok: 'TikTok', facebook: 'Facebook', top: 'Back to top' },
 }
 
 export default en

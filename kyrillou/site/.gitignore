@@ -3,3 +3,6 @@ node_modules
 out
 next-env.d.ts
 *.tsbuildinfo
+
+# shadcn config for this site (the repo root ignores React Bits' own copies)
+!components.json

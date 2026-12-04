@@ -1,0 +1,27 @@
+/* Tailwind for the cinematic-footer version of the site only (imported by app/footer/[locale]/page.tsx).
+   Theme and utilities, no preflight reset, so the shop's own styles stay exactly as they are. Unlayered on purpose:
+   a utility class must beat the site's element rules (h2, p, button), which are unlayered too. */
+@import 'tailwindcss/theme.css';
+@tailwind utilities source(none);
+/* The shop already defines --ease-in-out (tokens.css); Tailwind's own would override it on this page. */
+@theme { --ease-*: initial; }
+@source '../components/ui';
+@source '../../app/footer';
+
+/* shadcn's colour tokens, mapped to the shop's palette (tokens.css). */
+:root {
+  --background: var(--obsidian);
+  --foreground: var(--bone);
+  --primary: var(--accent);
+  --secondary: var(--taupe);
+  --muted-foreground: var(--taupe);
+  --border: var(--umber);
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+}
