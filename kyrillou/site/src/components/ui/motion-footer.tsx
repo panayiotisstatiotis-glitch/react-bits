@@ -310,6 +310,9 @@ export function CinematicFooter({
         ref={wrapperRef}
         className="relative h-svh w-full"
         style={{ clipPath: "polygon(0% 0, 100% 0%, 100% 100%, 0 100%)" }}
+        // Focus never scrolls a fixed element into view, so a keyboard user could land on links still hidden
+        // behind the page: bring the whole curtain up (it reveals on scroll) when the keyboard reaches it.
+        onFocus={(e) => { if (e.target.matches(":focus-visible")) wrapperRef.current?.scrollIntoView({ block: "end" }); }}
       >
         {/* The actual footer stays fixed to the viewport underneath everything */}
         <footer className="fixed bottom-0 left-0 flex h-svh w-full flex-col justify-between overflow-hidden bg-background text-foreground cinematic-footer-wrapper">

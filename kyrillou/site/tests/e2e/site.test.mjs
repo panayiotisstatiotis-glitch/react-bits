@@ -435,3 +435,45 @@ test('B whole page: footer on night sea, no overflow at 320 in Greek, no console
   assert.equal(await p2.evaluate(() => document.getAnimations().length), 0)
   await still.close()
 })
+
+// WCAG contrast ratio of two computed rgb() colours.
+const contrast = (...colours) => {
+  const lum = (c) => {
+    const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [hi, lo] = colours.map(lum).sort((a, b) => b - a)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+test('B keyboard: the focus ring stands out (3:1) on the daylight page and on the night-sea footer', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/`)
+  await page.keyboard.press('Tab') // keyboard use, so focus() below shows the :focus-visible ring
+  for (const [sel, ground] of [['main a[href^="tel:"]', 'body'], ['footer a', 'footer']]) {
+    const link = page.locator(sel).first()
+    await link.focus()
+    await link.evaluate((a) => Promise.all(a.getAnimations().map((x) => x.finished))) // transition-colors fades the ring in
+    const [style, ring, bg] = await link.evaluate((a, g) => [getComputedStyle(a).outlineStyle, getComputedStyle(a).outlineColor, getComputedStyle(a.closest(g)).backgroundColor], ground)
+    assert.notEqual(style, 'none', `${sel} shows a ring`)
+    assert.ok(contrast(ring, bg) >= 3, `${sel}: ring ${ring} on ${bg} is ${contrast(ring, bg).toFixed(2)}:1`)
+  }
+  await page.close()
+})
+
+test('B keyboard: tabbing from the top into the footer shows the focused link (the footer reveals on scroll only)', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/`)
+  for (let i = 0; i < 80 && !(await page.evaluate(() => !!document.activeElement.closest('footer'))); i++) await page.keyboard.press('Tab')
+  const seen = () => {
+    const a = document.activeElement
+    if (!a.closest('footer')) return false
+    const r = a.getBoundingClientRect()
+    let opacity = 1
+    for (let n = a; n; n = n.parentElement) opacity *= +getComputedStyle(n).opacity
+    return opacity > 0.9 && a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+  }
+  await page.waitForFunction(seen, null, { timeout: 4000 }).catch(() => {})
+  assert.equal(await page.evaluate(seen), true, `${await page.evaluate(() => document.activeElement.textContent.trim())} is focused and visible`)
+  await page.close()
+})

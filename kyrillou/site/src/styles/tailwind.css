@@ -20,6 +20,8 @@
   html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 1.5rem); }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   :focus-visible { outline: 2px solid var(--color-sea); outline-offset: 3px; }
+  /* Sea blue on the night-sea footer is only 2.3:1; its light blue is 8.4:1. */
+  .cinematic-footer-wrapper :focus-visible { outline-color: var(--primary); }
 }
 
 /* The cinematic footer's shadcn tokens: a night-sea footer under the daylight page. --header-h clears B's header. */
