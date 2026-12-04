@@ -2,6 +2,7 @@ import Photo from '../sections/Photo.tsx'
 import type { Photo as PhotoData } from '../content/photos.ts'
 import type { Locale } from '../i18n/index.ts'
 import { cn } from '../lib/utils.ts'
+import { arch } from './ui.ts'
 
 type Props = { photo: PhotoData; locale: Locale; sizes: string; priority?: boolean; className?: string }
 
@@ -13,7 +14,7 @@ export default function Arch({ photo, locale, sizes, priority, className }: Prop
       locale={locale}
       sizes={sizes}
       priority={priority}
-      className={cn('block aspect-[3/5] overflow-hidden rounded-t-full rounded-b-3xl bg-foam [&_img]:size-full [&_img]:object-cover', className)}
+      className={cn('block bg-foam [&_img]:size-full [&_img]:object-cover', arch, className)}
     />
   )
 }

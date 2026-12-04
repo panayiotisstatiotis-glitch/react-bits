@@ -9,6 +9,8 @@ const PORT = 4791
 const BASE = `http://127.0.0.1:${PORT}`
 import { SHOP } from '../../src/lib/shop.ts'
 import { getDict } from '../../src/i18n/index.ts'
+import { BRANDS } from '../../src/content/brands.ts'
+import { PHOTOS } from '../../src/content/photos.ts'
 const GOOGLE = SHOP.googleDirections
 const APPLE = SHOP.appleDirections
 const DESKTOP = { width: 1280, height: 800 }
@@ -338,4 +340,32 @@ test('B opening: name, Call and Directions in the first phone screen; the bar le
   await call.focus()
   assert.notEqual(await call.evaluate((a) => getComputedStyle(a).outlineStyle), 'none')
   await page.close()
+})
+
+test('B inside and collections: video with a pause button, every brand, photos in three groups and never blown up; reduced motion: a still', async () => {
+  const t = getDict('en')
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await page.goto(`${BASE}/b/en/`)
+  assert.equal((await page.locator('#inside h2').textContent({ timeout: 5000 })).trim(), t.b.inside)
+  await page.locator('#inside').scrollIntoViewIfNeeded()
+  await page.locator('#inside').getByRole('button', { name: t.hero.pause }).waitFor({ timeout: 5000 })
+  const inside = await page.locator('#inside').textContent()
+  for (const brand of BRANDS) assert.ok(inside.includes(brand), brand)
+  const groups = await page.locator('#collections h3').evaluateAll((hs) => hs.map((h) => [h.textContent.trim(), h.parentElement.querySelectorAll('img').length]))
+  assert.deepEqual(groups, ['optical', 'sun', 'kids'].map((g) => [t.collections[g], PHOTOS.filter((p) => p.group === g).length]))
+  // The sources are 268px wide frames from the owner's video: never shown much bigger.
+  const widest = () => page.locator('main img').evaluateAll((imgs) => Math.max(...imgs.map((i) => i.getBoundingClientRect().width)))
+  assert.ok((await widest()) <= 300, 'no photo wider than 300px at 1440')
+  await page.setViewportSize({ width: 375, height: 812 })
+  assert.ok((await widest()) <= 300, 'no photo wider than 300px at 375')
+  await page.close()
+
+  const still = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  const p2 = await still.newPage()
+  await p2.goto(`${BASE}/b/en/`)
+  await p2.locator('#inside').scrollIntoViewIfNeeded()
+  await p2.waitForTimeout(500)
+  assert.equal(await p2.locator('#inside button').count(), 0)
+  assert.equal(await p2.locator('#inside video').evaluate((v) => v.paused), true)
+  await still.close()
 })
