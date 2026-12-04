@@ -7,7 +7,7 @@ import { HoursRows } from './Hours.tsx'
 
 const NAV = ['collections', 'brands', 'optometrist', 'reviews', 'visit'] as const
 
-export default function Header({ t, locale }: { t: Dict; locale: Locale }) {
+export default function Header({ t, locale, base }: { t: Dict; locale: Locale; base?: string }) {
   const links = NAV.map((id) => ({ id, label: t.nav[id] }))
   const brand = <a className="brand" href="#top" lang={enLang(locale)}>{SHOP.name}</a>
   return (
@@ -19,7 +19,7 @@ export default function Header({ t, locale }: { t: Dict; locale: Locale }) {
       <a className="call" href={SHOP.phoneHref}>
         {t.visit.call}<span className="call-num"> {SHOP.phone}</span>
       </a>
-      <LangLinks locale={locale} label={t.footer.language} />
+      <LangLinks locale={locale} label={t.footer.language} base={base} />
       <Menu links={links} navLabel={t.nav.label} menu={t.nav.menu} close={t.nav.close} brand={brand}>
         <a className="btn btn-fill" data-directions href={SHOP.googleDirections}>{t.hero.directions}</a>
         <a className="btn" href={SHOP.phoneHref}>{t.visit.call} {SHOP.phone}</a>
@@ -29,7 +29,7 @@ export default function Header({ t, locale }: { t: Dict; locale: Locale }) {
           <caption className="sr-only">{t.visit.hours}</caption>
           <tbody><HoursRows t={t} short /></tbody>
         </table>
-        <LangLinks locale={locale} label={t.footer.language} />
+        <LangLinks locale={locale} label={t.footer.language} base={base} />
       </Menu>
     </header>
   )

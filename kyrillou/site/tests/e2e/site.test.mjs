@@ -307,6 +307,7 @@ test('footer version (/footer/): Directions, Call and back-to-top all on screen 
   await page.goto(`${BASE}/footer/en/`)
   await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
   const footer = page.locator('footer.cinematic-footer-wrapper')
+  assert.equal(await page.locator('.site-header > .lang a').getAttribute('href'), '/footer/el/') // the language switch stays on this version
   assert.equal(await footer.getByRole('link', { name: t.hero.directions, exact: true }).getAttribute('href'), SHOP.googleDirections)
   assert.equal(await footer.getByRole('link', { name: `${t.visit.call} ${SHOP.phone}`, exact: true }).getAttribute('href'), SHOP.phoneHref)
   for (const a of await footer.locator('a').all()) {

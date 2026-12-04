@@ -22,7 +22,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const latin = enLang(locale)
   return (
     <>
-      <Header t={t} locale={locale} />
+      <Header t={t} locale={locale} base="/footer" />
       <main>
         <Opening t={t} locale={locale} />
         <Collections t={t} locale={locale} />
