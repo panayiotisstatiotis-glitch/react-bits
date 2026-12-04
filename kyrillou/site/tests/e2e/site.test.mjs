@@ -314,3 +314,28 @@ test('B shell: own layout, no site A styles, the main site untouched', async () 
   assert.match(await page.evaluate(() => getComputedStyle(document.body).fontFamily), /Manrope/)
   await page.close()
 })
+
+test('B opening: name, Call and Directions in the first phone screen; the bar leaves before the footer; the language switch stays on B', async () => {
+  const t = getDict('en')
+  const page = await browser.newPage({ viewport: { width: 375, height: 667 } })
+  await page.goto(`${BASE}/b/en/`)
+  assert.equal((await page.locator('h1').textContent()).trim(), t.hero.label)
+  const onScreen = (href) => page.locator(`a[href="${href}"]`).evaluateAll((as) => as.some((a) => {
+    const r = a.getBoundingClientRect()
+    return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight
+  }))
+  assert.ok(await onScreen(SHOP.phoneHref), 'a Call link in the first screen')
+  assert.ok(await onScreen(SHOP.googleDirections), 'a Directions link in the first screen')
+  assert.equal(await page.locator('header a[hreflang="el"]').getAttribute('href'), '/b/el/')
+  assert.equal(await page.locator('[data-action-bar] a[href="#visit"]').count(), 1) // today's hours, one tap away
+  const barInView = () => page.locator('[data-action-bar]').evaluate((b) => { const r = b.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 })
+  await page.evaluate(() => scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) / 2, behavior: 'instant' }))
+  assert.equal(await barInView(), true)
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+  assert.equal(await barInView(), false, 'the bar scrolls away before the footer')
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  const call = page.locator('#top a[href^="tel:"]').first()
+  await call.focus()
+  assert.notEqual(await call.evaluate((a) => getComputedStyle(a).outlineStyle), 'none')
+  await page.close()
+})

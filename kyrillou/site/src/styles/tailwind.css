@@ -13,6 +13,13 @@
   --color-foam: #e6f0f7;
   --color-sand: #f1e6d3;
   --color-night: #0b2540;
+  --color-sun: #e09a2c; /* the rating stars only */
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 1.5rem); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  :focus-visible { outline: 2px solid var(--color-sea); outline-offset: 3px; }
 }
 
 /* The cinematic footer's shadcn tokens: a night-sea footer under the daylight page. --header-h clears B's header. */

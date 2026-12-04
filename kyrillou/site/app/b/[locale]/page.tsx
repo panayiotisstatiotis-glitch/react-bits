@@ -3,6 +3,9 @@ import { CinematicFooter } from '@/components/ui/motion-footer'
 import { SHOP } from '../../../src/lib/shop.ts'
 import { enLang, getDict, type Locale } from '../../../src/i18n/index.ts'
 import OpenNow from '../../../src/sections/OpenNow.tsx'
+import Header from '../../../src/b/Header.tsx'
+import Hero from '../../../src/b/Hero.tsx'
+import ActionBar from '../../../src/b/ActionBar.tsx'
 
 const icon = 'w-6 h-6 text-muted-foreground group-hover:text-foreground transition-colors'
 
@@ -13,7 +16,11 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const latin = enLang(locale)
   return (
     <>
-      <main></main>
+      <Header t={t} locale={locale} />
+      <main>
+        <Hero t={t} locale={locale} />
+        <ActionBar t={t} />
+      </main>
       <CinematicFooter
         heading={t.visit.title}
         giantText={SHOP.name.split(' ')[0]}
