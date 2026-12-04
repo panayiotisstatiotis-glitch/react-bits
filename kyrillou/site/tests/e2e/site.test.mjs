@@ -369,3 +369,24 @@ test('B inside and collections: video with a pause button, every brand, photos i
   assert.equal(await p2.locator('#inside video').evaluate((v) => v.paused), true)
   await still.close()
 })
+
+test('B optometrist, reviews and visit: credentials as written, rating with five stars, seven days of hours, maps links clickable above the phone bar', async () => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  for (const locale of ['en', 'el']) {
+    const t = getDict(locale)
+    await page.goto(`${BASE}/b/${locale}/`)
+    assert.equal((await page.locator('#optometrist h2').textContent({ timeout: 5000 })).trim(), t.optometrist.title)
+    assert.deepEqual((await page.locator('#optometrist li').allTextContents()).map((s) => s.trim()), t.optometrist.services)
+    assert.ok((await page.locator('#reviews').textContent()).includes(t.reviews.rating), 'the rating sentence')
+    assert.equal(await page.locator('#reviews svg').evaluateAll((svgs) => svgs.some((s) => s.querySelectorAll('path').length === 5)), true)
+    assert.equal(await page.locator(`#reviews a[href="${SHOP.reviewsUrl}"]`).count(), 1)
+    assert.equal(await page.locator('#visit tbody tr').count(), 7)
+    for (const href of [SHOP.googleDirections, SHOP.appleDirections, SHOP.phoneHref]) assert.ok((await page.locator(`#visit a[href="${href}"]`).count()) >= 1, href)
+    assert.ok((await page.locator('#visit').textContent()).includes(t.b.sign), 'the shopfront caption')
+  }
+  // Scrolled until the Maps link sits 100px above the bottom edge, the phone bar must not take its tap.
+  const maps = `#visit a[href="${SHOP.googleDirections}"]`
+  await page.locator(maps).evaluate((a) => { a.scrollIntoView({ block: 'end', behavior: 'instant' }); scrollBy({ top: 100, behavior: 'instant' }) })
+  assert.equal(await onTop(page, maps), true)
+  await page.close()
+})

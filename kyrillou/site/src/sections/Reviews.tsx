@@ -1,7 +1,7 @@
 import { SHOP } from '../lib/shop.ts'
 import type { Dict } from '../i18n/index.ts'
 
-const STAR = 'M12 1.6 14.7 8.9 22.5 9.2 16.4 14 18.5 21.5 12 17.2 5.5 21.5 7.6 14 1.5 9.2 9.3 8.9Z'
+export const STAR = 'M12 1.6 14.7 8.9 22.5 9.2 16.4 14 18.5 21.5 12 17.2 5.5 21.5 7.6 14 1.5 9.2 9.3 8.9Z'
 
 export default function Reviews({ t }: { t: Dict }) {
   return (

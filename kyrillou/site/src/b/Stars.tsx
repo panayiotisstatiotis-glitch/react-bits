@@ -1,10 +1,11 @@
-import { Star } from 'lucide-react'
+import { STAR } from '../sections/Reviews.tsx'
+import { cn } from '../lib/utils.ts'
 
-/** Five stars, a picture of the rating the text beside it states. */
+/** Five stars (site A's star), a picture of the rating the text beside it states. Sized by font-size. */
 export default function Stars({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={`inline-flex gap-0.5 text-sun ${className ?? ''}`}>
-      {[0, 1, 2, 3, 4].map((i) => <Star key={i} className="size-[1em] fill-current" strokeWidth={0} />)}
-    </span>
+    <svg viewBox="0 0 120 24" aria-hidden="true" className={cn('h-[1em] w-[5em] shrink-0 fill-sun', className)}>
+      {[0, 24, 48, 72, 96].map((x) => <path key={x} d={STAR} transform={`translate(${x})`} />)}
+    </svg>
   )
 }

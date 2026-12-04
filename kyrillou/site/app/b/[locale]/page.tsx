@@ -7,6 +7,9 @@ import Header from '../../../src/b/Header.tsx'
 import Hero from '../../../src/b/Hero.tsx'
 import Inside from '../../../src/b/Inside.tsx'
 import Collections from '../../../src/b/Collections.tsx'
+import Optometrist from '../../../src/b/Optometrist.tsx'
+import Reviews from '../../../src/b/Reviews.tsx'
+import Visit from '../../../src/b/Visit.tsx'
 import ActionBar from '../../../src/b/ActionBar.tsx'
 
 const icon = 'w-6 h-6 text-muted-foreground group-hover:text-foreground transition-colors'
@@ -23,6 +26,9 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         <Hero t={t} locale={locale} />
         <Inside t={t} locale={locale} />
         <Collections t={t} locale={locale} />
+        <Optometrist t={t} />
+        <Reviews t={t} />
+        <Visit t={t} locale={locale} />
         <ActionBar t={t} />
       </main>
       <CinematicFooter
