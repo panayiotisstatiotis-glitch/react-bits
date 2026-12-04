@@ -15,7 +15,7 @@ const GROUPS = [
 const cell = 'w-full max-w-[300px] justify-self-center'
 
 /**
- * One wall of arches, like the shop's shelves. Each group opens with a sea-blue arch bearing its name,
+ * One wall of arches, like the shop's shelves. Each group opens with a lacquered, gold-rimmed arch bearing its name,
  * so 3 + 7 + 2 photos fill the rows (4 + 4 + 4 + 3 at four columns) instead of leaving gaps.
  */
 export default function Collections({ t, locale }: { t: Dict; locale: Locale }) {
@@ -25,7 +25,7 @@ export default function Collections({ t, locale }: { t: Dict; locale: Locale }) 
       <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {GROUPS.map(({ id, Icon }) => (
           <div key={id} className="contents">
-            <h3 className={cn(arch, cell, 'flex flex-col justify-end gap-3 bg-sea p-4 text-xl font-extrabold leading-tight text-white hyphens-auto break-words md:p-6 md:text-2xl')}>
+            <h3 className={cn(arch, cell, 'flex flex-col justify-end gap-3 rim-gold p-4 text-xl font-extrabold leading-tight text-accent hyphens-auto break-words md:p-6 md:text-2xl')}>
               <Icon aria-hidden="true" className="size-7 md:size-9" strokeWidth={1.75} />
               {t.collections[id]}
             </h3>

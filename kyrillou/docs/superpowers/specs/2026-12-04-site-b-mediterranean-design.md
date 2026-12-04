@@ -73,3 +73,13 @@
 
 ## Left to the builder
 Exact spacing, sizes and icon choices.
+
+## Revision (2026-12-04): site A's colours, made glossy
+At the user's request: "change the colours of the B website so they are the same as the first and make it glossy."
+- **Palette:** site A's tokens: obsidian `#0e0c0a`, espresso `#1a1410`, umber `#2b221b`, bone `#eee7db`, taupe `#a39886`, gold `#e3b778`. The footer is coloured as on site A.
+- **Gloss, as a material:**
+  - lacquered dark surfaces with a lit top edge (header, phone bar, chips, the optometrist panel);
+  - polished gold buttons;
+  - a gold rim on every arch, like gold-rimmed spectacles.
+  - The photos are untouched: the rim is drawn under a transparent border. Still no glow or blur effects.
+- **Unchanged:** layout, type, copy and behaviour.

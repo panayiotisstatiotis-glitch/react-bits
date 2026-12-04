@@ -14,7 +14,7 @@ import ActionBar from '../../../src/b/ActionBar.tsx'
 
 const icon = 'w-6 h-6 text-muted-foreground group-hover:text-foreground transition-colors'
 
-/** Site B, the daylight version: its own sections (src/b/), closing on the cinematic footer. */
+/** Site B: its own sections (src/b/), closing on the cinematic footer. */
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const locale = (await params).locale as Locale
   const t = getDict(locale)

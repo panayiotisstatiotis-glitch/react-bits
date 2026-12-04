@@ -1,8 +1,8 @@
-// Site B's two button looks, shared by the opening, the phone bar and Find us.
-const pill = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold transition-colors'
+// Site B's two button looks, shared by the opening, the phone bar and Find us: polished gold, and a gold outline.
+const pill = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold transition'
 export const btn = {
-  primary: `${pill} bg-sea text-white hover:bg-[#0f4c85]`,
-  secondary: `${pill} border-2 border-sea text-sea hover:bg-foam`,
+  primary: `${pill} gloss-gold text-obsidian hover:brightness-110`,
+  secondary: `${pill} border-2 border-accent text-accent hover:bg-espresso`,
 }
 // The arch frame for a 3:5 box: a 30% vertical radius is half its width, so the top is a true semicircle
 // and the radii never overflow (with rounded-t-full the browser scales the bottom corners down to nothing).

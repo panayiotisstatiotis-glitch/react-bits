@@ -63,7 +63,7 @@ const el: Dict = {
     mapTitle: 'Χάρτης: Kyrillou Eyecare στη Νικοδήμου Μυλωνά, Πάφος',
   },
   footer: { title: 'Επικοινωνία, ωράριο και γλώσσα', language: 'Γλώσσα', tiktok: 'TikTok', facebook: 'Facebook', top: 'Επιστροφή στην αρχή' },
-  // Site B only (the daylight version, under /b).
+  // Site B only (under /b).
   b: { inside: 'Ρίξτε μια ματιά μέσα', sign: 'Αναζητήστε τη σκούρα μπλε πινακίδα' },
 }
 

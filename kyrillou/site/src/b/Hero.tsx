@@ -13,14 +13,14 @@ export default function Hero({ t, locale }: { t: Dict; locale: Locale }) {
     <section id="top" aria-labelledby="b-top" className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-20 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-12 md:px-6 md:pt-20">
       <div>
         {/* Phones show today's hours in the action bar instead. */}
-        <div className="mb-6 hidden items-center gap-2 rounded-full bg-foam px-4 py-2 text-sm font-semibold text-sea md:inline-flex [&_p]:m-0">
+        <div className="mb-6 hidden items-center gap-2 rounded-full gloss px-4 py-2 text-sm font-semibold text-accent md:inline-flex [&_p]:m-0">
           <Clock aria-hidden="true" className="size-4 shrink-0" />
           <OpenNow strings={t.openNow} days={t.days} />
         </div>
         <h1 id="b-top" className="text-[clamp(2.75rem,7.5vw,5.75rem)] font-extrabold leading-[0.95] tracking-tight text-balance">
           {t.hero.label}
         </h1>
-        <p className="mt-6 max-w-xl text-lg leading-relaxed text-mute">{t.metaDescription}</p>
+        <p className="mt-6 max-w-xl text-lg leading-relaxed text-taupe">{t.metaDescription}</p>
         {/* Phones get Call and Directions from the action bar, which follows this section. */}
         <div className="mt-8 hidden flex-wrap gap-3 md:flex">
           <a href={SHOP.phoneHref} className={btn.primary}>
@@ -32,11 +32,11 @@ export default function Hero({ t, locale }: { t: Dict; locale: Locale }) {
             {t.hero.directions}
           </a>
         </div>
-        <p className="mt-7 flex items-center gap-2 font-medium text-mute">
-          <MapPin aria-hidden="true" className="size-5 shrink-0 text-sea" />
+        <p className="mt-7 flex items-center gap-2 font-medium text-taupe">
+          <MapPin aria-hidden="true" className="size-5 shrink-0 text-accent" />
           {t.hero.address}
         </p>
-        <a href={SHOP.reviewsUrl} className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold hover:text-sea">
+        <a href={SHOP.reviewsUrl} className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold hover:text-accent">
           <Stars className="text-lg" />
           {t.reviews.rating}
         </a>

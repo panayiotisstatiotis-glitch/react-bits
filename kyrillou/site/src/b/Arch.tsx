@@ -6,7 +6,7 @@ import { arch } from './ui.ts'
 
 type Props = { photo: PhotoData; locale: Locale; sizes: string; priority?: boolean; className?: string }
 
-/** A real shop photo in an arch-topped frame, like a whitewashed doorway. Callers set its width (300px at most: the photos are 268px wide). */
+/** A real shop photo in an arch-topped frame with a polished gold rim. Callers set its width (300px at most: the photos are 268px wide). */
 export default function Arch({ photo, locale, sizes, priority, className }: Props) {
   return (
     <Photo
@@ -14,7 +14,7 @@ export default function Arch({ photo, locale, sizes, priority, className }: Prop
       locale={locale}
       sizes={sizes}
       priority={priority}
-      className={cn('block bg-foam [&_img]:size-full [&_img]:object-cover', arch, className)}
+      className={cn('block rim-gold [&_img]:size-full [&_img]:object-cover', arch, className)}
     />
   )
 }

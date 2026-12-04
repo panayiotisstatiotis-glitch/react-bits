@@ -303,16 +303,48 @@ test('reviews: the rating without a count, and five stars [en, el]', async () =>
 })
 
 // Site B: the Mediterranean daylight version at /b/ (its own layout and styles; the footer is the cinematic one).
+// Site A's palette (src/styles/tokens.css), read from A's own page, so B is checked against A itself.
+const paletteOfA = async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/en/`)
+  const colours = await page.evaluate(() => Object.fromEntries(['obsidian', 'espresso', 'umber', 'bone', 'taupe', 'accent'].map((name) => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.color = `var(--${name})`
+    const rgb = getComputedStyle(probe).color
+    probe.remove()
+    return [name, rgb]
+  })))
+  await page.close()
+  return colours
+}
+
+test('B colours: site A\'s palette, made glossy: lacquer surfaces, polished gold buttons, gold-rimmed photo arches', async () => {
+  const a = await paletteOfA()
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/`)
+  const style = (sel, ...props) => page.locator(sel).first().evaluate((el, props) => props.map((p) => getComputedStyle(el)[p]), props)
+  assert.deepEqual(await style('body', 'backgroundColor', 'color'), [a.obsidian, a.bone])
+  const [callText, callBg] = await style('main a[href^="tel:"]', 'color', 'backgroundImage') // the opening's Call: polished gold
+  assert.equal(callText, a.obsidian)
+  assert.match(callBg, /gradient/)
+  assert.equal((await style(`#reviews a[href="${SHOP.reviewsUrl}"]`, 'color'))[0], a.accent)
+  for (const sel of ['header', '#optometrist > div']) assert.match((await style(sel, 'backgroundImage'))[0], /gradient/, `${sel} has a sheen`)
+  // A gold rim drawn under a transparent border: the photo inside is untouched.
+  const [rim, rimBg] = await style('#collections picture', 'borderTopWidth', 'backgroundImage')
+  assert.equal(rim, '2px')
+  assert.match(rimBg, /gradient.*gradient/)
+  await page.close()
+})
+
 test('B shell: own layout, no site A styles, the main site untouched', async () => {
   const r = await fetch(`${BASE}/b/en/`)
   assert.ok(r.ok, `/b/en/ responds (${r.status})`)
   const html = await r.text()
   assert.match(html, /<html lang="en"/)
   assert.ok(!html.includes('class="site-header"'), 'B does not use the main site header')
-  assert.ok(!(await (await fetch(`${BASE}/en/`)).text()).includes('bg-paper'), 'the main site does not load B styles')
+  assert.ok(!(await (await fetch(`${BASE}/en/`)).text()).includes('bg-obsidian'), 'the main site does not load B styles')
   const page = await browser.newPage({ viewport: DESKTOP })
   await page.goto(`${BASE}/b/en/`)
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(251, 248, 243)')
   assert.match(await page.evaluate(() => getComputedStyle(document.body).fontFamily), /Manrope/)
   await page.close()
 })
@@ -406,7 +438,7 @@ const scrollThrough = async (page, each = async () => {}) => {
   }
 }
 
-test('B whole page: footer on night sea, no overflow at 320 in Greek, no console errors; reduced motion: no animations', async () => {
+test('B whole page: footer in site A\'s colours, no overflow at 320 in Greek, no console errors; reduced motion: no animations', async () => {
   const t = getDict('en')
   const page = await browser.newPage({ viewport: DESKTOP })
   const errors = []
@@ -414,7 +446,7 @@ test('B whole page: footer on night sea, no overflow at 320 in Greek, no console
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(`${BASE}/b/en/`)
   assert.equal((await page.locator('footer h2').textContent()).trim(), t.tagline)
-  assert.equal(await page.locator('footer').evaluate((f) => getComputedStyle(f).backgroundColor), 'rgb(11, 37, 64)')
+  assert.equal(await page.locator('footer').evaluate((f) => getComputedStyle(f).backgroundColor), (await paletteOfA()).obsidian)
   await scrollThrough(page)
   assert.deepEqual(errors, [])
   await page.close()
@@ -446,7 +478,7 @@ const contrast = (...colours) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-test('B keyboard: the focus ring stands out (3:1) on the daylight page and on the night-sea footer', async () => {
+test('B keyboard: the focus ring stands out (3:1) on the page and on the footer', async () => {
   const page = await browser.newPage({ viewport: DESKTOP })
   await page.goto(`${BASE}/b/en/`)
   await page.keyboard.press('Tab') // keyboard use, so focus() below shows the :focus-visible ring
