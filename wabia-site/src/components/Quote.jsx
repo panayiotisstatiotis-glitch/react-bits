@@ -214,7 +214,7 @@ export default function Quote() {
         <div className="quote__intro">
           <p className="eyebrow">Request a quote</p>
           <h1 id="quote-title" className="quote__title">
-            Tell us about the job
+            Tell us about your project
           </h1>
           <p className="section-lede" data-reveal>
             Five quick answers are all we need. Add more detail if you like; it helps us quote more exactly. We’ll reply
@@ -235,7 +235,7 @@ export default function Quote() {
 
         <div className="order">
           <div className="order__head mono" aria-hidden="true">
-            <span>Job request</span>
+            <span>Project request</span>
             <span>Wabia · Cyprus</span>
           </div>
           {status === 'sent' ? (
@@ -303,7 +303,7 @@ export default function Quote() {
               </fieldset>
 
               <div className="form-grid">
-                <Field id="q-businessType" n={3} label="Your trade" error={errors.businessType}>
+                <Field id="q-businessType" n={3} label="Type of business" error={errors.businessType}>
                   <select {...fieldProps('businessType')} required>
                     <option value="" disabled>
                       Choose one…
@@ -315,12 +315,12 @@ export default function Quote() {
                     ))}
                   </select>
                 </Field>
-                <Field id="q-area" n={4} label="Town or area" error={errors.area}>
+                <Field id="q-area" n={4} label="Where are you based?" error={errors.area}>
                   <input
                     {...fieldProps('area')}
                     type="text"
                     autoComplete="address-level2"
-                    placeholder="E.g. Limassol"
+                    placeholder="E.g. Lisbon, Portugal"
                     enterKeyHint="next"
                     required
                   />
@@ -337,7 +337,7 @@ export default function Quote() {
                 <textarea
                   {...fieldProps('details', 'q-details-hint')}
                   rows={4}
-                  placeholder="E.g. Electrician in Limassol. I want more emergency callouts and a page for solar installs."
+                  placeholder="E.g. Bakery in Lisbon. We want a simple site and an online shop for cakes and gift boxes."
                   data-lenis-prevent
                   required
                 />

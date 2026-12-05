@@ -6,12 +6,12 @@ const STEPS = [
   {
     title: 'Enquiry',
     time: 'Day 1',
-    text: 'Send the form below. We reply within one working day with a few questions about your business.'
+    text: 'Send the quote form. We reply within one working day with a few questions about your business.'
   },
   {
     title: 'Fixed quote',
     time: 'Days 2–3',
-    text: 'A short call to agree the pages, wording and photos. Then a fixed price in writing. Nothing starts until you approve it.'
+    text: 'A short call or a few messages, wherever you are, to agree the pages, wording and photos. Then a fixed price in writing. Nothing starts until you approve it.'
   },
   {
     title: 'Design & build',

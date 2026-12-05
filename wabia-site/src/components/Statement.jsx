@@ -2,9 +2,9 @@ import { useRef } from 'react';
 import { gsap, reduceMotion, SplitText, useGSAP } from '../motion.js';
 import { Search } from './icons.jsx';
 
-const QUERY = 'emergency plumber limassol';
+const QUERY = 'plumber near me';
 const STATEMENT =
-  'Your next customer is already searching. “AC repair Larnaca.” “Emergency plumber Limassol.” They call the first business that looks trustworthy on their phone. We make sure that’s you.';
+  'Your next customer is already searching. “Plumber near me.” “Handmade candles online.” They choose the first business that looks trustworthy on their phone. We make sure that’s you.';
 
 export default function Statement() {
   const rootRef = useRef(null);
@@ -58,8 +58,8 @@ export default function Statement() {
           <p className="statement__text">
             <span className="sr-only">{STATEMENT}</span>
             <span className="statement__visual" aria-hidden="true">
-              Your next customer is already searching. <span className="mark">“AC repair Larnaca.”</span>{' '}
-              <span className="mark">“Emergency plumber Limassol.”</span> They call the first business that looks
+              Your next customer is already searching. <span className="mark">“Plumber near me.”</span>{' '}
+              <span className="mark">“Handmade candles online.”</span> They choose the first business that looks
               trustworthy on their phone. We make sure that’s you.
             </span>
           </p>
@@ -88,8 +88,8 @@ export default function Statement() {
             <li className="search__row search__row--you">
               <i />
               <span>
-                <strong>Your business · Limassol</strong>
-                <small>Fixed-price plumbing · Call now · Open today</small>
+                <strong>Your business</strong>
+                <small>Call now · Shop online · Open today</small>
               </span>
               <span className="search__badge">You</span>
             </li>

@@ -1,8 +1,16 @@
 import { useLenis } from 'lenis/react';
 import { useEffect, useRef } from 'react';
 
-const A = ['Fixed price', 'From €249', 'No surprises', 'Built for phones', 'Greek & English', 'You approve first'];
-const B = ['Plumbers', 'Electricians', 'Air-con', 'Builders', 'Pool care', 'Cleaners', 'Painters', 'Solar', 'Roofers'];
+const A = [
+  'Fixed price',
+  'From €249',
+  'Online shops',
+  'No surprises',
+  'Built for phones',
+  'Clients worldwide',
+  'You approve first'
+];
+const B = ['Plumbers', 'Cleaners', 'Shops', 'Cafés', 'Brands', 'Builders', 'Salons', 'Restaurants', 'Studios'];
 const LOOP_MS = 42000;
 
 function Tape({ items, className, trackRef }) {

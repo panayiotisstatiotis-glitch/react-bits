@@ -7,13 +7,14 @@ import { Arrow, LogoMark, Phone, Chat, Doc } from './icons.jsx';
 // Each line of the headline has its own width on Anybody's 50–150 axis, then is sized to fill the column.
 const LINES = [
   { text: 'Websites', wdth: 150 },
-  { text: 'that keep your', wdth: 58 },
-  { text: 'phone ringing.', wdth: 108, hl: 'ringing.' }
+  { text: 'and online shops', wdth: 58 },
+  { text: 'for businesses', wdth: 108 },
+  { text: 'everywhere.', wdth: 125, hl: 'everywhere.' }
 ];
 const PINGS = [
-  { Icon: Phone, title: 'Incoming call', text: 'Limassol · 99 •• •• 12' },
-  { Icon: Chat, title: 'WhatsApp', text: '“Can you come today?”' },
-  { Icon: Doc, title: 'New quote request', text: 'Kitchen renovation' }
+  { Icon: Phone, title: 'Incoming call', text: 'New customer · •• •• 12' },
+  { Icon: Chat, title: 'WhatsApp', text: '“Are you open today?”' },
+  { Icon: Doc, title: 'New order', text: 'Online shop · 2 items' }
 ];
 
 export default function Hero() {
@@ -145,9 +146,9 @@ export default function Hero() {
                   <LogoMark className="mini__logo" /> wabia <span className="mini__menu" />
                 </div>
                 <p className="mini__h">
-                  Websites that keep your phone <span>ringing.</span>
+                  Websites and online shops for businesses <span>everywhere.</span>
                 </p>
-                <p className="mini__p">Fixed-price websites for trades across Cyprus.</p>
+                <p className="mini__p">Fixed-price websites and online shops, worldwide.</p>
                 <span className="mini__btn">
                   Request a quote <Arrow />
                 </span>
@@ -179,8 +180,8 @@ export default function Hero() {
             <div className="hero__inner wrap">
               <div className="hero__text">
                 <div className="hero__meta mono">
-                  <span>Wabia — web design for trades</span>
-                  <span className="hero__coords">Cyprus · 35.1° N 33.4° E</span>
+                  <span>Wabia — websites &amp; online shops</span>
+                  <span className="hero__coords">Cyprus · 35.1° N 33.4° E · working worldwide</span>
                 </div>
                 <h1 id="hero-title" ref={titleRef} className="hero__title">
                   <span className="sr-only">{LINES.map(l => l.text).join(' ')}</span>
@@ -199,8 +200,9 @@ export default function Hero() {
                   ))}
                 </h1>
                 <p className="hero__sub">
-                  Fixed-price websites for trades and home service businesses in Cyprus. Show what you do, where you
-                  work, and let customers request a quote online.
+                  Fixed-price websites and online shops for every kind of business, from plumbers and cleaners to shops,
+                  cafés and brands. We’re based in Cyprus and work with clients worldwide, fully online: calls, email
+                  and messages.
                 </p>
               </div>
               <div className="hero__lower">

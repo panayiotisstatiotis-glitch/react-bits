@@ -103,8 +103,7 @@ export default function Work() {
               Concept designs
             </h2>
             <p className="work__lede" data-reveal>
-              Sample sites for made-up Cyprus businesses, to show the kind of site we build. Concepts, not client
-              projects.
+              Sample sites for made-up businesses, to show the kind of site we build. Concepts, not client projects.
             </p>
             <div className="work__bar" aria-hidden="true">
               <i />
@@ -119,7 +118,7 @@ export default function Work() {
                 <h3 className="concept__name">{name}</h3>
                 <dl className="concept__spec">
                   <div>
-                    <dt>Trade</dt>
+                    <dt>Business</dt>
                     <dd>{trade}</dd>
                   </div>
                   <div>

@@ -26,7 +26,7 @@ const PLANS = [
     name: 'Business',
     price: 459,
     featured: true,
-    pitch: 'Room for your services, your best jobs and the areas you cover.',
+    pitch: 'Room for your services, your best work and the areas you cover.',
     includes: 'Everything in Starter, plus',
     features: [
       'Up to 5 pages',
@@ -44,7 +44,7 @@ const PLANS = [
     includes: 'Everything in Business, plus',
     features: [
       'Up to 10 pages',
-      'Greek and English versions',
+      'Two language versions',
       'A page for each town you cover',
       'Quote form with photo upload',
       'Speed and search tuning'
@@ -59,7 +59,7 @@ const COUNT = ['Plan 1 of 3', 'Plan 2 of 3', 'Plan 3 of 3', 'Compare all three']
 
 // What every price includes, said next to the prices.
 const FACTS = [
-  ['VAT', 'Included in every price'],
+  ['VAT', 'Included in every website price'],
   ['Support', 'For life, after launch'],
   ['Hosting', 'Not included']
 ];
@@ -285,7 +285,8 @@ export default function Pricing() {
             Fixed prices. No surprises.
           </h2>
           <p className="section-lede" data-reveal>
-            Pick a starting point and we’ll confirm the exact price in writing before any work begins.
+            Website packages. Pick a starting point and we’ll confirm the exact price in writing before any work begins.
+            Selling online? <a href="#shops">See online shops</a>.
           </p>
         </div>
         <dl className="pricing__facts">
@@ -335,7 +336,7 @@ export default function Pricing() {
                         </span>
                       )}
                       <div className="ticket__head mono">
-                        <span>Job ticket</span>
+                        <span>Website</span>
                         <span>Nº {String(price).padStart(4, '0')}</span>
                       </div>
                       <h3 id={`plan-${name}`} className="ticket__name">
@@ -349,7 +350,7 @@ export default function Pricing() {
                         </span>
                       </p>
                       <p className="ticket__terms mono">
-                        {featured ? 'VAT included · our pick for most trades' : 'Fixed price · VAT included'}
+                        {featured ? 'VAT included · our pick for most businesses' : 'Fixed price · VAT included'}
                       </p>
                       <p className="ticket__pitch">{pitch}</p>
                       <hr className="ticket__perf" />
