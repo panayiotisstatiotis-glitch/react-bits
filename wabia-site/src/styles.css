@@ -2524,111 +2524,111 @@ textarea {
   display: none;
 }
 
-@media (min-width: 1000px) and (min-height: 760px) {
-  .motion .pricing__track {
-    height: 520svh;
-  }
+/* Held scene (PlanScene adds .is-held when the screen is big enough for its cards): the stage stays under the header,
+   with the counter and the huge outlined name behind the card on show. */
+.pricing__track.is-held {
+  height: 520svh;
+}
 
-  .motion .pricing__stage {
-    position: sticky;
-    top: var(--header-h);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    height: calc(100svh - var(--header-h));
-  }
+.is-held .pricing__stage {
+  position: sticky;
+  top: var(--header-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: calc(100svh - var(--header-h));
+}
 
-  .motion .pricing__solo {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    display: grid;
-    place-items: center;
-    margin: 0;
-    pointer-events: none;
-  }
+.is-held .pricing__solo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+}
 
-  .motion .pricing__solo span {
-    grid-area: 1 / 1;
-    color: transparent;
-    font: 900 clamp(120px, 17vw, 280px) / 1 var(--display);
-    font-stretch: 125%;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    opacity: 0;
-    -webkit-text-stroke: 2px rgb(184 242 61 / 0.35);
-  }
+.is-held .pricing__solo span {
+  grid-area: 1 / 1;
+  color: transparent;
+  font: 900 clamp(120px, 17vw, 280px) / 1 var(--display);
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  -webkit-text-stroke: 2px rgb(184 242 61 / 0.35);
+}
 
-  /* Above the row, so it never sits on a card. */
-  .motion .pricing__count {
-    position: absolute;
-    bottom: 100%;
-    left: 0;
-    z-index: 2;
-    display: block;
-    height: 1.4em;
-    margin: 0 0 24px;
-    overflow: hidden;
-    color: var(--hivis);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
+/* Above the row, so it never sits on a card. */
+.is-held .pricing__count {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 2;
+  display: block;
+  height: 1.4em;
+  margin: 0 0 24px;
+  overflow: hidden;
+  color: var(--hivis);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
 
-  .pricing__reel,
-  .pricing__reel > span {
-    display: block;
-  }
+.pricing__reel,
+.pricing__reel > span {
+  display: block;
+}
 
-  /* Start state: every card waits off stage until the scene brings it on. Compact cards so one fits the stage. */
-  .motion .pricing__stage .ticket {
-    --tp: 20px;
-    padding-bottom: 16px;
-    opacity: 0;
-  }
+/* Start state: every card waits off stage until the scene brings it on. Compact cards so one fits the stage. */
+.is-held .pricing__stage .ticket {
+  --tp: 20px;
+  padding-bottom: 16px;
+  opacity: 0;
+}
 
-  .motion .pricing__stage .ticket__name {
-    margin: 8px 0 2px;
-    font-size: 24px;
-  }
+.is-held .pricing__stage .ticket__name {
+  margin: 8px 0 2px;
+  font-size: 24px;
+}
 
-  .motion .pricing__stage .ticket__price {
-    margin: 4px 0;
-    font-size: clamp(60px, 5.4vw, 88px);
-  }
+.is-held .pricing__stage .ticket__price {
+  margin: 4px 0;
+  font-size: clamp(60px, 5.4vw, 88px);
+}
 
-  .motion .pricing__stage .ticket__pitch {
-    min-height: 2.8em;
-    margin: 8px 0 12px;
-    font-size: 15px;
-    line-height: 1.4;
-  }
+.is-held .pricing__stage .ticket__pitch {
+  min-height: 2.8em;
+  margin: 8px 0 12px;
+  font-size: 15px;
+  line-height: 1.4;
+}
 
-  .motion .pricing__stage .ticket__perf {
-    margin-bottom: 12px;
-  }
+.is-held .pricing__stage .ticket__perf {
+  margin-bottom: 12px;
+}
 
-  .motion .pricing__stage .ticket__features li {
-    padding: 5px 0;
-    font-size: 14px;
-  }
+.is-held .pricing__stage .ticket__features li {
+  padding: 5px 0;
+  font-size: 14px;
+}
 
-  .motion .pricing__stage .ticket__time {
-    margin-bottom: 10px;
-    padding-top: 10px;
-  }
+.is-held .pricing__stage .ticket__time {
+  margin-bottom: 10px;
+  padding-top: 10px;
+}
 
-  .motion .pricing__stage .ticket__barcode {
-    height: 22px;
-    margin-top: 10px;
-  }
+.is-held .pricing__stage .ticket__barcode {
+  height: 22px;
+  margin-top: 10px;
+}
 
-  .motion .pricing__stage .ticket__stamp {
-    top: 72px;
-  }
+.is-held .pricing__stage .ticket__stamp {
+  top: 72px;
 }
 
 .ticket__sweep {
@@ -2654,6 +2654,13 @@ textarea {
 .odo__reel,
 .odo__reel > span {
   display: block;
+}
+
+.odo__sep {
+  display: inline-block;
+  height: 0.86em;
+  line-height: 0.86;
+  vertical-align: top;
 }
 
 .odo__reel > span {
@@ -2745,44 +2752,17 @@ textarea {
   }
 }
 
-/* Online shops: Shopify tiers as paper cards, the total first and its split underneath. The most popular tier gets
-   a lime ring and flag rather than a full lime fill, so it stands out lightly. */
-.shop-cards {
-  display: grid;
-  gap: 28px;
+/* Online shops: the same price tickets and scene as website pricing (see PlanScene), with the total first and its
+   split underneath. The most popular tier gets a lime ring and flag rather than a full lime fill, so it stands out
+   lightly. The ring is inset, because the ticket's notch mask hides anything drawn outside the card. */
+.shops {
+  overflow-x: clip; /* the bands run off both edges and the stamps start scaled up; clip keeps the page width */
 }
 
-@media (min-width: 1000px) {
-  .shop-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
-  }
-}
-
-.shop {
-  display: flex;
-  flex-direction: column;
-  padding: 26px 26px 22px;
-  border-radius: 22px;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.shop--popular {
-  box-shadow: 0 0 0 4px var(--hivis);
-}
-
-.shop :focus-visible {
-  outline-color: var(--ink);
-}
-
-.shop__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 26px;
-  color: var(--ink-muted);
+.tickets .ticket.shop--popular {
+  box-shadow:
+    inset 0 0 0 4px var(--hivis),
+    var(--spotlight-card-shadow);
 }
 
 .shop__flag {
@@ -2794,22 +2774,6 @@ textarea {
   white-space: nowrap;
 }
 
-.shop__name {
-  margin: 14px 0 4px;
-  font: 900 30px/1 var(--display);
-  font-stretch: 140%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-.shop__price {
-  margin: 10px 0 8px;
-  font: 900 clamp(64px, 5.4vw, 88px) / 0.9 var(--display);
-  font-stretch: 72%;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
 .shop__from {
   display: block;
   margin-bottom: 6px;
@@ -2819,14 +2783,8 @@ textarea {
   text-transform: uppercase;
 }
 
-.shop__cur {
-  margin-right: 0.04em;
-  font-size: 0.42em;
-  vertical-align: 0.95em;
-}
-
 .shop__split {
-  margin: 0;
+  margin: 6px 0 0;
   color: var(--ink-muted);
   font-size: 13px;
 }
@@ -2835,7 +2793,7 @@ textarea {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 16px 0 0;
+  margin: 14px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
   box-shadow: inset 0 0 0 2px var(--ink);
@@ -2850,36 +2808,9 @@ textarea {
   margin-top: 1px;
 }
 
-.shop__perf {
-  height: 0;
-  margin: 22px -26px 20px;
-  border: 0;
-  border-top: 2px dashed rgb(10 11 15 / 0.28);
-}
-
-.shop__includes {
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.shop__features {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.shop__features li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--ink-line);
-  font-size: 15px;
-}
-
-.shop__features svg {
-  margin-top: 0.2em;
+/* The perforation (and the notches on it) sits a little below the price block on shop tickets. */
+.shop-ticket .ticket__perf {
+  margin-top: 20px;
 }
 
 .shop__custom {
@@ -2904,6 +2835,21 @@ textarea {
 
 .shop__care strong {
   font-size: 18px;
+}
+
+/* The "Total price" stamp lands on the barcode like a sticker (paper behind it, so the bars don't show through),
+   clear of the wider shop prices. */
+.tickets .ticket.shop-ticket .ticket__stamp {
+  top: auto;
+  right: 22px;
+  bottom: 18px;
+  background: var(--paper);
+}
+
+/* Every shop ticket's top row is as tall as the "Most popular" pill, so names and prices line up across the three. */
+.shop-ticket .ticket__head {
+  align-items: center;
+  min-height: 25px;
 }
 
 .shops__notes {

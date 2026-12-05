@@ -1,7 +1,10 @@
 import { useRef } from 'react';
+import SpotlightCard from '../bits/SpotlightCard.jsx';
 import { QUOTE_PAGE } from './Header.jsx';
 import { reduceMotion, riseTitle, useGSAP } from '../motion.js';
 import { Alert, Arrow, Check } from './icons.jsx';
+import Odometer from './Odometer.jsx';
+import PlanScene from './PlanScene.jsx';
 
 // Online shops on Shopify. Each price is the total (website + shop), with the split shown underneath, so nobody gets a
 // surprise. "from" because bigger shops get a custom quote. Ids match the quote form's plan choices.
@@ -51,6 +54,13 @@ const SHOPS = [
   }
 ];
 
+// Shop tickets carry more (the split, yearly care, Pro's requirement), so the stage only holds on screens where all
+// three fit under the header; smaller desktops get the deal-in instead.
+const SCENE_MEDIA = {
+  hold: '(min-width: 1200px) and (min-height: 800px)',
+  wide: '(min-width: 1000px) and (max-width: 1199px), (min-width: 1200px) and (max-height: 799px)'
+};
+
 const STEPS = [
   ['We build your shop', 'Fully online, wherever you are, over calls, email and messages.'],
   ['You approve it', 'You check everything and tell us what to change before it goes live.'],
@@ -83,53 +93,78 @@ export default function Shops() {
           </p>
         </div>
 
-        <div className="shop-cards">
+        <PlanScene
+          names={SHOPS.map(s => s.name)}
+          label="Shop"
+          media={SCENE_MEDIA}
+          bands={[
+            'Online shops · Built on Shopify · Online shops · Built on Shopify · ',
+            'Total price · You own your shop · Total price · You own your shop · '
+          ]}
+        >
           {SHOPS.map(({ id, name, total, website, shop, care, popular, requires, includes, features, custom }) => (
-            <article
-              key={id}
-              className={popular ? 'shop shop--popular' : 'shop'}
-              aria-labelledby={`${id}-name`}
-              data-reveal
-            >
-              <div className="shop__head mono">
-                <span>Online shop</span>
-                {popular && <span className="shop__flag">Most popular</span>}
-              </div>
-              <h3 id={`${id}-name`} className="shop__name">
-                {name}
-              </h3>
-              <p className="shop__price">
-                <span className="shop__from">from</span> <span className="shop__cur">€</span>
-                {total}
-              </p>
-              <p className="shop__split mono">
-                Website €{website} + shop €{shop}
-              </p>
-              {requires && (
-                <p className="shop__requires">
-                  <Alert /> {requires}
+            <div key={id} className="ticket-slot">
+              <SpotlightCard
+                theme="light"
+                className={popular ? 'ticket shop-ticket shop--popular' : 'ticket shop-ticket'}
+                spotlightColor="#b8f23d"
+                intensity={0.22}
+                spotlightSize={320}
+                aria-labelledby={`${id}-name`}
+              >
+                <div className="ticket__head mono">
+                  <span>Online shop</span>
+                  {popular ? (
+                    <span className="shop__flag">Most popular</span>
+                  ) : (
+                    <span>Nº {total.replace(',', '')}</span>
+                  )}
+                </div>
+                <h3 id={`${id}-name`} className="ticket__name">
+                  {name}
+                </h3>
+                <p className="ticket__price">
+                  <span className="sr-only">from €{total}</span>
+                  <span aria-hidden="true">
+                    <span className="shop__from">from</span>
+                    <span className="ticket__cur">€</span>
+                    <Odometer value={total} />
+                  </span>
                 </p>
-              )}
-              <hr className="shop__perf" />
-              <p className="shop__includes">{includes}:</p>
-              <ul className="shop__features">
-                {features.map(f => (
-                  <li key={f}>
-                    <Check />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              {custom && <p className="shop__custom">{custom}</p>}
-              <p className="shop__care">
-                <span className="mono">Yearly care</span> <strong>€{care}/year</strong>
-              </p>
-              <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${id}`} data-cursor-label="Start">
-                Get started<span className="sr-only"> with the {name} shop</span> <Arrow className="btn__arrow" />
-              </a>
-            </article>
+                <p className="shop__split mono">
+                  Website €{website} + shop €{shop}
+                </p>
+                {requires && (
+                  <p className="shop__requires">
+                    <Alert /> {requires}
+                  </p>
+                )}
+                <hr className="ticket__perf" />
+                <p className="ticket__includes">{includes}:</p>
+                <ul className="ticket__features">
+                  {features.map(f => (
+                    <li key={f}>
+                      <Check />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                {custom && <p className="shop__custom">{custom}</p>}
+                <p className="shop__care">
+                  <span className="mono">Yearly care</span> <strong>€{care}/year</strong>
+                </p>
+                <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${id}`} data-cursor-label="Start">
+                  Get started<span className="sr-only"> with the {name} shop</span> <Arrow className="btn__arrow" />
+                </a>
+                <span className="ticket__barcode" aria-hidden="true" />
+                <span className="ticket__stamp" aria-hidden="true">
+                  Total price
+                </span>
+                <span className="ticket__sweep" aria-hidden="true" />
+              </SpotlightCard>
+            </div>
           ))}
-        </div>
+        </PlanScene>
 
         <div className="shops__notes" data-reveal>
           <p>
