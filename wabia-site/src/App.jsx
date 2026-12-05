@@ -11,6 +11,7 @@ import Statement from './components/Statement.jsx';
 import Work from './components/Work.jsx';
 import Process from './components/Process.jsx';
 import Pricing from './components/Pricing.jsx';
+import Shops from './components/Shops.jsx';
 import Quote from './components/Quote.jsx';
 import Footer from './components/Footer.jsx';
 
@@ -91,6 +92,7 @@ function Page({ home }) {
             <Work />
             <Process />
             <Pricing />
+            <Shops />
           </>
         ) : (
           <Quote />

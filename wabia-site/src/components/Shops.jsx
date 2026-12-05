@@ -1,0 +1,164 @@
+import { useRef } from 'react';
+import { QUOTE_PAGE } from './Header.jsx';
+import { reduceMotion, riseTitle, useGSAP } from '../motion.js';
+import { Alert, Arrow, Check } from './icons.jsx';
+
+// Online shops on Shopify. Each price is the total (website + shop), with the split shown underneath, so nobody gets a
+// surprise. "from" because bigger shops get a custom quote. Ids match the quote form's plan choices.
+const SHOPS = [
+  {
+    id: 'shop-starter',
+    name: 'Starter',
+    total: '1,199',
+    website: '249',
+    shop: '950',
+    care: '290',
+    includes: 'What you get',
+    features: ['Up to about 25 products', 'Card payments', 'Simple shipping', 'Mobile-friendly']
+  },
+  {
+    id: 'shop-business',
+    name: 'Business',
+    total: '1,949',
+    website: '249',
+    shop: '1,700',
+    care: '490',
+    popular: true,
+    includes: 'Everything in Starter, plus',
+    features: [
+      'Up to about 100 products',
+      'Categories',
+      'Product options (size, colour)',
+      'Discount codes',
+      'Shipping zones'
+    ]
+  },
+  {
+    id: 'shop-pro',
+    name: 'Pro',
+    total: '2,959',
+    website: '459',
+    shop: '2,500',
+    care: '790',
+    requires: 'Requires at least the €459 Business website, already included in this price.',
+    includes: 'Everything in Business, plus',
+    features: [
+      '100+ products or bulk import',
+      'Courier and invoicing integration',
+      'Multiple languages and currencies'
+    ],
+    custom: 'Bigger shops get a custom quote.'
+  }
+];
+
+const STEPS = [
+  ['We build your shop', 'Fully online, wherever you are, over calls, email and messages.'],
+  ['You approve it', 'You check everything and tell us what to change before it goes live.'],
+  ['It moves to your name', 'We transfer the shop to you: you own it and pay Shopify directly.'],
+  ['We stay on for support', 'We’re still here for updates and changes, covered by your yearly care.']
+];
+
+export default function Shops() {
+  const rootRef = useRef(null);
+
+  useGSAP(
+    (context, contextSafe) => {
+      if (reduceMotion) return;
+      riseTitle('.shops__title', 'top 82%', 0.016, contextSafe);
+    },
+    { scope: rootRef }
+  );
+
+  return (
+    <section id="shops" ref={rootRef} className="shops section" tabIndex={-1} aria-labelledby="shops-title">
+      <div className="wrap">
+        <div className="section-head">
+          <p className="eyebrow">Online shops</p>
+          <h2 id="shops-title" className="shops__title">
+            Online shops built on Shopify.
+          </h2>
+          <p className="section-lede" data-reveal>
+            Your website and a Shopify shop, built together. Every price below is the total, website included, so
+            nothing comes as a surprise.
+          </p>
+        </div>
+
+        <div className="shop-cards">
+          {SHOPS.map(({ id, name, total, website, shop, care, popular, requires, includes, features, custom }) => (
+            <article
+              key={id}
+              className={popular ? 'shop shop--popular' : 'shop'}
+              aria-labelledby={`${id}-name`}
+              data-reveal
+            >
+              <div className="shop__head mono">
+                <span>Online shop</span>
+                {popular && <span className="shop__flag">Most popular</span>}
+              </div>
+              <h3 id={`${id}-name`} className="shop__name">
+                {name}
+              </h3>
+              <p className="shop__price">
+                <span className="shop__from">from</span> <span className="shop__cur">€</span>
+                {total}
+              </p>
+              <p className="shop__split mono">
+                Website €{website} + shop €{shop}
+              </p>
+              {requires && (
+                <p className="shop__requires">
+                  <Alert /> {requires}
+                </p>
+              )}
+              <hr className="shop__perf" />
+              <p className="shop__includes">{includes}:</p>
+              <ul className="shop__features">
+                {features.map(f => (
+                  <li key={f}>
+                    <Check />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              {custom && <p className="shop__custom">{custom}</p>}
+              <p className="shop__care">
+                <span className="mono">Yearly care</span> <strong>€{care}/year</strong>
+              </p>
+              <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${id}`} data-cursor-label="Start">
+                Get started<span className="sr-only"> with the {name} shop</span> <Arrow className="btn__arrow" />
+              </a>
+            </article>
+          ))}
+        </div>
+
+        <div className="shops__notes" data-reveal>
+          <p>
+            <strong>Yearly care includes</strong> updates, fixes, small product and content changes, and support.
+          </p>
+          <p className="shops__shopify">
+            Plus your Shopify plan, from about €24/month depending on your country, paid directly to Shopify. Card fees
+            are taken automatically by Shopify on each sale.
+          </p>
+        </div>
+
+        <div className="shop-steps">
+          <h3 className="shop-steps__title">How your online shop works</h3>
+          <ol className="shop-steps__list">
+            {STEPS.map(([title, text], i) => (
+              <li key={title} className="shop-step" data-reveal>
+                <span className="shop-step__n mono" aria-hidden="true">
+                  0{i + 1}
+                </span>
+                <h4 className="shop-step__title">{title}</h4>
+                <p className="shop-step__text">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <a className="btn btn--lime btn--lg" href={QUOTE_PAGE} data-cursor-label="Start">
+            Get started<span className="sr-only"> with your online shop</span> <Arrow className="btn__arrow" />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

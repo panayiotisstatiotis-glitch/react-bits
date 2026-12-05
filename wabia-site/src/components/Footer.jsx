@@ -33,7 +33,8 @@ export default function Footer({ home }) {
       </div>
       <div className="wrap footer__grid">
         <p className="footer__about">
-          <strong>Wabia</strong> builds fixed-price websites for trades and home service businesses across Cyprus.
+          <strong>Wabia</strong> builds fixed-price websites and online shops for businesses everywhere. Based in
+          Cyprus, working with clients worldwide.
         </p>
         <nav aria-label="Footer">
           <ul className="footer__links">
@@ -45,6 +46,9 @@ export default function Footer({ home }) {
             </li>
             <li>
               <a href={to('pricing')}>Pricing</a>
+            </li>
+            <li>
+              <a href={to('shops')}>Online shops</a>
             </li>
             <li>
               <a href={QUOTE_PAGE}>Request a quote</a>

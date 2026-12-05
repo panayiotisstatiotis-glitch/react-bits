@@ -2261,7 +2261,8 @@ textarea {
 }
 
 .pricing__title,
-.quote__title {
+.quote__title,
+.shops__title {
   margin: 0 0 24px;
   font: 900 clamp(36px, 7.4vw, 120px) / 0.9 var(--display);
   font-stretch: 130%;
@@ -2742,6 +2743,247 @@ textarea {
   .motion .ticket:hover .ticket__barcode::after {
     animation: barcode-scan 1.1s ease-in-out infinite alternate;
   }
+}
+
+/* Online shops: Shopify tiers as paper cards, the total first and its split underneath. The most popular tier gets
+   a lime ring and flag rather than a full lime fill, so it stands out lightly. */
+.shop-cards {
+  display: grid;
+  gap: 28px;
+}
+
+@media (min-width: 1000px) {
+  .shop-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+.shop {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 26px 22px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.shop--popular {
+  box-shadow: 0 0 0 4px var(--hivis);
+}
+
+.shop :focus-visible {
+  outline-color: var(--ink);
+}
+
+.shop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
+  color: var(--ink-muted);
+}
+
+.shop__flag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--hivis);
+  color: var(--ink);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.shop__name {
+  margin: 14px 0 4px;
+  font: 900 30px/1 var(--display);
+  font-stretch: 140%;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.shop__price {
+  margin: 10px 0 8px;
+  font: 900 clamp(64px, 5.4vw, 88px) / 0.9 var(--display);
+  font-stretch: 72%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.shop__from {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-muted);
+  font: 700 13px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.shop__cur {
+  margin-right: 0.04em;
+  font-size: 0.42em;
+  vertical-align: 0.95em;
+}
+
+.shop__split {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.shop__requires {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.shop__requires svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.shop__perf {
+  height: 0;
+  margin: 22px -26px 20px;
+  border: 0;
+  border-top: 2px dashed rgb(10 11 15 / 0.28);
+}
+
+.shop__includes {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.shop__features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop__features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ink-line);
+  font-size: 15px;
+}
+
+.shop__features svg {
+  margin-top: 0.2em;
+}
+
+.shop__custom {
+  margin: 12px 0 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.shop__care {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: auto 0 14px;
+  padding-top: 20px;
+}
+
+.shop__care .mono {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.shop__care strong {
+  font-size: 18px;
+}
+
+.shops__notes {
+  display: grid;
+  gap: 10px;
+  max-width: 72ch;
+  margin-top: 32px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.shops__notes p {
+  margin: 0;
+}
+
+.shops__notes strong {
+  color: var(--paper);
+}
+
+.shops__shopify {
+  font-size: 14px;
+}
+
+/* How your online shop works: four outlined steps with lime numbers. */
+.shop-steps {
+  margin-top: clamp(72px, 9vw, 120px);
+}
+
+.shop-steps__title {
+  margin: 0 0 28px;
+  font: 900 clamp(28px, 3.6vw, 48px) / 1 var(--display);
+  font-stretch: 120%;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.shop-steps__list {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 36px;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 700px) {
+  .shop-steps__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .shop-steps__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.shop-step {
+  padding: 22px;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.shop-step__n {
+  display: block;
+  color: var(--hivis);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.shop-step__title {
+  margin: 14px 0 8px;
+  font: 800 20px/1.15 var(--display);
+  font-stretch: 110%;
+}
+
+.shop-step__text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 /* Quote: the work order. clip (not hidden) keeps the sticky intro working while the tilted sheet animates in. */

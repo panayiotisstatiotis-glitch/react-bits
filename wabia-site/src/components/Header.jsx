@@ -6,7 +6,8 @@ import { finePointer, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js'
 const LINKS = [
   ['work', 'Work'],
   ['process', 'Process'],
-  ['pricing', 'Pricing']
+  ['pricing', 'Pricing'],
+  ['shops', 'Shops']
 ];
 const SECTIONS = [['top', 'Intro'], ...LINKS];
 export const QUOTE_PAGE = 'quote.html';
