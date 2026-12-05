@@ -43,7 +43,7 @@ const SHOPS = [
     requires: 'Requires at least the €459 Business website, already included in this price.',
     includes: 'Everything in Business, plus',
     features: [
-      '100+ products or bulk import',
+      '100 or more products, or bulk import',
       'Courier and invoicing integration',
       'Multiple languages and currencies'
     ],
