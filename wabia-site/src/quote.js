@@ -1,28 +1,30 @@
 // Shared by the quote form (browser) and api/quote.js (server), so both apply the same rules.
 
 export const BUSINESS_TYPES = [
-  'Plumbing',
-  'Electrical',
-  'Air-con & heating',
-  'Pool care',
-  'Cleaning',
-  'Building & renovation',
-  'Painting & decorating',
-  'Gardening & landscaping',
-  'Solar & energy',
-  'Other trade or home service'
+  'Trades & home services',
+  'Shop or retail',
+  'Online store or brand',
+  'Café, restaurant or food',
+  'Beauty, health or fitness',
+  'Professional services',
+  'Creative or freelance',
+  'Other'
 ];
 
+// Website packages, then online shops (Shopify; the shop prices are totals, website included).
 export const PLANS = [
-  ['starter', 'Starter · €249'],
-  ['business', 'Business · €459'],
-  ['pro', 'Pro · €889'],
+  ['starter', 'Website Starter · €249'],
+  ['business', 'Website Business · €459'],
+  ['pro', 'Website Pro · €889'],
+  ['shop-starter', 'Shop Starter · from €1,199'],
+  ['shop-business', 'Shop Business · from €1,949'],
+  ['shop-pro', 'Shop Pro · from €2,959'],
   ['unsure', 'Not sure yet']
 ];
 export const CONTACT_WAYS = ['Email', 'Phone call', 'WhatsApp'];
 export const MUST_HAVES = [
   'Tap-to-call & WhatsApp buttons',
-  'Greek & English',
+  'More than one language',
   'Photo gallery of my work',
   'Online quote form',
   'Google Maps & opening hours',
@@ -75,13 +77,13 @@ export function validateQuote(data) {
   } else if (contact === 'Email') errors.email = 'Please enter your email, or choose another way to reach you.';
   else if (!text(phone)) errors.email = 'Please enter an email or a phone number.';
   if ((wantsPhone || text(phone)) && (!PHONE.test(text(phone)) || digits < 8 || digits > 15))
-    errors.phone = 'Please enter a phone number we can reach you on, like 99 123456.';
+    errors.phone = 'Please enter a phone number we can reach you on, with your country code, like +357 99 123456.';
 
   if (!optional(contact, CONTACT_WAYS)) errors.contact = 'Please choose how we should reach you.';
 
   if (!BUSINESS_TYPES.includes(businessType)) errors.businessType = 'Please choose the closest type of business.';
 
-  if (!text(area)) errors.area = 'Please tell us your town or area.';
+  if (!text(area)) errors.area = 'Please tell us where you’re based.';
   else if (text(area).length > 80) errors.area = 'Please keep this under 80 characters.';
 
   if (text(website) && (!WEBSITE.test(text(website)) || text(website).length > 200))

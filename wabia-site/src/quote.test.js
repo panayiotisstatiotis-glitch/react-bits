@@ -1,7 +1,7 @@
 /* eslint-env node */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUSINESS_TYPES, MUST_HAVES, REQUIRED, validateQuote } from './quote.js';
+import { BUSINESS_TYPES, MUST_HAVES, planLabel, REQUIRED, validateQuote } from './quote.js';
 import { handleQuote, POST } from '../api/quote.js';
 
 const valid = {
@@ -63,7 +63,7 @@ test('flags every missing or malformed required field', () => {
   });
   assert.deepEqual(Object.keys(bad).sort(), [...REQUIRED].sort());
   assert.match(bad.email, /valid email/);
-  assert.match(bad.area, /town or area/);
+  assert.match(bad.area, /where you/);
 });
 
 test('an email or a phone number is enough to reach them', () => {
@@ -72,6 +72,27 @@ test('an email or a phone number is enough to reach them', () => {
   assert.match(validateQuote({ ...valid, email: '' }).email, /email or a phone number/);
   // Choosing email as the way to reach them needs an email address.
   assert.match(validateQuote({ ...phoneOnly, contact: 'Email' }).email, /email/);
+});
+
+test('any kind of business, anywhere, can ask', () => {
+  for (const type of ['Shop or retail', 'Café, restaurant or food', 'Trades & home services', 'Other'])
+    assert.deepEqual(validateQuote({ ...valid, businessType: type, area: 'Lisbon, Portugal' }), {});
+  assert.ok(validateQuote({ ...valid, businessType: 'Spaceships' }).businessType);
+  // Phone numbers from anywhere: the hint asks for the country code.
+  assert.deepEqual(validateQuote({ ...valid, email: '', phone: '+44 7700 900123' }), {});
+  assert.match(validateQuote({ ...valid, email: '', phone: '12' }).phone, /country code/);
+});
+
+test('online shop tiers can be chosen and are named in full', () => {
+  for (const plan of ['shop-starter', 'shop-business', 'shop-pro'])
+    assert.deepEqual(validateQuote({ ...valid, plan }), {});
+  assert.equal(planLabel('shop-starter'), 'Shop Starter · from €1,199');
+  assert.equal(planLabel('shop-business'), 'Shop Business · from €1,949');
+  assert.equal(planLabel('shop-pro'), 'Shop Pro · from €2,959');
+  // Website packages keep their prices.
+  assert.match(planLabel('starter'), /€249$/);
+  assert.match(planLabel('business'), /€459$/);
+  assert.match(planLabel('pro'), /€889$/);
 });
 
 test('the plan is optional but must be one of ours', () => {
@@ -214,12 +235,15 @@ test('the email carries every answer', async () => {
   };
   const res = await post({ ...valid, plan: 'business' });
   assert.equal(res.status, 200);
+  await post({ ...valid, plan: 'shop-pro' });
+  assert.match(JSON.parse(calls[1].init.body).subject, /Shop Pro · from €2,959/);
+  calls.splice(1);
   assert.equal(calls[0].init.headers.Authorization, 'Bearer test-key');
   const sent = JSON.parse(calls[0].init.body);
   assert.equal(sent.reply_to, valid.email);
   assert.equal(sent.to, ENV.QUOTE_TO_EMAIL);
   assert.match(sent.subject, /Business · €459/);
-  assert.match(sent.text, /Plan: Business · €459/);
+  assert.match(sent.text, /Plan: Website Business · €459/);
 
   // Phone only, no plan: nothing undefined in the email, and no empty reply-to.
   await post({ ...valid, email: '', phone: '99 123456' });
