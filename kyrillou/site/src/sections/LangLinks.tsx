@@ -1,8 +1,8 @@
 import { locales, type Locale } from '../i18n/index.ts'
 
-const LABEL: Record<Locale, string> = { en: 'EN', el: 'ΕΛ' }
+const LABEL: Record<Locale, string> = { en: 'EN', el: 'ΕΛ', ru: 'RU' }
 
-/** EN / ΕΛ switch. `hash` keeps the visitor where they were (the footer links back to the footer); `base` keeps the footer version on its own pages. */
+/** EN / ΕΛ / RU switch. `hash` keeps the visitor where they were (the footer links back to the footer); `base` keeps the footer version on its own pages. */
 export default function LangLinks({ locale, label, hash = '', base = '' }: { locale: Locale; label: string; hash?: string; base?: string }) {
   return (
     <p className="lang" role="group" aria-label={label}>

@@ -11,7 +11,7 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
         <p className="label">{t.nav.visit}</p>
         <h2 id="visit-h" className="title">{t.visit.title}</h2>
         <address>
-          {locale === 'el' ? (
+          {locale !== 'en' ? (
             <>
               <span className="street">Νικοδήμου Μυλωνά 24–28, Πάφος 8046, Κύπρος</span>
               <span className="latin" lang="en">{latin}</span>

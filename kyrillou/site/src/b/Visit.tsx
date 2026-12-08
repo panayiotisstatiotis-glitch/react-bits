@@ -32,7 +32,7 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
         </table>
         <address className="mt-8 flex items-start gap-2 font-medium not-italic">
           <MapPin aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-accent" />
-          {locale === 'el' ? (
+          {locale !== 'en' ? (
             <span>{t.hero.address}<span lang="en" className="block font-normal text-taupe">{latin}</span></span>
           ) : (
             <span>{latin}</span>

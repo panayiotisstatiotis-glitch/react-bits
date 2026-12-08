@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n/index.ts'
 /**
  * Real photos of the shop. Every one is a frame of the owner's walkthrough video, cut by
  * scripts/photos.mjs at the second given; only crops are applied (no retouching, no upscaling).
@@ -9,7 +10,7 @@ export type Photo = {
   t: number
   crop: [x: number, y: number, w: number, h: number]
   group: PhotoGroup
-  alt: { en: string; el: string }
+  alt: Record<Locale, string>
 }
 
 // shortcut: the only copy of the video is 268×480, so photos stay at that size; re-run the script with the original file when it arrives
@@ -24,6 +25,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'The Kyrillou Eyecare shopfront on Nikodimou Mylona, with the navy sign above the glass entrance',
       el: 'Η πρόσοψη του Kyrillou Eyecare στη Νικοδήμου Μυλωνά, με τη σκούρα μπλε πινακίδα πάνω από τη γυάλινη είσοδο',
+      ru: 'Витрина Kyrillou Eyecare на улице Никодиму Милона, с тёмно-синей вывеской над стеклянным входом',
     },
   },
   {
@@ -31,6 +33,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'Inside the shop: white shelving walls lined with frames, and Ferragamo display stands',
       el: 'Μέσα στο κατάστημα: λευκά ράφια γεμάτα σκελετούς και βάσεις έκθεσης Ferragamo',
+      ru: 'Внутри магазина: белые стеллажи с оправами и витрины Ferragamo',
     },
   },
   {
@@ -38,6 +41,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'The counter with a mirror for fittings, beside the black Persol tower',
       el: 'Ο πάγκος με καθρέφτη για τις δοκιμές, δίπλα στον μαύρο πύργο Persol',
+      ru: 'Прилавок с зеркалом для примерки рядом с чёрной стойкой Persol',
     },
   },
   {
@@ -45,6 +49,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'The Best Seller wall: sunglasses held on a web of thin wires',
       el: 'Ο τοίχος Best Seller: γυαλιά ηλίου πάνω σε ένα πλέγμα από λεπτά σύρματα',
+      ru: 'Стена Best Seller: солнцезащитные очки на сетке из тонких проволок',
     },
   },
   {
@@ -52,6 +57,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'Sunglasses on glass shelves under the Prada sign',
       el: 'Γυαλιά ηλίου σε γυάλινα ράφια κάτω από την πινακίδα Prada',
+      ru: 'Солнцезащитные очки на стеклянных полках под вывеской Prada',
     },
   },
   {
@@ -59,6 +65,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'Ferragamo sunglasses in white display cubes',
       el: 'Γυαλιά ηλίου Ferragamo σε λευκούς κύβους έκθεσης',
+      ru: 'Солнцезащитные очки Ferragamo в белых витринных кубах',
     },
   },
   {
@@ -66,6 +73,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'Rows of sunglasses on glass shelves',
       el: 'Σειρές από γυαλιά ηλίου σε γυάλινα ράφια',
+      ru: 'Ряды солнцезащитных очков на стеклянных полках',
     },
   },
   {
@@ -73,6 +81,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'A column of sunglasses with coloured mirror lenses',
       el: 'Στήλη με γυαλιά ηλίου με χρωματιστούς καθρεπτικούς φακούς',
+      ru: 'Колонна солнцезащитных очков с цветными зеркальными линзами',
     },
   },
   {
@@ -80,6 +89,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'A red display unit filled with sunglasses, with more on the counter below',
       el: 'Κόκκινη μονάδα έκθεσης γεμάτη γυαλιά ηλίου, με περισσότερα στον πάγκο από κάτω',
+      ru: 'Красная витрина с солнцезащитными очками, ещё больше очков на прилавке под ней',
     },
   },
   {
@@ -87,6 +97,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'Sports sunglasses with mirrored lenses on an acrylic stand',
       el: 'Αθλητικά γυαλιά ηλίου με καθρεπτικούς φακούς σε ακρυλική βάση',
+      ru: 'Спортивные солнцезащитные очки с зеркальными линзами на акриловой подставке',
     },
   },
   {
@@ -94,6 +105,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'Optical frames on tall white columns',
       el: 'Οπτικοί σκελετοί σε ψηλές λευκές κολόνες',
+      ru: 'Оправы для очков на высоких белых колоннах',
     },
   },
   {
@@ -101,6 +113,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'White frame columns by the staircase, with a pink stool',
       el: 'Λευκές κολόνες με σκελετούς δίπλα στη σκάλα, με ένα ροζ σκαμπό',
+      ru: 'Белые колонны с оправами у лестницы и розовый табурет',
     },
   },
   {
@@ -108,6 +121,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: 'Optical frames on the shelves of a red display unit',
       el: 'Οπτικοί σκελετοί στα ράφια μιας κόκκινης μονάδας έκθεσης',
+      ru: 'Оправы для очков на полках красной витрины',
     },
   },
   {
@@ -115,6 +129,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: "Colourful children's sunglasses on a ledge beside a gold mirror",
       el: 'Πολύχρωμα παιδικά γυαλιά ηλίου σε ένα ράφι δίπλα σε έναν χρυσό καθρέφτη',
+      ru: 'Яркие детские солнцезащитные очки на полке рядом с золотым зеркалом',
     },
   },
   {
@@ -122,6 +137,7 @@ export const PHOTOS: Photo[] = [
     alt: {
       en: "Shelves of children's sunglasses beside columns of optical frames",
       el: 'Ράφια με παιδικά γυαλιά ηλίου δίπλα σε κολόνες με οπτικούς σκελετούς',
+      ru: 'Полки с детскими солнцезащитными очками рядом с колоннами оправ',
     },
   },
 ]

@@ -12,5 +12,14 @@ test('el page', () => {
   const h1 = html.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, '').replace(/<!-- -->/g, '')
   assert.equal(h1, 'Δες τη διαφορά.')
 })
+test('ru pages, on both sites, with Latin names marked as English', () => {
+  for (const page of ['ru/index.html', 'b/ru/index.html']) {
+    const html = read(page)
+    assert.match(html, /<html lang="ru"/, page)
+    assert.match(html, /lang="en"[^>]*>(<span[^>]*><\/span>)?Kyrillou Eyecare/, page)
+  }
+  const h1 = read('ru/index.html').match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, '').replace(/<!-- -->/g, '')
+  assert.equal(h1, 'Увидьте разницу.')
+})
 test('root redirects to /en', () => assert.match(read('index.html'), /http-equiv="refresh"[^>]*\/en\//))
 test('404 page exists', () => assert.ok(read('404.html').includes('Kyrillou Eyecare')))

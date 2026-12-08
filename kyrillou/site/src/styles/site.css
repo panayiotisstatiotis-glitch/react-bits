@@ -170,6 +170,7 @@ address { font-style: normal; }
 .collections .head { max-width: 72rem; margin: 0 auto clamp(2rem, 4vw, 3rem); padding-inline: var(--gutter-l) var(--gutter-r); }
 .jump { display: flex; flex-wrap: wrap; gap: 0 .4em; }
 .jump span { color: var(--taupe); }
+.jump a:lang(ru) { white-space: normal; } /* Russian phrases run long; at 320px «Солнечные очки» needs two lines */
 .jump a { white-space: nowrap; color: var(--bone); text-decoration: underline 1px var(--umber); text-underline-offset: .14em; transition: color .15s ease, text-decoration-color .15s ease; }
 .gallery { --edge: max(var(--gutter-l), (100% - 72rem) / 2); position: relative; display: flex; gap: clamp(2rem, 4vw, 3.5rem); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge) var(--gutter-r); padding: 6px var(--gutter-r) 1.25rem var(--edge); scrollbar-width: thin; scrollbar-color: var(--umber) transparent; }
 .gallery[data-dragging] { scroll-snap-type: none; user-select: none; -webkit-user-select: none; }

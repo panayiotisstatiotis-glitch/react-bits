@@ -26,8 +26,8 @@ test('contact and geo facts', () => {
 test('sitemap entries carry hreflang alternates', async () => {
   const { default: sitemap } = await import('../app/sitemap.ts');
   const e = sitemap() as any[];
-  assert.equal(e.length, 2);
-  for (const x of e) assert.deepEqual(Object.keys(x.alternates.languages), ['en', 'el']);
+  assert.equal(e.length, 3);
+  for (const x of e) assert.deepEqual(Object.keys(x.alternates.languages), ['en', 'el', 'ru']);
 });
 
 test('SITE_URL has no trailing slash', async () => {

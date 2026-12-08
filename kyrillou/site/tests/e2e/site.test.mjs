@@ -33,7 +33,7 @@ after(async () => {
   server?.kill()
 })
 
-for (const locale of ['en', 'el']) {
+for (const locale of ['en', 'el', 'ru']) {
   test(`raw HTML has phone, address, all hours rows [${locale}]`, async () => {
     const html = await (await fetch(`${BASE}/${locale}/`)).text()
     assert.ok(html.includes('+357 26 935333'))
@@ -84,11 +84,15 @@ async function assertHitAreas(page, selectors) {
   }
 }
 
-test('no horizontal overflow at 320px on /el/; header controls have a 44px hit area', async () => {
+test('no horizontal overflow at 320px on /el/, /ru/ and /b/ru/; header controls have a 44px hit area', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 640 } })
   await page.goto(`${BASE}/el/`)
   assert.ok((await page.evaluate(() => document.scrollingElement.scrollWidth)) <= 320)
   await assertHitAreas(page, ['.call', '.menu-btn', '.btn'])
+  for (const path of ['/ru/', '/b/ru/']) { // Russian runs longest
+    await page.goto(BASE + path)
+    assert.ok((await page.evaluate(() => document.scrollingElement.scrollWidth)) <= 320, path)
+  }
   await page.close()
 })
 
@@ -292,12 +296,12 @@ test('prelude: glasses over the strip, name spelled, Directions free; scrolling 
   await still.close()
 })
 
-test('reviews: the rating without a count, and five stars [en, el]', async () => {
-  for (const locale of ['en', 'el']) {
+test('reviews: the rating without a count, and five stars [en, el, ru]', async () => {
+  for (const locale of ['en', 'el', 'ru']) {
     const html = await (await fetch(`${BASE}/${locale}/`)).text()
     const reviews = html.slice(html.indexOf('id="reviews"'), html.indexOf('id="visit"'))
     assert.ok(reviews.includes(`>${getDict(locale).reviews.rating}<`))
-    assert.ok(!/\d\s*(reviews|κριτικές)/.test(reviews), 'no review count')
+    assert.ok(!/\d\s*(reviews|κριτικές|отзыв)/.test(reviews), 'no review count')
     assert.equal((reviews.match(/<svg class="stars"[^]*?<\/svg>/)?.[0].match(/<path /g) ?? []).length, 5)
   }
 })
@@ -361,6 +365,7 @@ test('B opening: name, Call and Directions in the first phone screen; the bar le
   assert.ok(await onScreen(SHOP.phoneHref), 'a Call link in the first screen')
   assert.ok(await onScreen(SHOP.googleDirections), 'a Directions link in the first screen')
   assert.equal(await page.locator('header a[hreflang="el"]').getAttribute('href'), '/b/el/')
+  assert.equal(await page.locator('header a[hreflang="ru"]').getAttribute('href'), '/b/ru/')
   assert.equal(await page.locator('[data-action-bar] a[href="#visit"]').count(), 1) // today's hours, one tap away
   const barInView = () => page.locator('[data-action-bar]').evaluate((b) => { const r = b.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 })
   await page.evaluate(() => scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) / 2, behavior: 'instant' }))
@@ -409,7 +414,7 @@ test('B inside and collections: video with a pause button, every brand, photos i
 
 test('B optometrist, reviews and visit: credentials as written, rating with five stars, seven days of hours, maps links clickable above the phone bar', async () => {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
-  for (const locale of ['en', 'el']) {
+  for (const locale of ['en', 'el', 'ru']) {
     const t = getDict(locale)
     await page.goto(`${BASE}/b/${locale}/`)
     assert.equal((await page.locator('#optometrist h2').textContent({ timeout: 5000 })).trim(), t.optometrist.title)

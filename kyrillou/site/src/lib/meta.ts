@@ -14,13 +14,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: t.metaDescription,
     alternates: {
       canonical: `/${locale}/`,
-      languages: { en: '/en/', el: '/el/', 'x-default': '/en/' },
+      languages: { en: '/en/', el: '/el/', ru: '/ru/', 'x-default': '/en/' },
     },
     openGraph: {
       title: t.metaTitle,
       description: t.metaDescription,
       url: `/${locale}/`,
-      locale: locale === 'el' ? 'el_GR' : 'en_GB',
+      locale: { en: 'en_GB', el: 'el_GR', ru: 'ru_RU' }[locale],
       type: 'website',
     },
     twitter: { card: 'summary', title: t.metaTitle, description: t.metaDescription },
