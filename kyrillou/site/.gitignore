@@ -6,3 +6,6 @@ next-env.d.ts
 
 # shadcn config for this site (the repo root ignores React Bits' own copies)
 !components.json
+
+# originals sent by the shop; they can show customers' papers, so only the cropped exports in public/ are committed
+photos-src

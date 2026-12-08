@@ -42,6 +42,7 @@ const en = {
   },
   optometrist: {
     title: 'Constantina, your optometrist',
+    photo: 'Constantina at her desk in the shop, in front of the sunglasses wall',
     services: [
       'Eye examinations',
       'Progressive lenses',
