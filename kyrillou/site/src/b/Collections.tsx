@@ -30,7 +30,7 @@ export default function Collections({ t, locale }: { t: Dict; locale: Locale }) 
               {t.collections[id]}
             </h3>
             {PHOTOS.filter((p) => p.group === id).map((p) => (
-              <Arch key={p.id} photo={p} locale={locale} sizes="(min-width: 64rem) 264px, (min-width: 40rem) 30vw, 45vw" className={cn('b-rise', cell)} />
+              <Arch key={p.id} photo={p} locale={locale} sizes="(min-width: 64rem) 264px, (min-width: 40rem) 30vw, 45vw" className={cell} />
             ))}
           </div>
         ))}

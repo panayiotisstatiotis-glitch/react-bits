@@ -546,3 +546,26 @@ test('B prelude: an eye chart over the opening sharpens, then zooms through its 
   assert.ok(!past.shown, 'and is gone after the prelude')
   assert.ok((await probe('reduce')).every((s) => !s.shown), 'reduced motion: no chart')
 })
+
+test('B motion review: footer actions arrive early with no lag; calm hovers; taps answer; collection photos stay put', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/`)
+  // Scrolled until the footer's top is a quarter down the screen, its Call link is fully there, right away.
+  await page.evaluate(() => {
+    const w = document.querySelector('footer').closest('div[style]') ?? document.querySelector('footer')
+    scrollTo({ top: scrollY + w.getBoundingClientRect().top - innerHeight * 0.25, behavior: 'instant' })
+  })
+  await page.waitForTimeout(150) // a few frames, far less than a lagging scrub needs
+  const call = await page.locator('footer a[href^="tel:"]').evaluate((a) => { let o = 1; for (let n = a; n; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o })
+  assert.ok(call > 0.98, `footer Call fully visible: ${call}`)
+  const pill = await page.locator('footer .footer-glass-pill').first().evaluate((p) => {
+    const s = getComputedStyle(p)
+    return { props: s.transitionProperty, longest: Math.max(...s.transitionDuration.split(',').map((d) => parseFloat(d) * (d.includes('ms') ? 1 : 1000))) }
+  })
+  assert.ok(pill.longest <= 200 && !pill.props.includes('box-shadow'), `pill hover transition: ${JSON.stringify(pill)}`)
+  for (const sel of ['main a[href^="tel:"]', 'header a[href^="tel:"]']) {
+    assert.ok(await page.locator(sel).first().evaluate((a) => a.className.includes('active:scale-')), `${sel} answers a tap`)
+  }
+  assert.equal(await page.locator('#collections picture').first().evaluate((p) => getComputedStyle(p).animationName), 'none')
+  await page.close()
+})

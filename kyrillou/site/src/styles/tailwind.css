@@ -61,9 +61,8 @@
 
 /* Scroll-linked motion. B's prelude (EyeChart.tsx): an eye chart covers the opening, which holds still for
    --prelude-d while the chart's small lines come into focus and the view zooms through the O; then the arches drift
-   apart and photos rise into place as the page moves on. Only with no reduced-motion preference and where scroll
-   timelines exist; everywhere else there is no chart and no extra scroll. Photos start at 0.4 opacity, so nothing
-   is ever hidden while it moves. */
+   apart as the page moves on. Only with no reduced-motion preference and where scroll
+   timelines exist; everywhere else there is no chart and no extra scroll. */
 .b-chart { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
@@ -88,13 +87,11 @@
     .b-chart .soft { animation-name: b-focus; animation-range: 0 calc(var(--prelude-d) * 0.3); }
     .b-chart .cue { animation-name: b-cue; }
     .b-chart .ink { animation-name: b-ink; } /* the letters go before the dark, so the O's rim never fills the screen */
-    .b-rise { animation: b-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
     .b-drift-l, .b-drift-r { transform-origin: bottom; }
     .b-drift-l { animation: b-drift-l linear both; animation-timeline: scroll(root); animation-range: var(--prelude-d) calc(var(--prelude-d) + 70svh); }
     .b-drift-r { animation: b-drift-r linear both; animation-timeline: scroll(root); animation-range: var(--prelude-d) calc(var(--prelude-d) + 70svh); }
   }
 }
-@keyframes b-rise { from { translate: 0 2rem; opacity: 0.4; } }
 @keyframes b-drift-l { to { translate: -18% 0; rotate: -4deg; } }
 @keyframes b-drift-r { to { translate: 18% 0; rotate: 4deg; } }
 @keyframes b-focus { to { filter: none; } }

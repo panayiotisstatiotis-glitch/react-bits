@@ -25,7 +25,7 @@ export default function Header({ t, locale }: { t: Dict; locale: Locale }) {
       <div className="ml-auto text-sm font-bold md:ml-0 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center [&_a]:justify-center [&_a]:rounded-full [&_a]:text-accent [&_a:hover]:bg-umber [&_p]:flex [&_p]:items-center [&_span]:px-2 [&_span]:text-taupe">
         <LangLinks locale={locale} label={t.footer.language} base="/b" />
       </div>
-      <a href={SHOP.phoneHref} className="hidden min-h-11 items-center gap-2 rounded-full gloss-gold px-5 text-sm font-bold text-obsidian transition hover:brightness-110 md:inline-flex">
+      <a href={SHOP.phoneHref} className="hidden min-h-11 items-center gap-2 rounded-full gloss-gold px-5 text-sm font-bold text-obsidian transition-[transform,background-color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] hover:brightness-110 md:inline-flex">
         <Phone aria-hidden="true" className="size-4" />
         {t.visit.call}
       </a>

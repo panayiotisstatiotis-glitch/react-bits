@@ -42,10 +42,10 @@ const STYLES = `
 .cinematic-footer-wrapper, .cinematic-footer-wrapper * { box-sizing: border-box; }
 .cinematic-footer-wrapper :where(a) { text-decoration: none; }
 
-/* scale, not transform: Tailwind v4 centres the glow with the translate property, and a transform here would move it twice. */
+/* Opacity only: scaling an 80px-blurred shape forever costs a repaint every frame. */
 @keyframes footer-breathe {
-  0% { scale: 1; opacity: 0.6; }
-  100% { scale: 1.1; opacity: 1; }
+  0% { opacity: 0.6; }
+  100% { opacity: 1; }
 }
 
 @keyframes footer-scroll-marquee {
@@ -96,11 +96,13 @@ const STYLES = `
   border: 1px solid var(--pill-border);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  transition: background 0.4s, border-color 0.4s, box-shadow 0.4s, color 0.4s;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
+/* The blur behind is recomputed every frame while a pill follows the mouse, so a hovered (moving) pill drops it. */
 .footer-glass-pill:hover {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   background: linear-gradient(145deg, var(--pill-bg-1-hover) 0%, var(--pill-bg-2-hover) 100%);
   border-color: var(--pill-border-hover);
   box-shadow:
@@ -161,8 +163,6 @@ const MagneticButton = React.forwardRef<HTMLElement, MagneticButtonProps>(
           gsap.to(element, {
             x: x * 0.4,
             y: y * 0.4,
-            rotationX: -y * 0.15,
-            rotationY: x * 0.15,
             scale: 1.05,
             ease: "power2.out",
             duration: 0.4,
@@ -173,11 +173,9 @@ const MagneticButton = React.forwardRef<HTMLElement, MagneticButtonProps>(
           gsap.to(element, {
             x: 0,
             y: 0,
-            rotationX: 0,
-            rotationY: 0,
             scale: 1,
-            ease: "elastic.out(1, 0.3)",
-            duration: 1.2,
+            ease: "power3.out", // no force was applied, so no bounce
+            duration: 0.5,
           });
         };
 
@@ -287,8 +285,8 @@ export function CinematicFooter({
           scrollTrigger: {
             trigger: wrapperRef.current,
             start: "top 40%",
-            end: "bottom bottom",
-            scrub: 1,
+            end: "top 25%", // done while the footer is still arriving: its actions never wait
+            scrub: true, // tied to the scroll, no catch-up lag
           },
         }
       );
@@ -332,7 +330,7 @@ export function CinematicFooter({
           </div>
 
           {/* 1. Diagonal Sleek Marquee (Top of footer, below the site's sticky header) */}
-          <div aria-hidden="true" className="footer-marquee absolute top-[calc(var(--header-h)+1.5rem)] left-0 w-full overflow-hidden border-y border-border/50 bg-background/60 backdrop-blur-md py-4 z-10 -rotate-2 scale-110 shadow-2xl">
+          <div aria-hidden="true" className="footer-marquee absolute top-[calc(var(--header-h)+1.5rem)] left-0 w-full overflow-hidden border-y border-border/50 bg-background/85 py-4 z-10 -rotate-2 scale-110 shadow-2xl">
             <div className="flex w-max animate-footer-scroll-marquee text-xs md:text-sm font-bold tracking-[0.3em] text-muted-foreground uppercase">
               <MarqueeItem items={marquee} />
               <MarqueeItem items={marquee} />
@@ -392,7 +390,7 @@ export function CinematicFooter({
               aria-label={backToTopLabel}
               className="w-12 h-12 rounded-full footer-glass-pill flex items-center justify-center text-muted-foreground hover:text-foreground group order-2 md:order-3"
             >
-              <ArrowUp aria-hidden="true" className="w-5 h-5 transform group-hover:-translate-y-1.5 transition-transform duration-300" />
+              <ArrowUp aria-hidden="true" className="w-5 h-5 transform group-hover:-translate-y-1.5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]" />
             </MagneticButton>
 
           </div>
