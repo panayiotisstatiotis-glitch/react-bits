@@ -620,3 +620,21 @@ test('B on desktop: visit actions on one row, current language marked, nav hover
   assert.equal(await page.locator('header nav a').first().evaluate((e) => getComputedStyle(e).transitionDuration), '0.15s')
   await page.close()
 })
+
+test('B on computers: the header Call button shows the number, and the header still fits on one line', async () => {
+  for (const [w, l] of [[1440, 'en'], [1280, 'ru'], [1280, 'el'], [1024, 'ru'], [768, 'ru']]) {
+    const page = await browser.newPage({ viewport: { width: w, height: 800 } })
+    await page.goto(`${BASE}/b/${l}/`)
+    const call = page.locator(`header a[href="${SHOP.phoneHref}"]`)
+    const r = await call.evaluate((a) => ({ text: a.innerText, h: a.getBoundingClientRect().height }))
+    if (w >= 1280) assert.ok(r.text.includes(SHOP.phone), `${w} ${l}: number shown (${r.text})`)
+    assert.ok(r.h < 50, `${w} ${l}: Call stays on one line (${r.h}px)`)
+    const hh = await page.locator('header').evaluate((h) => h.getBoundingClientRect().height)
+    assert.ok(hh < 80, `${w} ${l}: nothing in the header wraps (${hh}px)`)
+    const tall = await page.locator('header a').evaluateAll((as) => as.filter((a) => a.offsetParent && a.getBoundingClientRect().height > 48).map((a) => a.innerText))
+    assert.deepEqual(tall, [], `${w} ${l}: header links on two lines`)
+    const over = await page.evaluate(() => { const h = document.querySelector('header'); return h.scrollWidth > h.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth })
+    assert.equal(over, false, `${w} ${l}: header overflows`)
+    await page.close()
+  }
+})
