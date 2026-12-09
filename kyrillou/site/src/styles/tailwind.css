@@ -15,8 +15,23 @@
   --color-accent: #e3b778;
 }
 
+/* Hover styles only for a real mouse: touch fakes a hover on tap and leaves it stuck (some Androids claim hover with a coarse pointer). */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { @slot; }
+  }
+}
+
 @layer base {
-  :root { color-scheme: dark; }
+  :root { color-scheme: dark; --top-gap: max(0.75rem, env(safe-area-inset-top, 0px)); }
+  /* Phones: no grey flash on tap (links dim instead), no font inflation in landscape. */
+  html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* viewport-fit=cover puts the page under the notch in landscape; the page pads itself back out. */
+  body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+  /* No double-tap-zoom wait on controls; controls don't select their label on a long press (links keep their callout). */
+  :where(a, button, [role="button"]) { touch-action: manipulation; }
+  :where(button) { user-select: none; -webkit-user-select: none; }
+  :where(a:not([class*="active:"]), button):active { opacity: 0.7; }
   html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 1.5rem); }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
@@ -67,10 +82,10 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     :root { --prelude-d: 90svh; }
-    /* The header sits 0.75rem down and is 3.5rem tall (4.5rem from md), so the opening sticks where it starts. */
+    /* The header sits --top-gap down and is 3.5rem tall (4.5rem from md), so the opening sticks where it starts. */
     .b-prelude::after { content: ''; display: block; height: var(--prelude-d); }
-    .b-prelude > section { --hold: 4.25rem; position: sticky; top: var(--hold); }
-    @media (min-width: 48rem) { .b-prelude > section { --hold: calc(0.75rem + var(--header-h)); } }
+    .b-prelude > section { --hold: calc(var(--top-gap) + 3.5rem); position: sticky; top: var(--hold); }
+    @media (min-width: 48rem) { .b-prelude > section { --hold: calc(var(--top-gap) + var(--header-h)); } }
     /* The chart covers the screen while the opening is held, then scrolls away with it: it never rests over the page. */
     .b-chart { position: absolute; top: calc(-1 * var(--hold)); left: 50%; width: 100vw; height: 100svh; translate: -50% 0; z-index: 30; display: grid; place-items: center; pointer-events: none; color: var(--color-bone); }
     .b-prelude:has(:focus-visible) .b-chart { display: none; } /* tabbing into the opening lifts the chart, so focus is never hidden */

@@ -12,7 +12,7 @@ import { btn } from './ui.ts'
  */
 export default function ActionBar({ t }: { t: Dict }) {
   return (
-    <div data-action-bar className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 order-last mx-3 mb-3 mt-12 rounded-[1.75rem] border border-accent/20 gloss p-2 md:hidden">
+    <div data-action-bar className="select-none sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 order-last mx-3 mb-3 mt-12 rounded-[1.75rem] border border-accent/20 gloss p-2 md:hidden">
       <a href="#visit" className="flex min-h-8 items-center justify-center gap-1.5 px-3 pb-1 text-xs font-semibold text-taupe [&_p]:m-0">
         <Clock aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
         <OpenNow strings={t.openNow} days={t.days} />

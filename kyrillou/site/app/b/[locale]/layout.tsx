@@ -8,7 +8,7 @@ import { opticianJsonLd } from '../../../src/lib/seo.ts'
 // Site B: its own root layout, so none of the main site's CSS or opening script loads here.
 export { generateMetadata, generateStaticParams } from '../../../src/lib/meta.ts'
 export const dynamicParams = false
-export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#0e0c0a' }
+export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#0e0c0a', colorScheme: 'dark' } // one dark look, so one bar colour
 
 export default async function Layout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const locale = (await params).locale as Locale

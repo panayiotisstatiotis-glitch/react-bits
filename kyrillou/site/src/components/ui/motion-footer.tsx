@@ -60,7 +60,7 @@ const STYLES = `
 .animate-footer-scroll-marquee {
   animation: footer-scroll-marquee 40s linear infinite;
 }
-.footer-marquee:hover .animate-footer-scroll-marquee { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) { .footer-marquee:hover .animate-footer-scroll-marquee { animation-play-state: paused; } }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-footer-breathe, .animate-footer-scroll-marquee { animation: none; }
@@ -88,6 +88,8 @@ const STYLES = `
 
 /* Glass Pill Theming (transform is left out of the transition: GSAP moves the pills) */
 .footer-glass-pill {
+  user-select: none;
+  -webkit-user-select: none;
   background: linear-gradient(145deg, var(--pill-bg-1) 0%, var(--pill-bg-2) 100%);
   box-shadow:
       0 10px 30px -10px var(--pill-shadow),
@@ -99,6 +101,7 @@ const STYLES = `
   transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) { /* touch fakes a hover on tap and leaves it stuck */
 /* The blur behind is recomputed every frame while a pill follows the mouse, so a hovered (moving) pill drops it. */
 .footer-glass-pill:hover {
   backdrop-filter: none;
@@ -109,6 +112,7 @@ const STYLES = `
       0 20px 40px -10px var(--pill-shadow-hover),
       inset 0 1px 1px var(--pill-highlight-hover);
   color: var(--foreground);
+}
 }
 
 /* Giant Background Text Masking */
@@ -313,7 +317,7 @@ export function CinematicFooter({
         onFocus={(e) => { if (e.target.matches(":focus-visible")) wrapperRef.current?.scrollIntoView({ block: "end" }); }}
       >
         {/* The actual footer stays fixed to the viewport underneath everything */}
-        <footer className="fixed bottom-0 left-0 flex h-svh w-full flex-col justify-between overflow-hidden bg-background text-foreground cinematic-footer-wrapper">
+        <footer className="fixed bottom-0 left-0 flex h-svh w-full pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] flex-col justify-between overflow-hidden bg-background text-foreground cinematic-footer-wrapper">
 
           {/* Ambient Light & Grid Background */}
           <div className="footer-aurora absolute left-1/2 top-1/2 h-[60vh] w-[80vw] -translate-x-1/2 -translate-y-1/2 animate-footer-breathe rounded-[50%] blur-[80px] pointer-events-none z-0" />
@@ -370,7 +374,7 @@ export function CinematicFooter({
           </div>
 
           {/* 3. Bottom Bar (phones: badge and back-to-top share a row, copyright below) */}
-          <div className="relative z-20 w-full pb-6 md:pb-8 px-6 md:px-12 flex flex-wrap md:flex-nowrap items-center justify-center md:justify-between gap-x-4 gap-y-3 md:gap-6">
+          <div className="relative z-20 w-full pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.75rem))] md:pb-[max(2rem,calc(env(safe-area-inset-bottom)+0.75rem))] px-6 md:px-12 flex flex-wrap md:flex-nowrap items-center justify-center md:justify-between gap-x-4 gap-y-3 md:gap-6">
 
             {/* Copyright */}
             <div className="text-muted-foreground text-[10px] md:text-xs font-semibold tracking-widest uppercase order-3 basis-full md:basis-auto md:order-1 text-center text-balance">

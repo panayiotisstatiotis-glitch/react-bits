@@ -8,7 +8,7 @@ const NAV = ['collections', 'optometrist', 'reviews', 'visit'] as const
 /** A lacquered pill floating over the page: the name, the sections and Call (wide screens), EN / ΕΛ. */
 export default function Header({ t, locale }: { t: Dict; locale: Locale }) {
   return (
-    <header className="sticky top-3 z-50 mx-3 mt-3 flex h-14 items-center gap-6 rounded-full gloss pl-4 pr-2 md:mx-auto md:h-[var(--header-h)] md:max-w-6xl md:pl-6">
+    <header className="sticky top-[var(--top-gap)] z-50 mx-3 mt-[var(--top-gap)] flex select-none h-14 items-center gap-6 rounded-full gloss pl-4 pr-2 md:mx-auto md:h-[var(--header-h)] md:max-w-6xl md:pl-6">
       <a href="#top" lang={enLang(locale)} className="flex items-center gap-2.5 text-[1.05rem] font-extrabold tracking-tight">
         <span aria-hidden="true" className="h-6 w-4 rounded-t-full rounded-b-sm gloss-gold" />
         {SHOP.name}
@@ -22,7 +22,7 @@ export default function Header({ t, locale }: { t: Dict; locale: Locale }) {
           ))}
         </ul>
       </nav>
-      <div className="ml-auto text-sm font-bold md:ml-0 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center [&_a]:justify-center [&_a]:rounded-full [&_a]:text-accent [&_a:hover]:bg-umber [&_p]:flex [&_p]:items-center [&_span]:px-2 [&_span]:text-taupe">
+      <div className="ml-auto text-sm font-bold md:ml-0 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center [&_a]:justify-center [&_a]:rounded-full [&_a]:text-accent [&_a]:hover:bg-umber [&_p]:flex [&_p]:items-center [&_span]:px-2 [&_span]:text-taupe">
         <LangLinks locale={locale} label={t.footer.language} base="/b" />
       </div>
       <a href={SHOP.phoneHref} className="hidden min-h-11 items-center gap-2 rounded-full gloss-gold px-5 text-sm font-bold text-obsidian transition-[transform,background-color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] hover:brightness-110 md:inline-flex">

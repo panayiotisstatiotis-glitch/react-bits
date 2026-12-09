@@ -569,3 +569,40 @@ test('B motion review: footer actions arrive early with no lag; calm hovers; tap
   assert.equal(await page.locator('#collections picture').first().evaluate((p) => getComputedStyle(p).animationName), 'none')
   await page.close()
 })
+
+test('B on phones: no tap flash or tap delay, controls not text-selectable, hovers only for a real mouse, clear of the notch', async () => {
+  const ctx = await browser.newContext({ ...require('playwright').devices['iPhone 14'] })
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/b/en/`)
+  const s = await page.evaluate(() => {
+    const cs = (sel) => getComputedStyle(document.querySelector(sel))
+    const css = [...document.styleSheets].flatMap((sh) => { try { return [...sh.cssRules] } catch { return [] } })
+    const text = (r) => r.cssText
+    const all = (rules) => rules.flatMap((r) => [r, ...(r.cssRules ? all([...r.cssRules]) : [])])
+    const rules = all(css)
+    // every :hover rule must sit inside a media rule asking for hover and a fine pointer
+    const hoverOk = rules.filter((r) => r.selectorText?.includes(':hover')).every((r) => {
+      for (let p = r.parentRule; p; p = p.parentRule) if (p.conditionText?.includes('pointer: fine') && p.conditionText.includes('hover: hover')) return true
+      return false
+    })
+    return {
+      tap: cs('html').webkitTapHighlightColor,
+      touch: cs('[data-action-bar] a[href^="tel:"]').touchAction,
+      select: cs('[data-action-bar] a[href^="tel:"]').userSelect,
+      callout: cs('[data-action-bar] a[href^="tel:"]').webkitTouchCallout ?? 'default',
+      hoverOk,
+      sides: rules.some((r) => r.selectorText === 'body' && /safe-area-inset-left/.test(text(r))),
+      footerBottom: /safe-area-inset-bottom/.test(document.querySelector('footer > div:last-child')?.className ?? ''),
+      scheme: document.querySelector('meta[name="color-scheme"]')?.content,
+    }
+  })
+  await ctx.close()
+  assert.equal(s.tap, 'rgba(0, 0, 0, 0)', 'no grey tap flash')
+  assert.equal(s.touch, 'manipulation', 'no tap delay')
+  assert.equal(s.select, 'none', 'a long press does not select the Call label')
+  assert.notEqual(s.callout, 'none', 'but the phone link keeps its Copy / Add to contacts callout')
+  assert.ok(s.hoverOk, 'every hover rule is for a hovering, fine pointer only')
+  assert.ok(s.sides, 'the page pads itself clear of the notch in landscape')
+  assert.ok(s.footerBottom, 'the footer bottom bar clears the home indicator')
+  assert.equal(s.scheme, 'dark')
+})
