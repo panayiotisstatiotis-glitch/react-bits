@@ -122,3 +122,21 @@
   82.5% { transform: translate(10px, -75px) scale(36); }
   100% { transform: translate(14px, -113px) scale(120); }
 }
+
+/* The tablet Menu panel grows from under its button (top right) and fades back faster than it opened. */
+.b-menu {
+  position: fixed; inset: auto; top: calc(var(--top-gap) + var(--header-h) + 0.5rem); right: 0.5rem; margin: 0;
+  min-width: 15rem; padding: 0.5rem; color: var(--foreground);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent); border-radius: 1.5rem;
+  transform-origin: top right;
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 180ms allow-discrete, display 180ms allow-discrete;
+}
+.b-menu:not(:popover-open) { opacity: 0; transform: scale(0.97) translateY(-4px); transition-duration: 120ms; }
+@starting-style { .b-menu:popover-open { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+.b-menu::backdrop { background: transparent; }
+.b-menu a { display: flex; align-items: center; min-height: 3rem; padding: 0 1rem; border-radius: 1rem; font-weight: 600; transition: color 150ms ease-out, background-color 150ms ease-out; }
+.b-menu a:active { background: var(--color-umber); }
+@media (hover: hover) and (pointer: fine) { .b-menu a:hover { color: var(--color-accent); background: var(--color-umber); } }
+/* The brief: reduced motion means still, so the panel just appears and disappears. */
+@media (prefers-reduced-motion: reduce) { .b-menu, .b-menu:not(:popover-open) { transition: none; transform: none; } }
