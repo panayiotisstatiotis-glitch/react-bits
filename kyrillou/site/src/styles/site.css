@@ -237,7 +237,9 @@ address { font-style: normal; }
   .marquee li::after { content: '·' / ''; margin-inline-start: .5em; color: var(--taupe); }
   .marquee ul[aria-hidden] { display: flex; }
   .marquee-pause { display: inline-flex; }
-  .marquee:hover .marquee-track, .brands:has(.marquee-pause :checked) .marquee-track { animation-play-state: paused; }
+  .brands:has(.marquee-pause :checked) .marquee-track { animation-play-state: paused; }
+  /* A tap is not a hover: on touch the pause button stops it, so a tap can't leave it stuck. */
+  @media (hover: hover) and (pointer: fine) { .marquee:hover .marquee-track { animation-play-state: paused; } }
 }
 @keyframes marquee { to { transform: translateX(-50%); } }
 

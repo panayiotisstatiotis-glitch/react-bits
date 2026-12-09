@@ -638,3 +638,22 @@ test('B on computers: the header Call button shows the number, and the header st
     await page.close()
   }
 })
+
+test('A on phones: hovers only for a real mouse, and the phone knows the page is dark', async () => {
+  const ctx = await browser.newContext({ ...require('playwright').devices['iPhone 14'] })
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/en/`)
+  const ungated = await page.evaluate(() => {
+    const out = []
+    const walk = (rules, gated) => { for (const r of rules) {
+      if (r.media) walk(r.cssRules, gated || (/hover:\s*hover/.test(r.media.mediaText) && /pointer:\s*fine/.test(r.media.mediaText)))
+      else if (r.cssRules && !r.selectorText) walk(r.cssRules, gated)
+      else if (r.selectorText && /:hover/.test(r.selectorText) && !gated) out.push(r.selectorText)
+    } }
+    for (const s of document.styleSheets) { try { walk(s.cssRules, false) } catch {} }
+    return out
+  })
+  assert.deepEqual(ungated, [], 'every hover rule is for a hovering, fine pointer only')
+  assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'dark')
+  await ctx.close()
+})

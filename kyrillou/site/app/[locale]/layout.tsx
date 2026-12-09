@@ -11,7 +11,7 @@ export const dynamicParams = false
 export { generateMetadata, generateStaticParams } from '../../src/lib/meta.ts'
 
 // Edge to edge under the notch (site.css pads content back with env()); the bar matches the page top.
-export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#0e0c0a' }
+export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#0e0c0a', colorScheme: 'dark' }
 
 // Runs before first paint, once per visit: marks the opening to play (site.css, "Opening").
 // A click, key or wheel fast-forwards it; nothing on the page waits for it.
