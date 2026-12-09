@@ -19,7 +19,7 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
   const latin = `${SHOP.street}, ${SHOP.city} ${SHOP.postcode}, ${SHOP.country}`
   const latinLang = enLang(locale)
   return (
-    <section id="visit" aria-labelledby="b-visit" className="mx-auto grid max-w-6xl gap-14 px-5 py-20 md:grid-cols-[1.25fr_1fr] md:items-center md:gap-16 md:px-6 md:py-28">
+    <section id="visit" aria-labelledby="b-visit" className="mx-auto grid max-w-6xl gap-14 px-5 py-20 md:grid-cols-[1fr_300px] md:items-center md:gap-16 md:px-6 md:py-28">
       <div>
         <h2 id="b-visit" className="text-[clamp(2.25rem,5vw,3.75rem)] font-extrabold leading-none tracking-tight">{t.visit.title}</h2>
         <div className="mt-6 inline-flex items-center gap-2 rounded-full gloss px-4 py-2 text-sm font-semibold text-accent [&_p]:m-0">
@@ -48,8 +48,8 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
             <Phone aria-hidden="true" className="size-5" />
             {t.visit.call} {SHOP.phone}
           </a>
-          <a href={SHOP.instagram} lang={latinLang} className={btn.secondary}>{t.visit.instagram}</a>
         </div>
+        <a href={SHOP.instagram} lang={latinLang} className="mt-4 inline-flex min-h-11 items-center font-semibold text-accent underline decoration-accent/40 underline-offset-4 transition-colors duration-150 ease-out hover:decoration-accent">{t.visit.instagram}</a>
       </div>
       <figure className="mx-auto w-[min(70vw,300px)]">
         <Arch photo={photo('shopfront')} locale={locale} sizes="300px" />

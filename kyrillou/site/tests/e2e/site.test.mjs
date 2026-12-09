@@ -606,3 +606,17 @@ test('B on phones: no tap flash or tap delay, controls not text-selectable, hove
   assert.ok(s.footerBottom, 'the footer bottom bar clears the home indicator')
   assert.equal(s.scheme, 'dark')
 })
+
+test('B on desktop: visit actions on one row, current language marked, nav hover fades', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await page.goto(`${BASE}/b/en/`)
+  const tops = await page.locator('#visit .flex.flex-wrap > a').evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().top)))
+  assert.equal(new Set(tops).size, 1, `visit buttons wrap: ${tops}`)
+  assert.equal(await page.locator(`#visit a[href="${SHOP.instagram}"]`).count(), 1, 'Instagram still linked in Find us')
+  const cur = await page.locator('header [aria-current]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])
+  assert.equal(cur[0], 'rgb(43, 34, 27)', 'current language sits on an umber pill')
+  const other = await page.locator('header .lang a').first().evaluate((e) => getComputedStyle(e).color)
+  assert.equal(other, 'rgb(163, 152, 134)', 'other languages quiet until hovered')
+  assert.equal(await page.locator('header nav a').first().evaluate((e) => getComputedStyle(e).transitionDuration), '0.15s')
+  await page.close()
+})
