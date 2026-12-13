@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "test": "node --test tests/build.test.ts tests/hours.test.ts tests/seo.test.ts",
+    "test": "node --test tests/build.test.ts tests/frames.test.ts tests/hours.test.ts tests/seo.test.ts",
     "e2e": "NODE_PATH=$(npm root -g) node --test tests/e2e/site.test.mjs"
   },
   "dependencies": {

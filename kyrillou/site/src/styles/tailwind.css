@@ -136,6 +136,7 @@
 @starting-style { .b-menu:popover-open { opacity: 0; transform: scale(0.97) translateY(-4px); } }
 .b-menu::backdrop { background: transparent; }
 .b-menu a { display: flex; align-items: center; min-height: 3rem; padding: 0 1rem; border-radius: 1rem; font-weight: 600; transition: color 150ms ease-out, background-color 150ms ease-out; }
+.b-menu a[aria-current] { color: var(--color-accent); }
 .b-menu a:active { background: var(--color-umber); }
 @media (hover: hover) and (pointer: fine) { .b-menu a:hover { color: var(--color-accent); background: var(--color-umber); } }
 /* The brief: reduced motion means still, so the panel just appears and disappears. */

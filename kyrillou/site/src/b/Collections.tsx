@@ -3,7 +3,7 @@ import { PHOTOS } from '../content/photos.ts'
 import type { Dict, Locale } from '../i18n/index.ts'
 import { cn } from '../lib/utils.ts'
 import Arch from './Arch.tsx'
-import { arch } from './ui.ts'
+import { arch, btn } from './ui.ts'
 
 const GROUPS = [
   { id: 'optical', Icon: Glasses },
@@ -35,6 +35,7 @@ export default function Collections({ t, locale }: { t: Dict; locale: Locale }) 
           </div>
         ))}
       </div>
+      <a href={`/b/${locale}/shop/`} className={cn(btn.secondary, 'mt-10 text-center')}>{t.shop.see}</a>
     </section>
   )
 }

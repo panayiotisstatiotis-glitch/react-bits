@@ -11,6 +11,7 @@ import { SHOP } from '../../src/lib/shop.ts'
 import { getDict } from '../../src/i18n/index.ts'
 import { BRANDS } from '../../src/content/brands.ts'
 import { PHOTOS } from '../../src/content/photos.ts'
+import { SITE_URL } from '../../src/lib/seo.ts'
 const GOOGLE = SHOP.googleDirections
 const APPLE = SHOP.appleDirections
 const DESKTOP = { width: 1280, height: 800 }
@@ -658,7 +659,7 @@ test('A on phones: hovers only for a real mouse, and the phone knows the page is
   await ctx.close()
 })
 
-test('B on tablets: a Menu button opens the four sections under it, and a section link closes it', async () => {
+test('B on tablets: a Menu button opens the shop and the four sections under it, and a section link closes it', async () => {
   const page = await browser.newPage({ viewport: { width: 820, height: 1000 } })
   await page.goto(`${BASE}/b/ru/`)
   const btn = page.locator('header button', { hasText: 'Меню' })
@@ -668,7 +669,7 @@ test('B on tablets: a Menu button opens the four sections under it, and a sectio
   const menu = page.locator('#b-menu')
   await page.waitForTimeout(250)
   assert.ok(await menu.evaluate((m) => m.matches(':popover-open')), 'menu opens')
-  assert.deepEqual(await menu.locator('a').allTextContents(), ['Коллекции', 'Оптометрист', 'Отзывы', 'Как нас найти'])
+  assert.deepEqual(await menu.locator('a').allTextContents(), ['Магазин', 'Коллекции', 'Оптометрист', 'Отзывы', 'Как нас найти'])
   const [b, m] = await Promise.all([btn.boundingBox(), menu.boundingBox()])
   assert.ok(m.y >= b.y + b.height && m.y - (b.y + b.height) < 24, `menu sits just under the button (${m.y} vs ${b.y + b.height})`)
   assert.ok(Math.abs(m.x + m.width - (b.x + b.width)) < 2, 'menu lines up with the button’s right edge')
@@ -681,5 +682,81 @@ test('B on tablets: a Menu button opens the four sections under it, and a sectio
     await page.setViewportSize({ width: w, height: 900 })
     assert.equal(await btn.isVisible(), false, `no Menu button at ${w}px`)
   }
+  await page.close()
+})
+
+const SALE = 'versace-ve2287-1002-87'
+
+test('B shop: every frame, a brand filter, sale prices and a photo placeholder', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/shop/`)
+  assert.equal(await page.title(), 'Shop · Kyrillou Eyecare')
+  assert.equal(await page.locator('h1').innerText(), 'Shop')
+  const cards = page.locator('#frames a')
+  assert.equal(await cards.count(), 60)
+  const gucci = page.getByRole('button', { name: /^Gucci/ })
+  await gucci.click()
+  assert.equal(await cards.count(), 9)
+  assert.equal(await gucci.getAttribute('aria-pressed'), 'true')
+  assert.ok(await page.getByText('Showing 9', { exact: true }).isVisible())
+  await page.getByRole('button', { name: /^All/ }).click()
+  assert.equal(await cards.count(), 60)
+  const sale = page.locator(`#frames a[href="/b/en/shop/${SALE}/"]`)
+  const text = await sale.innerText()
+  for (const s of ['Versace', 'VE2287', '€244', '−30%', 'Photo coming soon']) assert.ok(text.includes(s), `${s} in ${text}`)
+  assert.ok((await sale.locator('del').innerText()).includes('€349'))
+  assert.equal(await page.locator('footer').count(), 1, 'the site footer closes the shop too')
+  await page.close()
+})
+
+test('B frame page: name, prices, Call to reserve, details, and the same frame in other languages', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/shop/${SALE}/`)
+  assert.equal(await page.title(), 'Versace VE2287 · Kyrillou Eyecare')
+  assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' '), 'Versace VE2287')
+  const main = page.locator('main')
+  const text = await main.innerText()
+  for (const s of ['€244', '€349', '−30%', '1002/87', 'Gold frame, grey lenses', 'Photo coming soon', 'Call to reserve']) assert.ok(text.includes(s), s)
+  assert.ok(await main.locator(`a[href="${SHOP.phoneHref}"]:visible`).first().isVisible(), 'Call to reserve')
+  assert.ok(await main.locator(`a[href="${GOOGLE}"]`).isVisible(), 'Directions')
+  assert.equal(await main.locator('a[href="/b/en/shop/"]').count(), 1, 'back to the shop')
+  assert.equal(await page.locator('header a[hreflang="ru"]').getAttribute('href'), `/b/ru/shop/${SALE}/`)
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), `${SITE_URL}/b/en/shop/${SALE}/`)
+  await page.close()
+})
+
+test('B shop on phones: Call to reserve stays at hand, and nothing scrolls sideways', async () => {
+  const ctx = await browser.newContext({ ...require('playwright').devices['iPhone 14'] })
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/b/en/shop/${SALE}/`)
+  const call = page.locator(`main a[href="${SHOP.phoneHref}"]:visible`)
+  assert.equal(await call.count(), 1, 'one Call to reserve on phones, in the bar')
+  const h = page.viewportSize().height
+  assert.ok((await call.boundingBox()).y + 48 <= h, 'on the first screen')
+  await page.mouse.wheel(0, 500)
+  await page.waitForTimeout(300)
+  const box = await call.boundingBox()
+  assert.ok(box.y > 0 && box.y + box.height <= h, 'and still on screen after scrolling')
+  await ctx.close()
+  const small = await browser.newPage({ viewport: { width: 320, height: 640 } })
+  for (const path of ['/b/ru/shop/', '/b/ru/shop/ray-ban-rb4940-6834-87/', '/b/el/shop/', `/b/el/shop/${SALE}/`]) {
+    await small.goto(BASE + path)
+    assert.equal(await small.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, path)
+  }
+  await small.close()
+})
+
+test('B leads to the shop from the header and Collections; on the shop the sections lead home', async () => {
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/`)
+  assert.equal(await page.locator('header nav a[href="/b/en/shop/"]').innerText(), 'Shop')
+  await page.goto(`${BASE}/b/en/shop/`)
+  assert.equal(await page.locator('header nav a[href="/b/en/shop/"]').getAttribute('aria-current'), 'page')
+  assert.equal(await page.locator('header nav a[href="/b/en/#collections"]').count(), 1)
+  assert.equal(await page.locator('header a', { hasText: 'Kyrillou Eyecare' }).getAttribute('href'), '/b/en/')
+  assert.equal(await page.locator('header a[hreflang="el"]').getAttribute('href'), '/b/el/shop/')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${BASE}/b/en/`)
+  assert.ok(await page.locator('#collections a[href="/b/en/shop/"]').isVisible(), 'phones get in from Collections')
   await page.close()
 })

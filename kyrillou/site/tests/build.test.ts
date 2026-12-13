@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { FRAMES } from '../src/content/frames.ts'
 
 const read = (p: string) => readFileSync(new URL(`../out/${p}`, import.meta.url), 'utf8')
 
@@ -23,3 +24,10 @@ test('ru pages, on both sites, with Latin names marked as English', () => {
 })
 test('root redirects to /en', () => assert.match(read('index.html'), /http-equiv="refresh"[^>]*\/en\//))
 test('404 page exists', () => assert.ok(read('404.html').includes('Kyrillou Eyecare')))
+test('site B has a shop page and a page for every frame, in every language', () => {
+  for (const l of ['en', 'el', 'ru']) {
+    assert.match(read(`b/${l}/shop/index.html`), new RegExp(`<html lang="${l}"`))
+    const missing = FRAMES.filter((f) => !existsSync(new URL(`../out/b/${l}/shop/${f.slug}/index.html`, import.meta.url)))
+    assert.deepEqual(missing.map((f) => f.slug), [], l)
+  }
+})

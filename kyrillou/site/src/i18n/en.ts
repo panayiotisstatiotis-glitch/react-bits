@@ -13,6 +13,7 @@ const en = {
   },
   nav: {
     label: 'Sections',
+    shop: 'Shop',
     collections: 'Collections',
     brands: 'Brands',
     optometrist: 'Optometrist',
@@ -64,6 +65,25 @@ const en = {
   footer: { title: 'Contact, hours and language', language: 'Language', tiktok: 'TikTok', facebook: 'Facebook', top: 'Back to top' },
   // Site B only (under /b).
   b: { inside: 'Take a look inside', sign: 'Look for the navy sign' },
+  // Site B's shop (under /b/<locale>/shop/).
+  shop: {
+    title: 'Shop',
+    intro: 'Every frame in the shop right now, with its price. Online ordering opens soon; to buy one today, call us or come in.',
+    see: 'See every frame and price',
+    all: 'All',
+    filter: 'Brand',
+    count: 'Showing {n}',
+    colour: 'Colour',
+    colourCode: 'Colour code',
+    size: 'Size',
+    mm: 'mm',
+    photoSoon: 'Photo coming soon',
+    reserve: 'Call to reserve',
+    soon: 'Online ordering opens soon. To buy this frame today, call us or visit the shop.',
+    back: 'Back to the shop',
+    was: 'Was',
+    now: 'Now',
+  },
 }
 
 export default en

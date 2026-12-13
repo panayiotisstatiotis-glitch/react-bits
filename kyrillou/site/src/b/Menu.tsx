@@ -1,10 +1,10 @@
 'use client'
 import { useEffect, useRef } from 'react'
 
-const NAV = ['collections', 'optometrist', 'reviews', 'visit'] as const
+export type NavLink = { href: string; label: string; current?: 'page' | 'true' }
 
-/** Tablets only (md–lg): the four sections behind one button, in a native popover that grows out from under it. */
-export default function Menu({ nav }: { nav: Record<(typeof NAV)[number] | 'menu', string> }) {
+/** Tablets only (md–lg): the shop and the four sections behind one button, in a native popover that grows out from under it. */
+export default function Menu({ label, links }: { label: string; links: NavLink[] }) {
   const btn = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
 
@@ -34,13 +34,13 @@ export default function Menu({ nav }: { nav: Record<(typeof NAV)[number] | 'menu
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
-        {nav.menu}
+        {label}
       </button>
       <div ref={panel} id="b-menu" popover="auto" className="b-menu gloss">
         <ul>
-          {NAV.map((id) => (
-            <li key={id}>
-              <a href={`#${id}`} onClick={() => panel.current?.hidePopover()}>{nav[id]}</a>
+          {links.map((l) => (
+            <li key={l.href}>
+              <a href={l.href} aria-current={l.current} onClick={() => panel.current?.hidePopover()}>{l.label}</a>
             </li>
           ))}
         </ul>

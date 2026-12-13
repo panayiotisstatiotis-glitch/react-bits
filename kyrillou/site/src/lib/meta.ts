@@ -3,6 +3,8 @@ import { locales, getDict, type Locale } from '../i18n/index.ts'
 import { SITE_URL } from './seo.ts'
 
 // Shared by both versions of the site (app/[locale] and app/b/[locale]). Site B keeps the main pages as canonical.
+const OG_LOCALE = { en: 'en_GB', el: 'el_GR', ru: 'ru_RU' } as const
+
 export const generateStaticParams = () => locales.map((locale) => ({ locale }))
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -20,9 +22,22 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       title: t.metaTitle,
       description: t.metaDescription,
       url: `/${locale}/`,
-      locale: { en: 'en_GB', el: 'el_GR', ru: 'ru_RU' }[locale],
+      locale: OG_LOCALE[locale],
       type: 'website',
     },
     twitter: { card: 'summary', title: t.metaTitle, description: t.metaDescription },
+  }
+}
+
+/** Site B's shop pages exist only on site B, so each is its own canonical, with the same page in every language. */
+export function shopMetadata(locale: Locale, path: string, title: string, description: string): Metadata {
+  const url = (l: Locale | 'x-default') => `/b/${l === 'x-default' ? 'en' : l}/${path}`
+  return {
+    metadataBase: new URL(SITE_URL),
+    title,
+    description,
+    alternates: { canonical: url(locale), languages: { en: url('en'), el: url('el'), ru: url('ru'), 'x-default': url('x-default') } },
+    openGraph: { title, description, url: url(locale), locale: OG_LOCALE[locale], type: 'website' },
+    twitter: { card: 'summary', title, description },
   }
 }
