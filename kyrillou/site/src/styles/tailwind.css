@@ -1,8 +1,10 @@
-/* Site B's stylesheet (imported by app/b/[locale]/layout.tsx only): Tailwind with its reset, in site A's colours, made glossy. */
+/* Site B's stylesheet (imported by app/b/[locale]/layout.tsx, and by app/admin/layout.tsx for the staff panel): Tailwind with its reset, in site A's colours, made glossy. */
 @import 'tailwindcss' source(none);
 @source '../b';
 @source '../components/ui';
 @source '../../app/b';
+@source '../admin';
+@source '../../app/admin';
 
 @theme {
   --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;

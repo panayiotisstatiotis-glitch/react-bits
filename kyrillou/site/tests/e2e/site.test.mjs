@@ -760,3 +760,13 @@ test('B leads to the shop from the header and Collections; on the shop the secti
   assert.ok(await page.locator('#collections a[href="/b/en/shop/"]').isVisible(), 'phones get in from Collections')
   await page.close()
 })
+
+test('B presses ease in: each transition covers the scale its press changes (Tailwind v4 scales with the scale property)', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  await page.goto(`${BASE}/b/en/shop/`)
+  const props = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).transitionProperty)
+  for (const sel of ['header a[href^="tel:"]', 'main a[href*="/shop/"] > div']) assert.match(await props(sel), /\bscale\b/, sel)
+  await page.goto(`${BASE}/b/en/`)
+  assert.match(await props('main a.gloss-gold'), /\bscale\b/, 'the shared gold button')
+  await page.close()
+})

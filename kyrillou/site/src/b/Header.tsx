@@ -36,7 +36,7 @@ export default function Header({ t, locale, path = '' }: { t: Dict; locale: Loca
       <div className="ml-auto text-sm font-bold md:ml-0 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center [&_a]:justify-center [&_a]:rounded-full [&_a]:text-taupe [&_a]:transition-colors [&_a]:duration-150 [&_a]:ease-out [&_a]:hover:text-accent [&_p]:flex [&_p]:items-center [&_span]:inline-flex [&_span]:min-h-8 [&_span]:items-center [&_span]:rounded-full [&_span]:bg-umber [&_span]:px-3 [&_span]:text-foreground">
         <LangLinks locale={locale} label={t.footer.language} base="/b" hash={path} />
       </div>
-      <a href={SHOP.phoneHref} className="hidden min-h-11 items-center gap-2 rounded-full gloss-gold px-5 text-sm font-bold text-obsidian transition-[transform,background-color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] hover:brightness-110 md:inline-flex">
+      <a href={SHOP.phoneHref} className="hidden min-h-11 items-center gap-2 rounded-full gloss-gold px-5 text-sm font-bold text-obsidian transition-[scale,background-color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] hover:brightness-110 md:inline-flex">
         <Phone aria-hidden="true" className="size-4" />
         {t.visit.call}
         {/* A computer may have nothing to dial with: the number lets people call from their phone. */}

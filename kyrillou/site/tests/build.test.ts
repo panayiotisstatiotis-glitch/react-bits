@@ -31,3 +31,10 @@ test('site B has a shop page and a page for every frame, in every language', () 
     assert.deepEqual(missing.map((f) => f.slug), [], l)
   }
 })
+test('the staff admin page is built, kept out of search engines, and says when it is not connected yet', () => {
+  const html = read('admin/index.html')
+  assert.match(html, /<html lang="en"/)
+  assert.match(html, /<meta name="robots" content="noindex, nofollow"/)
+  assert.ok(html.includes('The admin panel is not connected to the database yet.'), 'a build without the Supabase settings')
+  assert.match(read('robots.txt'), /Disallow: \/admin\//)
+})

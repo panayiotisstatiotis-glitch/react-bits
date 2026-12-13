@@ -1,4 +1,5 @@
-// A build of the site with sample photos, for the gallery tests (tests/e2e/gallery.test.mjs): out-fixture/, never published.
+// A build of the site with sample photos, for the gallery and admin tests (tests/e2e/): out-fixture/, never published.
+// Its admin panel talks to the test stand-in for Supabase (tests/e2e/fake-supabase.mjs) on 127.0.0.1:54321.
 // The samples are drawings marked "Sample photo", made here and put through the real export, so no real photo is needed.
 // The real build in out/ is set aside meanwhile and put back.
 import { execFileSync } from 'node:child_process'
@@ -32,7 +33,7 @@ execFileSync('node', ['scripts/frame-photos.mjs', src, path.join(tmp, 'frames'),
 const real = existsSync('out') ? 'out.real' : null
 if (real) { rmSync(real, { recursive: true, force: true }); renameSync('out', real) }
 try {
-  execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, FRAME_PHOTOS: path.join(tmp, 'frame-photos.json') } })
+  execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, FRAME_PHOTOS: path.join(tmp, 'frame-photos.json'), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' } })
   rmSync('out-fixture', { recursive: true, force: true })
   renameSync('out', 'out-fixture')
   cpSync(path.join(tmp, 'frames'), path.join('out-fixture', 'photos', 'frames'), { recursive: true })

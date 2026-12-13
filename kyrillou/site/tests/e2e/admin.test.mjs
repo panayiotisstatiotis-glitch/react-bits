@@ -1,0 +1,272 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const { chromium, devices } = require('playwright')
+import { startDb } from '../db/pg.mjs'
+import { startFakeSupabase } from './fake-supabase.mjs'
+import FRAMES from '../../src/content/frames.json' with { type: 'json' }
+
+// The staff admin panel (/admin) on the test build (npm run build:fixture → out-fixture/, which points it at
+// 127.0.0.1:54321): a stand-in for Supabase's web API there runs the real database functions on a test Postgres.
+const PORT = 4795
+const BASE = `http://127.0.0.1:${PORT}`
+const ADMIN = `${BASE}/admin/`
+const ELENI = { id: '00000000-0000-4000-8000-000000000001', email: 'eleni@example.com', password: 'counter-pass-1' }
+const MARIA = { id: '00000000-0000-4000-8000-000000000003', email: 'maria@example.com', password: 'counter-pass-2' }
+const OUTSIDER = { id: '00000000-0000-4000-8000-000000000002', email: 'someone@example.com', password: 'customer-pass-1' } // not on the staff list
+
+let db, apiDb, api, server, browser
+const one = async (sql, params) => (await db.admin.query(sql, params)).rows[0]
+const frameId = async (model, code) => (await one('select id from public.frames where model = $1 and color_code = $2', [model, code])).id
+const stock = async (model, code) => (await one('select stock from public.frames where model = $1 and color_code = $2', [model, code])).stock
+
+before(async () => {
+  assert.ok(existsSync('out-fixture/admin/index.html'), 'run npm run build:fixture first')
+  db = await startDb(54330)
+  await db.admin.query('insert into auth.users (id, email) values ($1, $2), ($3, $4), ($5, $6)',
+    [ELENI.id, ELENI.email, MARIA.id, MARIA.email, OUTSIDER.id, OUTSIDER.email])
+  await db.admin.query("insert into public.staff (user_id, name) values ($1, 'Eleni'), ($2, 'Maria')", [ELENI.id, MARIA.id])
+  apiDb = await db.connect()
+  api = await startFakeSupabase(54321, apiDb, Object.fromEntries([ELENI, MARIA, OUTSIDER].map((a) => [a.email, a])))
+  server = spawn('python3', ['-m', 'http.server', String(PORT), '-d', 'out-fixture', '-b', '127.0.0.1'], { stdio: 'ignore' })
+  for (let i = 0; i < 50; i++) {
+    try { const r = await fetch(ADMIN); await r.arrayBuffer(); if (r.ok) break } catch {}
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  browser = await chromium.launch()
+})
+after(async () => {
+  await browser?.close()
+  server?.kill()
+  api?.close()
+  await apiDb?.end() // before the database stops, or the dropped connection throws
+  await db?.stop()
+})
+
+const phone = async () => (await browser.newContext({ ...devices['iPhone 14'] })).newPage()
+async function signIn(page, who = ELENI) {
+  await page.goto(ADMIN)
+  await page.getByLabel('Email').fill(who.email)
+  await page.getByLabel('Password').fill(who.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+async function find(page, words) {
+  await page.getByRole('searchbox', { name: 'Search frames' }).fill(words)
+  return page.getByRole('list', { name: 'Frames' }).getByRole('listitem')
+}
+const done = async (page, text) => page.getByRole('status').filter({ hasText: text }).waitFor()
+
+test('Admin: staff sign in with email and password, and stay signed in; a wrong password says so', async () => {
+  const page = await phone()
+  await page.goto(ADMIN)
+  await page.getByLabel('Email').fill(ELENI.email)
+  await page.getByLabel('Password').fill('not-the-password')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByText('Wrong email or password.').waitFor()
+  await page.getByLabel('Password').fill(ELENI.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByText('60 frames').waitFor()
+  assert.ok(await page.getByRole('banner').getByText('Eleni').isVisible())
+  await page.reload()
+  await page.getByText('60 frames').waitFor()
+  await page.context().close()
+})
+
+test('Admin: search by brand, model or colour; each frame shows its photo or a placeholder, its price and its stock', async () => {
+  const page = await phone()
+  await signIn(page)
+  const hay = (f) => [f.brand, f.model, f.model_name, f.color_code, f.color_description].join(' ').toLowerCase()
+  for (const words of ['RB3025', 'gucci', 'gold green', 'Jimmy  Choo']) {
+    const want = FRAMES.filter((f) => words.toLowerCase().split(/\s+/).every((w) => hay(f).includes(w))).length
+    assert.ok(want > 1, words)
+    const items = await find(page, words)
+    await page.getByText(`${want} frames`).waitFor()
+    assert.equal(await items.count(), want, words)
+  }
+  let items = await find(page, 'rb3025 001/58')
+  await page.getByText('1 frame', { exact: true }).waitFor()
+  const text = await items.first().innerText()
+  for (const bit of ['Ray-Ban', 'RB3025', '001/58', 'Gold, polarized green lenses', '€249', 'In stock: 1']) assert.ok(text.includes(bit), bit)
+  assert.equal(await items.first().locator('img').count(), 0, 'no photo yet: the placeholder')
+
+  items = await find(page, 've2287 1002/87') // sample photos in the test build
+  await page.getByText('1 frame', { exact: true }).waitFor()
+  assert.match(await items.first().locator('img').getAttribute('src'), /^\/photos\/frames\/versace-ve2287-1002-87\//)
+  assert.equal(await items.first().locator('del').innerText(), '€349')
+  assert.ok((await items.first().innerText()).includes('€244'))
+
+  await find(page, 'no such frame')
+  await page.getByText('No frames match.').waitFor()
+  await page.context().close()
+})
+
+test('Admin: Sold in store asks first, takes one from stock and logs the sale; Cancel sale puts it back', async () => {
+  const page = await phone()
+  await signIn(page)
+  const item = (await find(page, 'rb3025 001/58')).first()
+  await item.getByRole('button', { name: /^Sold in store/ }).click()
+  const dialog = page.getByRole('dialog')
+  const asked = await dialog.innerText()
+  for (const bit of ['Sold in store?', 'Ray-Ban RB3025 001/58', '€249', 'Log the sale here before you take payment.']) assert.ok(asked.includes(bit), bit)
+  await dialog.getByRole('button', { name: 'Sold in store' }).click()
+  await done(page, 'Sold in store: Ray-Ban RB3025 001/58.')
+  await item.getByText('In stock: 0').waitFor()
+  await item.getByText('Sold out').waitFor()
+  assert.equal(await item.getByRole('button', { name: /^Sold in store/ }).count(), 0)
+  assert.equal(await stock('RB3025', '001/58'), 0)
+  const sale = await one("select * from public.sales where frame_id = $1", [await frameId('RB3025', '001/58')])
+  assert.deepEqual([sale.channel, sale.status, Number(sale.price_eur), sale.staff_user_id], ['store', 'store', 249, ELENI.id])
+
+  await page.getByRole('button', { name: 'Sales log' }).click()
+  const row = page.getByRole('list', { name: 'Sales' }).getByRole('listitem').filter({ hasText: '001/58' })
+  for (const bit of ['Ray-Ban RB3025 001/58', '€249', 'Sold in store', 'Logged by Eleni']) await row.getByText(bit).first().waitFor()
+  await row.getByRole('button', { name: /^Cancel sale/ }).click()
+  assert.ok((await dialog.innerText()).includes('The frame goes back into stock.'))
+  await dialog.getByRole('button', { name: 'Cancel sale' }).click()
+  await done(page, 'Sale cancelled: Ray-Ban RB3025 001/58 is back in stock.')
+  await row.getByText('Cancelled').waitFor()
+  assert.equal(await row.getByRole('button', { name: /^Cancel sale/ }).count(), 0)
+  assert.equal(await stock('RB3025', '001/58'), 1)
+  assert.equal((await one('select status from public.sales where id = $1', [sale.id])).status, 'cancelled')
+
+  await page.getByRole('button', { name: 'Frames' }).click()
+  await (await find(page, 'rb3025 001/58')).first().getByText('In stock: 1').waitFor()
+  await page.context().close()
+})
+
+test('Admin: the last frame, sold on another phone a moment earlier, says Sold out and changes nothing', async () => {
+  const [a, b] = [await phone(), await phone()]
+  await signIn(a, ELENI)
+  await signIn(b, MARIA)
+  const [onA, onB] = [(await find(a, 'rb3025 004/86')).first(), (await find(b, 'rb3025 004/86')).first()]
+  await onA.getByText('In stock: 1').waitFor()
+  await onB.getByText('In stock: 1').waitFor()
+  await onA.getByRole('button', { name: /^Sold in store/ }).click()
+  await a.getByRole('dialog').getByRole('button', { name: 'Sold in store' }).click()
+  await done(a, 'Sold in store: Ray-Ban RB3025 004/86.')
+  await onB.getByRole('button', { name: /^Sold in store/ }).click() // Maria's list still says 1
+  await b.getByRole('dialog').getByRole('button', { name: 'Sold in store' }).click()
+  await done(b, 'Sold out: Ray-Ban RB3025 004/86. Nothing was sold.')
+  await onB.getByText('In stock: 0').waitFor()
+  assert.equal(await stock('RB3025', '004/86'), 0)
+  const { rows } = await db.admin.query('select staff_user_id from public.sales where frame_id = $1', [await frameId('RB3025', '004/86')])
+  assert.deepEqual(rows.map((r) => r.staff_user_id), [ELENI.id])
+  await a.context().close()
+  await b.context().close()
+})
+
+test('Admin: Add stock asks how many, 1 to 100, and adds them', async () => {
+  const page = await phone()
+  await signIn(page)
+  const item = (await find(page, 'rb3025 w3277')).first()
+  await item.getByRole('button', { name: /^Add stock/ }).click()
+  const dialog = page.getByRole('dialog')
+  const howMany = dialog.getByLabel('How many?')
+  assert.equal(await howMany.inputValue(), '1')
+  await howMany.fill('101')
+  await dialog.getByRole('button', { name: 'Add stock' }).click()
+  assert.ok(await dialog.isVisible(), '101 is refused before anything is sent')
+  assert.equal(await stock('RB3025', 'W3277'), 1)
+  await howMany.fill('2')
+  await dialog.getByRole('button', { name: 'Add stock' }).click()
+  await done(page, 'Added 2: Ray-Ban RB3025 W3277. In stock: 3.')
+  await item.getByText('In stock: 3').waitFor()
+  assert.equal(await stock('RB3025', 'W3277'), 3)
+  await page.context().close()
+})
+
+test('Admin: a frame held in an online checkout shows how many and the minutes left', async () => {
+  const id = await frameId('VE2287', '1002/87')
+  // What checkout will do in phase 3: hold one piece (stock down by one) with a pending sale, closed after 30 minutes.
+  await db.admin.query("update public.frames set stock = stock - 1 where id = $1", [id])
+  await db.admin.query("insert into public.sales (frame_id, channel, price_eur, status, created_at) values ($1, 'online', 244, 'pending', now() - interval '10 minutes')", [id])
+  const page = await phone()
+  await signIn(page)
+  const item = (await find(page, 've2287 1002/87')).first()
+  await item.getByText('Held online: 1, 20 min left').waitFor()
+  await item.getByText('Sold out').waitFor()
+  await page.context().close()
+})
+
+test('Admin: the sales log shows online and store sales, newest first, and filters them', async () => {
+  await db.admin.query("insert into public.sales (frame_id, channel, price_eur, status, created_at) values ($1, 'online', 199, 'paid', now() + interval '1 minute')", [await frameId('RB3025', 'L2823')])
+  const page = await phone()
+  await signIn(page)
+  await page.getByRole('button', { name: 'Sales log' }).click()
+  const rows = page.getByRole('list', { name: 'Sales' }).getByRole('listitem')
+  await rows.first().getByText('Paid online').waitFor()
+  assert.ok((await rows.first().innerText()).includes('Ray-Ban RB3025 L2823'), 'the newest first')
+  const texts = async () => rows.allInnerTexts()
+  assert.ok((await texts()).some((t) => t.includes('Sold in store')))
+  await page.getByRole('button', { name: 'Online' }).click()
+  await page.waitForFunction(() => ![...document.querySelectorAll('ul[aria-label="Sales"] li')].some((l) => l.textContent.includes('Logged by')))
+  assert.ok((await texts()).every((t) => !t.includes('Sold in store') && !t.includes('Cancelled')))
+  assert.ok((await texts()).some((t) => t.includes('Awaiting payment')), 'the held checkout')
+  await page.getByRole('button', { name: 'Store' }).click()
+  await page.waitForFunction(() => [...document.querySelectorAll('ul[aria-label="Sales"] li')].every((l) => l.textContent.includes('Logged by')))
+  assert.ok((await texts()).every((t) => !t.includes('online')))
+  await page.context().close()
+})
+
+test('Admin: presses, the dialog and the message ease in on the properties they change', async () => {
+  const page = await phone()
+  await signIn(page)
+  const props = (l) => l.evaluate((e) => getComputedStyle(e).transitionProperty)
+  const item = (await find(page, 'rb3025 004/51')).first()
+  assert.match(await props(item.getByRole('button', { name: /^Sold in store/ })), /\bscale\b/)
+  await item.getByRole('button', { name: /^Add stock/ }).click()
+  assert.match(await props(page.getByRole('dialog')), /\bscale\b/)
+  await page.getByRole('dialog').getByRole('button', { name: 'Add stock' }).click()
+  await done(page, 'Added 1: Ray-Ban RB3025 004/51. In stock: 2.')
+  assert.match(await props(page.getByRole('status').locator('p')), /\btranslate\b/)
+  await page.context().close()
+})
+
+test('Admin: an account that is not on the staff list sees no frames and no sales', async () => {
+  const page = await phone()
+  await signIn(page, OUTSIDER)
+  await page.getByText("This account isn't on the staff list.").waitFor()
+  assert.equal(await page.getByRole('searchbox').count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Sales log' }).count(), 0)
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByLabel('Email').waitFor()
+  await page.context().close()
+})
+
+test('Admin: Greek or English, remembered on this phone', async () => {
+  const page = await phone()
+  await signIn(page)
+  await page.getByText('60 frames').waitFor()
+  await page.getByRole('button', { name: 'ΕΛ' }).click()
+  await page.getByText('60 σκελετοί').waitFor()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'el')
+  for (const word of ['Πωλήσεις', 'Αποσύνδεση']) assert.ok(await page.getByRole('button', { name: word }).isVisible(), word)
+  await page.reload()
+  await page.getByText('60 σκελετοί').waitFor()
+  await page.getByRole('button', { name: 'EN' }).click()
+  await page.getByText('60 frames').waitFor()
+  await page.context().close()
+})
+
+test('Admin: fits a 320px phone and a desktop, and is kept out of search engines', async () => {
+  for (const viewport of [{ width: 320, height: 640 }, { width: 1280, height: 800 }]) {
+    const page = await (await browser.newContext({ viewport, hasTouch: viewport.width < 400 })).newPage()
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    await page.goto(ADMIN)
+    assert.match(await page.locator('meta[name="robots"]').getAttribute('content'), /noindex/)
+    await page.getByLabel('Email').waitFor()
+    assert.equal(await wide(), 0, `sign-in at ${viewport.width}`)
+    await signIn(page)
+    await page.getByText('60 frames').waitFor()
+    await page.getByRole('button', { name: 'ΕΛ' }).click() // the longer labels
+    await page.getByText('60 σκελετοί').waitFor()
+    assert.equal(await wide(), 0, `frames at ${viewport.width}`)
+    await page.getByRole('button', { name: 'Πωλήσεις' }).click()
+    await page.getByRole('list', { name: 'Πωλήσεις' }).getByRole('listitem').first().waitFor()
+    assert.equal(await wide(), 0, `sales log at ${viewport.width}`)
+    await page.context().close()
+  }
+})

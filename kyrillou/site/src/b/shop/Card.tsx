@@ -10,7 +10,7 @@ export default function Card({ f, t, locale }: { f: Frame; t: Dict; locale: Loca
   const photo = f.photos[0]
   return (
     <a href={`/b/${locale}/shop/${f.slug}/`} className="group block">
-      <div className="relative grid aspect-[4/5] place-items-center overflow-hidden rounded-t-[50%_40%] rounded-b-[14px] rim-gold transition-[filter,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:brightness-110 motion-safe:group-active:scale-[0.98]">
+      <div className="relative grid aspect-[4/5] place-items-center overflow-hidden rounded-t-[50%_40%] rounded-b-[14px] rim-gold transition-[filter,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:brightness-110 motion-safe:group-active:scale-[0.98]">
         {photo ? (
           // The card's text names the frame, so the photo needs no description of its own.
           <div className="absolute inset-0" style={{ backgroundColor: photo.bg }}>
