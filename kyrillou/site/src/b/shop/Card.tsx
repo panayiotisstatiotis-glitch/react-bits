@@ -1,20 +1,29 @@
 import { Glasses } from 'lucide-react'
 import type { Frame } from '../../content/frames.ts'
 import { enLang, type Dict, type Locale } from '../../i18n/index.ts'
+import FramePicture from './FramePicture.tsx'
 import { Off, Price } from './Price.tsx'
 
-/** A frame in its own gold-rimmed arch, like the shop's shelves. Until its photo arrives, the arch names the frame. */
+/** A frame in its own gold-rimmed arch, like the shop's shelves: its first photo, or until that arrives, its name. */
 export default function Card({ f, t, locale }: { f: Frame; t: Dict; locale: Locale }) {
   const latin = enLang(locale)
+  const photo = f.photos[0]
   return (
     <a href={`/b/${locale}/shop/${f.slug}/`} className="group block">
       <div className="relative grid aspect-[4/5] place-items-center overflow-hidden rounded-t-[50%_40%] rounded-b-[14px] rim-gold transition-[filter,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:brightness-110 motion-safe:group-active:scale-[0.98]">
-        <div aria-hidden="true" className="grid justify-items-center gap-1 p-4 text-center">
-          <Glasses className="mb-1 size-7 text-taupe" strokeWidth={1.75} />
-          <span lang={latin} className="text-xs font-bold text-accent">{f.brand}</span>
-          <span lang={latin} className="text-[1.05rem] font-extrabold tracking-tight break-words">{f.model}</span>
-          <span className="text-xs leading-snug text-taupe">{t.shop.photoSoon}</span>
-        </div>
+        {photo ? (
+          // The card's text names the frame, so the photo needs no description of its own.
+          <div className="absolute inset-0" style={{ backgroundColor: photo.bg }}>
+            <FramePicture slug={f.slug} photo={photo} alt="" sizes="(min-width: 64rem) 250px, (min-width: 48rem) 30vw, 45vw" className="block size-full object-contain" />
+          </div>
+        ) : (
+          <div aria-hidden="true" className="grid justify-items-center gap-1 p-4 text-center">
+            <Glasses className="mb-1 size-7 text-taupe" strokeWidth={1.75} />
+            <span lang={latin} className="text-xs font-bold text-accent">{f.brand}</span>
+            <span lang={latin} className="text-[1.05rem] font-extrabold tracking-tight break-words">{f.model}</span>
+            <span className="text-xs leading-snug text-taupe">{t.shop.photoSoon}</span>
+          </div>
+        )}
         <Off f={f} className="absolute bottom-2.5 left-1/2 -translate-x-1/2 border border-accent/55 bg-obsidian text-accent" />
       </div>
       <p lang={latin} className="mt-3.5 text-[0.8125rem] font-bold text-accent">{f.brand}</p>

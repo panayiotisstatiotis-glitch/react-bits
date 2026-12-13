@@ -83,6 +83,11 @@ const en = {
     back: 'Back to the shop',
     was: 'Was',
     now: 'Now',
+    photos: 'Photos',
+    photoOf: 'Photo {n} of {total}',
+    prev: 'Previous photo',
+    next: 'Next photo',
+    views: { front: 'front view', angle: 'three-quarter view', side: 'side view', back: 'back view', folded: 'folded' },
   },
 }
 

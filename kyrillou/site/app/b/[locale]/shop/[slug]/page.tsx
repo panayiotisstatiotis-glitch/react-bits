@@ -8,6 +8,7 @@ import { SHOP } from '../../../../../src/lib/shop.ts'
 import { cn } from '../../../../../src/lib/utils.ts'
 import Header from '../../../../../src/b/Header.tsx'
 import { btn } from '../../../../../src/b/ui.ts'
+import Gallery from '../../../../../src/b/shop/Gallery.tsx'
 import { euro, Off, Price } from '../../../../../src/b/shop/Price.tsx'
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * One frame: a wide, gold-rimmed photo area (it names the frame until the shop's photos arrive), and beside it,
+ * One frame: its photos in a wide, gold-rimmed gallery (until they arrive, the space names the frame), and beside it,
  * below on phones, the price, Call to reserve and the details. On phones the price and Call stay at the bottom.
  */
 export default async function Page({ params }: Props) {
@@ -51,16 +52,24 @@ export default async function Page({ params }: Props) {
             {t.shop.back}
           </a>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-6 md:gap-8 min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[900px]:items-start">
-            <div className="relative grid aspect-[3/2] place-items-center overflow-hidden rounded-[1.75rem] rim-gold">
-              <span aria-hidden="true" lang={latin} className="pointer-events-none absolute -bottom-[0.14em] left-1/2 -translate-x-1/2 whitespace-nowrap text-[clamp(4.5rem,13vw,9.5rem)] font-extrabold leading-none tracking-tight text-accent/[0.07]">
-                {f.brand}
-              </span>
-              <div className="relative grid justify-items-center gap-1.5 p-6 text-center">
-                <Glasses aria-hidden="true" className="mb-1 size-10 text-taupe" strokeWidth={1.5} />
-                <span aria-hidden="true" lang={latin} className="text-xl font-extrabold tracking-tight">{f.model}</span>
-                <p className="text-sm text-taupe">{t.shop.photoSoon}</p>
+            {f.photos.length ? (
+              <Gallery
+                slug={f.slug}
+                photos={f.photos.map((p) => ({ ...p, alt: `${f.brand} ${f.model}, ${t.shop.views[p.view]}` }))}
+                labels={{ list: `${t.shop.photos}: ${f.brand} ${f.model}`, prev: t.shop.prev, next: t.shop.next, photoOf: t.shop.photoOf }}
+              />
+            ) : (
+              <div className="relative grid aspect-[3/2] place-items-center overflow-hidden rounded-[1.75rem] rim-gold">
+                <span aria-hidden="true" lang={latin} className="pointer-events-none absolute -bottom-[0.14em] left-1/2 -translate-x-1/2 whitespace-nowrap text-[clamp(4.5rem,13vw,9.5rem)] font-extrabold leading-none tracking-tight text-accent/[0.07]">
+                  {f.brand}
+                </span>
+                <div className="relative grid justify-items-center gap-1.5 p-6 text-center">
+                  <Glasses aria-hidden="true" className="mb-1 size-10 text-taupe" strokeWidth={1.5} />
+                  <span aria-hidden="true" lang={latin} className="text-xl font-extrabold tracking-tight">{f.model}</span>
+                  <p className="text-sm text-taupe">{t.shop.photoSoon}</p>
+                </div>
               </div>
-            </div>
+            )}
             <div className="rounded-[1.75rem] gloss p-6 md:p-8 min-[900px]:sticky min-[900px]:top-[calc(var(--top-gap)+var(--header-h)+1.5rem)]">
               <h1 lang={latin} className="font-extrabold tracking-tight">
                 <span className="block text-sm font-bold tracking-normal text-accent">{f.brand}</span>{' '}

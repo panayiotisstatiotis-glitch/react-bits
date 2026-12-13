@@ -9,3 +9,5 @@ next-env.d.ts
 
 # originals sent by the shop; they can show customers' papers, so only the cropped exports in public/ are committed
 photos-src
+out-fixture
+out.real
