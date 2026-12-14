@@ -98,6 +98,9 @@ const ru: Dict = {
     vat: 'Цена включает НДС.',
     views: { front: 'вид спереди', angle: 'вид вполоборота', side: 'вид сбоку', back: 'вид сзади', folded: 'в сложенном виде' },
   },
+  checkout: {
+    delivery: 'Доставка по Кипру',
+  },
   basket: {
     label: 'Корзина',
     title: 'Ваша корзина',

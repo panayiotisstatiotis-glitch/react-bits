@@ -20,3 +20,7 @@ export const SHOP = {
   mapEmbed: (hl: string) =>
     `https://maps.google.com/maps?q=${encodeURIComponent('Kyrillou Eyecare, Nikodimou Mylona 24, 8046 Paphos, Cyprus')}&ll=34.774459,32.418925&z=17&hl=${hl}&output=embed`,
 };
+
+// shortcut: €5 holds the place until the shop sets the delivery fee (plan decision 3); change it here, and the basket
+// shows it and Stripe charges it. Pick up in store is free.
+export const DELIVERY_FEE_EUR = 5

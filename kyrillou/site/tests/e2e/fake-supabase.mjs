@@ -14,8 +14,9 @@ const verify = (token) => {
   return s && mac(`${h}.${p}`) === s ? JSON.parse(Buffer.from(p, 'base64url')) : null
 }
 
-/** Serves on 127.0.0.1:port. `client` is a pg client on the test database; `accounts` maps email → { id, password }. */
-export function startFakeSupabase(port, client, accounts) {
+/** Serves on 127.0.0.1:port. `client` is a pg client on the test database; `accounts` maps email → { id, password }.
+ *  A call with `secretKey` as its apikey runs as service_role, as the website's server does with the secret key. */
+export function startFakeSupabase(port, client, accounts, { secretKey } = {}) {
   let queue = Promise.resolve() // one pg client, so each request's transaction waits for the last
   const serial = (fn) => { const p = queue.then(fn); queue = p.catch(() => {}); return p }
 
@@ -58,7 +59,8 @@ export function startFakeSupabase(port, client, accounts) {
     }
     const fn = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname)?.[1]
     if (fn && req.method === 'POST') {
-      const sub = verify(req.headers.authorization?.replace(/^Bearer /, ''))?.sub ?? null
+      const server = secretKey !== undefined && req.headers.apikey === secretKey
+      const sub = server ? null : verify(req.headers.authorization?.replace(/^Bearer /, ''))?.sub ?? null
       const names = Object.keys(body).filter((k) => /^[a-z_]+$/.test(k))
       const call = `public.${fn}(${names.map((k, i) => `${k} => $${i + 1}`).join(', ')})`
       try {
@@ -66,7 +68,9 @@ export function startFakeSupabase(port, client, accounts) {
           const { rows } = await client.query("select bool_or(proretset) as many from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace", [fn])
           // Postgres's own JSON, as PostgREST sends: numbers stay numbers, times keep their offset; a table comes back as an array.
           const sql = rows[0].many ? `select coalesce(json_agg(r), '[]') as v from ${call} r` : `select to_json(${call}) as v`
-          return (await as(client, sub ? 'authenticated' : 'anon', sub, sql, names.map((k) => body[k]))).rows[0].v
+          // a JSON argument (an array or object) goes in as JSON text, which Postgres reads into the jsonb parameter
+          const args = names.map((k) => (body[k] !== null && typeof body[k] === 'object' ? JSON.stringify(body[k]) : body[k]))
+          return (await as(client, server ? 'service_role' : sub ? 'authenticated' : 'anon', sub, sql, args)).rows[0].v
         })
         return send(200, value)
       } catch (e) {

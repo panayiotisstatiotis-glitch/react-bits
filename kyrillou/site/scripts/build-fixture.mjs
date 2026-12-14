@@ -34,7 +34,7 @@ await Promise.all(SAMPLES.map(([name, w, h, bg]) =>
 execFileSync('node', ['scripts/frame-photos.mjs', src, path.join(tmp, 'frames'), path.join(tmp, 'frame-photos.json')], { stdio: 'inherit', env: { ...process.env, ...listEnv } })
 
 try {
-  execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, ...listEnv, NEXT_DIST_DIR: outDir, FRAME_PHOTOS: path.join(tmp, 'frame-photos.json'), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' } })
+  execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, ...listEnv, NEXT_DIST_DIR: outDir, FRAME_PHOTOS: path.join(tmp, 'frame-photos.json'), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only', NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_fixture' } })
   cpSync(path.join(tmp, 'frames'), path.join(outDir, 'sample-photos', 'frames'), { recursive: true })
 } finally {
   rmSync(tmp, { recursive: true, force: true })

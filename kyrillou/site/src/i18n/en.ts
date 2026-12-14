@@ -97,6 +97,9 @@ const en = {
     vat: 'Price includes VAT.',
     views: { front: 'front view', angle: 'three-quarter view', side: 'side view', back: 'back view', folded: 'folded' },
   },
+  checkout: {
+    delivery: 'Delivery in Cyprus',
+  },
   basket: {
     label: 'Basket',
     title: 'Your basket',

@@ -98,6 +98,9 @@ const el: Dict = {
     vat: 'Η τιμή περιλαμβάνει ΦΠΑ.',
     views: { front: 'μπροστινή όψη', angle: 'όψη υπό γωνία', side: 'πλαϊνή όψη', back: 'πίσω όψη', folded: 'διπλωμένα' },
   },
+  checkout: {
+    delivery: 'Παράδοση στην Κύπρο',
+  },
   basket: {
     label: 'Καλάθι',
     title: 'Το καλάθι σας',
