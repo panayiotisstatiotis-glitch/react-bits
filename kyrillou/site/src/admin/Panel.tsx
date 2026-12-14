@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Glasses } from 'lucide-react'
 import FramePicture from '../b/shop/FramePicture.tsx'
-import { euro } from '../b/shop/Price.tsx'
+import { euro } from '../b/shop/money.ts'
 import { btn } from '../b/ui.ts'
 import type { FramePhoto } from '../content/frames.ts'
 import { enLang } from '../i18n/index.ts'
@@ -106,7 +106,10 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
     const hay = [f.brand, f.model, f.model_name, f.color_code, f.color_description].join(' ').toLowerCase()
     return words.every((w) => hay.includes(w))
   })
-  const time = new Intl.DateTimeFormat(lang === 'el' ? 'el-GR' : 'en-GB', { timeZone: 'Asia/Nicosia', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const day = { timeZone: 'Asia/Nicosia', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } as const
+  const year = (d: Date) => d.toLocaleString('en', { timeZone: 'Asia/Nicosia', year: 'numeric' })
+  // Day and month for this year's sales; older ones add the year, so last December doesn't read like this one.
+  const when = (iso: string) => { const d = new Date(iso); return d.toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB', year(d) === year(new Date()) ? day : { ...day, year: 'numeric' }) }
   const loading = <p className="mt-6 text-taupe">{t.loading}</p>
 
   return (
@@ -125,7 +128,7 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
         <section>
           <input type="search" aria-label={t.search} placeholder={t.searchHint} value={query} onChange={(e) => setQuery(e.target.value)}
             enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={cn(field, 'mt-1')} />
-          {!shown ? loading : shown.length === 0 ? <p className="mt-6 text-taupe">{t.noMatch}</p> : (
+          {!shown ? loading : shown.length === 0 ? <p className="mt-6 text-taupe">{frames?.length ? t.noMatch : t.noFrames}</p> : (
             <>
               <p className="mt-4 text-sm text-taupe">{t.count(shown.length)}</p>
               <ul aria-label={t.frames} className="mt-3 grid gap-3 md:grid-cols-2">
@@ -191,7 +194,7 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
             ))}
           </div>
           {!sales ? loading : sales.length === 0 ? <p className="mt-6 text-taupe">{t.noSales}</p> : (
-            <ul aria-label={t.salesList} className="mt-4 grid gap-3 md:grid-cols-2">
+            <ul aria-label={t.salesList} className="mt-4 grid gap-3">
               {sales.map((s) => (
                 <li key={s.id} className="grid content-start gap-1 rounded-2xl bg-espresso p-3">
                   <div className="flex items-baseline justify-between gap-3">
@@ -200,7 +203,7 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
                   </div>
                   <p className="text-sm">
                     <span className={cn('font-bold', s.status === 'store' || s.status === 'paid' ? 'text-accent' : 'text-taupe')}>{t.status[s.status]}</span>
-                    <span className="text-taupe">, <time dateTime={s.created_at}>{time.format(new Date(s.created_at))}</time></span>
+                    <span className="text-taupe">, <time dateTime={s.created_at}>{when(s.created_at)}</time></span>
                   </p>
                   {s.staff_name && <p className="text-sm text-taupe">{t.loggedBy(s.staff_name)}</p>}
                   {s.status === 'store' && (

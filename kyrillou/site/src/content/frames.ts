@@ -23,11 +23,14 @@ const ROWS: typeof rows = process.env.FRAMES_DATA ? JSON.parse(readFileSync(proc
 const active = ROWS.filter((r) => r.active)
 const count = (brand: string) => active.filter((r) => r.brand === brand).length
 export const SHOP_BRANDS: [string, number][] = [...new Set(active.map((r) => r.brand))].map((b): [string, number] => [b, count(b)]).sort((a, b) => b[1] - a[1])
+/** A frame's web address: brand, model and colour code in plain Latin letters and digits (Chloé → chloe). */
+export const slugOf = (brand: string, model: string, code: string) =>
+  `${brand} ${model} ${code}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 export const FRAMES: Frame[] = SHOP_BRANDS.flatMap(([b]) => active.filter((r) => r.brand === b)).map((r) => {
-  const slug = `${r.brand} ${r.model} ${r.color_code}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const slug = slugOf(r.brand, r.model, r.color_code)
   return {
     slug, brand: r.brand, model: r.model, name: r.model_name, code: r.color_code, colour: r.color_description, size: r.size,
-    price: Math.floor(r.price_eur), // sale prices are 70% of the original, rounded down to whole euros
+    price: r.price_eur, // as the list and the database have it: sale prices already rounded down to whole euros
     was: r.compare_at_price_eur,
     photos: PHOTOS[slug] ?? [],
   }

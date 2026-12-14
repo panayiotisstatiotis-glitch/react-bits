@@ -79,6 +79,7 @@ const en = {
     size: 'Size',
     mm: 'mm',
     photoSoon: 'Photo coming soon',
+    none: 'No frames to show right now. Call us or come in to see what is in the shop.',
     reserve: 'Call to reserve',
     soon: 'Online ordering opens soon. To buy this frame today, call us or visit the shop.',
     back: 'Back to the shop',

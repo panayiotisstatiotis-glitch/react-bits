@@ -13,7 +13,8 @@ export default function BrandFilter({ items, brands, labels, lang }: {
   const options: [string | null, string, number][] = [[null, labels.all, items.length], ...brands.map(([b, n]): [string, string, number] => [b, b, n])]
   return (
     <>
-      <div role="group" aria-label={labels.filter} className="mt-7 flex flex-wrap gap-2">
+      {/* On phones one row that swipes sideways, so the frames start near the top however many brands there are. */}
+      <div role="group" aria-label={labels.filter} className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 py-1.5 sm:mx-0 sm:mt-7 sm:flex-wrap sm:overflow-visible sm:p-0">
         {options.map(([value, label, n]) => (
           <button
             key={label}
@@ -21,7 +22,7 @@ export default function BrandFilter({ items, brands, labels, lang }: {
             lang={value ? lang : undefined}
             aria-pressed={brand === value}
             onClick={() => setBrand(value)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-accent/20 px-4 text-[0.9375rem] font-bold text-taupe transition-colors duration-150 ease-out hover:text-bone aria-pressed:border-accent aria-pressed:bg-umber aria-pressed:text-bone"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-accent/20 px-4 text-[0.9375rem] font-bold text-taupe transition-colors duration-150 ease-out hover:text-bone aria-pressed:border-accent aria-pressed:bg-umber aria-pressed:text-bone"
           >
             {label} <span className="font-semibold opacity-75">{n}</span>
           </button>

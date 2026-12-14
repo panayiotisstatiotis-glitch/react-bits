@@ -310,3 +310,65 @@ test('Shop: stock is read live; a frame sold at the counter, or taken off the sh
     await page.close()
   }
 })
+
+test('Admin: on a computer the sales log is one list, newest first; it says when it shows only the newest 500, and older sales show their year', async () => {
+  const id = await frameId('RB2180', '710/73')
+  await db.admin.query("insert into public.sales (frame_id, channel, price_eur, status, created_at) select $1, 'online', 189, 'paid', now() - interval '2 years' - g * interval '1 hour' from generate_series(1, 500) g", [id])
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  try {
+    await signIn(page)
+    await page.getByRole('button', { name: 'Sales log' }).click()
+    await page.getByText('Showing the newest 500.').waitFor()
+    const rows = page.getByRole('list', { name: 'Sales' }).getByRole('listitem')
+    const [a, b] = [await rows.nth(0).boundingBox(), await rows.nth(1).boundingBox()]
+    assert.ok(Math.abs(a.x - b.x) < 1 && b.y > a.y, 'one column, so newest first reads straight down')
+    const year = new Date().getFullYear()
+    assert.ok(!(await rows.first().innerText()).includes(String(year)), "this year's sales: day and month only")
+    assert.ok((await rows.last().innerText()).includes(String(year - 2)), 'a sale from two years ago shows its year')
+  } finally {
+    await db.admin.query("delete from public.sales where created_at < now() - interval '1 year'")
+    await page.close()
+  }
+})
+
+test('Admin: with no frames in the database it says so, rather than "No frames match."', async () => {
+  const page = await phone()
+  await page.route('**/rest/v1/rpc/admin_frames*', (r) => r.fulfill({ json: [] }))
+  await signIn(page)
+  await page.getByText('No frames in the shop yet.').waitFor()
+  assert.equal(await page.getByText('No frames match.').count(), 0)
+  await page.context().close()
+})
+
+test('Admin: a hold still open after its 30 minutes says the time is up', async () => {
+  const id = await frameId('RB3929', '001/71')
+  await db.admin.query("insert into public.sales (frame_id, channel, price_eur, status, created_at) values ($1, 'online', 239, 'pending', now() - interval '45 minutes')", [id])
+  const page = await phone()
+  try {
+    await signIn(page)
+    await (await find(page, 'rb3929 001/71')).first().getByText('Held online: 1, time is up').waitFor()
+  } finally {
+    await db.admin.query("delete from public.sales where frame_id = $1 and status = 'pending'", [id])
+    await page.context().close()
+  }
+})
+
+test('Shop: a basket asking for more than the shop has is lowered to what is left, and says so', async () => {
+  const A = { slug: 'gucci-gg1278s-001', model: 'GG1278S', code: '001' } // €410
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  try {
+    await db.admin.query('update public.frames set stock = 2 where model = $1 and color_code = $2', [A.model, A.code])
+    await page.goto(`${BASE}/b/en/`)
+    await page.evaluate((s) => localStorage.setItem('kyrillou-basket', JSON.stringify({ [s]: 5 })), A.slug)
+    await page.goto(`${BASE}/b/en/basket/`)
+    const line = page.getByRole('listitem').filter({ hasText: A.model })
+    await line.getByText('Only 2 left').waitFor()
+    assert.equal(await line.locator('output').innerText(), '2')
+    assert.ok((await page.locator('#total').innerText()).includes('€820'))
+    await page.waitForFunction((s) => localStorage.getItem('kyrillou-basket') === JSON.stringify({ [s]: 2 }), A.slug)
+    assert.equal(await page.locator('header a[href="/b/en/basket/"]').getAttribute('aria-label'), 'Basket: 2', 'so the header counts 2 too')
+  } finally {
+    await db.admin.query('update public.frames set stock = 1 where model = $1 and color_code = $2', [A.model, A.code])
+    await page.close()
+  }
+})

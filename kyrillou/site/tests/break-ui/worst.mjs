@@ -2,7 +2,7 @@
 // Shaped like src/content/frames.json, plus the database's live stock, a visitor's basket, and the admin's staff and
 // sales. The different failures sit in the first rows of each list, because those are the ones on screen.
 
-const slug = (brand, model, code) => `${brand} ${model} ${code}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') // as src/content/frames.ts
+import { slugOf as slug } from '../../src/content/frames.ts'
 const row = (brand, model, model_name, color_code, color_description, size, price_eur, compare_at_price_eur = null) =>
   ({ brand, model, model_name, color_code, color_description, size, price_eur, compare_at_price_eur, stock: 1, active: true })
 

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Glasses, Minus, Phone, Plus } from 'lucide-react'
 import type { FramePhoto } from '../../content/frames.ts'
 import type { Dict, Locale } from '../../i18n/index.ts'
@@ -8,7 +8,7 @@ import { btn } from '../ui.ts'
 import { setInBasket, useBasket } from './basket.ts'
 import FramePicture from './FramePicture.tsx'
 import { useStock } from './live.ts'
-import { euro } from './Price.tsx'
+import { euro } from './money.ts'
 
 export type BasketItem = { slug: string; k: string; brand: string; model: string; name: string; colour: string; code: string; price: number; photo?: FramePhoto }
 
@@ -25,8 +25,20 @@ export default function Basket({ items, locale, latin, t, phoneHref }: { items: 
   useEffect(() => {
     for (const slug of Object.keys(basket ?? {})) if (!items.some((i) => i.slug === slug)) setInBasket(slug, 0)
   }, [basket, items])
+  // More than the shop still has is lowered to what it has, kept on the device (so the header agrees), and the line says so.
+  const [lowered, setLowered] = useState<string[]>([])
+  useEffect(() => {
+    if (!basket || !left) return
+    for (const i of items) {
+      const have = left(i.k)
+      if (have && basket[i.slug] > have) { setInBasket(i.slug, have); setLowered((s) => [...s, i.slug]) }
+    }
+  }, [basket, left, items])
   if (!basket) return null // not read on this device yet
-  const lines = items.filter((i) => basket[i.slug]).map((i) => ({ ...i, n: basket[i.slug], left: left?.(i.k) }))
+  const lines = items.filter((i) => basket[i.slug]).map((i) => {
+    const have = left?.(i.k)
+    return { ...i, n: have ? Math.min(basket[i.slug], have) : basket[i.slug], left: have, lowered: !!have && (basket[i.slug] > have || lowered.includes(i.slug)) }
+  })
   if (!lines.length) {
     return (
       <div className="mt-8">
@@ -54,7 +66,7 @@ export default function Basket({ items, locale, latin, t, phoneHref }: { items: 
                   <Glasses className="size-6 text-taupe" strokeWidth={1.75} />
                 )}
               </a>
-              <div className={cn('min-w-0', l.left === 0 && 'opacity-70')}>
+              <div className={cn('min-w-0 text-pretty', l.left === 0 && 'opacity-70')}>
                 <p lang={latin} className="text-[0.8125rem] font-bold text-accent">{l.brand}</p>
                 <a href={href} lang={latin} className="font-extrabold leading-snug tracking-tight break-words transition-colors duration-150 ease-out hover:text-accent">
                   {l.model}
@@ -64,7 +76,7 @@ export default function Basket({ items, locale, latin, t, phoneHref }: { items: 
                 <p className="mt-1.5 font-bold">{euro(locale, l.price)}</p>
                 {l.left === 0 ? (
                   <p className="mt-1.5 text-sm font-bold text-accent">{t.shop.soldOut}</p>
-                ) : l.left !== undefined && l.n > l.left ? (
+                ) : l.lowered ? (
                   <p className="mt-1.5 text-sm font-bold text-accent">{t.basket.onlyLeft.replace('{n}', String(l.left))}</p>
                 ) : null}
               </div>

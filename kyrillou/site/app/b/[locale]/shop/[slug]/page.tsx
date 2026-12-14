@@ -9,14 +9,16 @@ import { SITE_URL } from '../../../../../src/lib/seo.ts'
 import Header from '../../../../../src/b/Header.tsx'
 import { btn } from '../../../../../src/b/ui.ts'
 import Gallery from '../../../../../src/b/shop/Gallery.tsx'
-import { euro, Off, Price } from '../../../../../src/b/shop/Price.tsx'
+import { Off, Price } from '../../../../../src/b/shop/Price.tsx'
+import { euro } from '../../../../../src/b/shop/money.ts'
 import { AddToBasket, InBasket } from '../../../../../src/b/shop/Buy.tsx'
 import { frameKey } from '../../../../../src/b/shop/key.ts'
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
 
 export const dynamicParams = false
-export const generateStaticParams = () => FRAMES.map((f) => ({ slug: f.slug }))
+// A static build needs at least one page here: with no frames at all, one that says not found.
+export const generateStaticParams = () => (FRAMES.length ? FRAMES.map((f) => ({ slug: f.slug })) : [{ slug: 'none' }])
 
 async function load(params: Props['params']) {
   const { locale, slug } = await params
@@ -113,7 +115,7 @@ export default async function Page({ params }: Props) {
               </div>
               <InBasket slug={f.slug} href={basket} labels={t.shop} />
               <p className="mt-5 text-sm leading-relaxed text-taupe">{t.shop.soon}</p>
-              <dl className="mt-7 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5 border-t border-accent/15 pt-6 text-sm [&_dd]:font-semibold [&_dt]:text-taupe">
+              <dl className="mt-7 grid grid-cols-[min-content_minmax(0,1fr)] gap-x-6 sm:grid-cols-[auto_minmax(0,1fr)] gap-y-2.5 border-t border-accent/15 pt-6 text-sm [&_dd]:font-semibold [&_dt]:text-taupe">
                 {f.colour && (
                   <>
                     <dt>{t.shop.colour}</dt>

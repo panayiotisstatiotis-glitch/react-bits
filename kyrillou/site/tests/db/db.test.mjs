@@ -35,7 +35,7 @@ test('the seed adds the 60 frames once, with sale prices rounded down to whole e
     assert.ok(r, `${f.brand} ${f.model} ${f.color_code}`)
     assert.deepEqual(
       [r.model_name, r.color_description, r.size, r.price, r.was, r.stock, r.active, r.photo_urls],
-      [f.model_name || null, f.color_description || null, f.size, Math.floor(f.price_eur), f.compare_at_price_eur, f.stock, f.active, []],
+      [f.model_name || null, f.color_description || null, f.size, f.price_eur, f.compare_at_price_eur, f.stock, f.active, []],
     )
   }
   assert.deepEqual(rows.filter((r) => r.was).map((r) => r.price).sort(), [157, 157, 157, 223, 223, 244, 244, 297, 297])

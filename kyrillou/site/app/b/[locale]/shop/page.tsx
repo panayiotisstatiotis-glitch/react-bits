@@ -28,12 +28,13 @@ export default async function Page({ params }: Props) {
           <h1 id="b-shop" className="text-[clamp(2.25rem,5vw,3.75rem)] font-extrabold leading-none tracking-tight">{t.shop.title}</h1>
           <p className="mt-5 max-w-[60ch] leading-relaxed text-taupe">{t.shop.intro}</p>
           {/* Cards are rendered here on the server (prices formatted once, in each language); the filter only shows or hides them. */}
-          <BrandFilter
+          {FRAMES.length === 0 && <p className="mt-8 max-w-[60ch] text-lg text-taupe">{t.shop.none}</p>}
+          {FRAMES.length > 0 && <BrandFilter
             items={FRAMES.map((f) => ({ slug: f.slug, brand: f.brand, card: <Card f={f} t={t} locale={locale} /> }))}
             brands={SHOP_BRANDS}
             labels={{ all: t.shop.all, filter: t.shop.filter, count: t.shop.count }}
             lang={enLang(locale)}
-          />
+          />}
         </section>
         <ActionBar t={t} visit={`/b/${locale}/#visit`} />
       </main>

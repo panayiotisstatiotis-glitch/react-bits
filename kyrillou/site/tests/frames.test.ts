@@ -1,6 +1,7 @@
 import { test } from 'node:test'
+import ROWS from '../src/content/frames.json' with { type: 'json' }
 import assert from 'node:assert/strict'
-import { FRAMES, SHOP_BRANDS, byView, frameBySlug, photoTarget } from '../src/content/frames.ts'
+import { FRAMES, SHOP_BRANDS, byView, frameBySlug, photoTarget, slugOf } from '../src/content/frames.ts'
 
 test('every frame on the shop list, each with its own web address', () => {
   assert.equal(FRAMES.length, 60)
@@ -9,13 +10,19 @@ test('every frame on the shop list, each with its own web address', () => {
   assert.ok(frameBySlug('ray-ban-rb2140-901'))
 })
 
+test('a web address keeps the letters of an accented brand, without the accent', () => {
+  assert.equal(slugOf('Chloé', 'CH0104S', '001'), 'chloe-ch0104s-001')
+  assert.equal(slugOf('Dolce&Gabbana', 'DG6194', '1356/6G'), 'dolce-gabbana-dg6194-1356-6g')
+})
+
 test('brands with the most frames first, and the frames in that order', () => {
   assert.deepEqual(SHOP_BRANDS, [['Ray-Ban', 28], ['Gucci', 9], ['Miu Miu', 9], ['Versace', 8], ['Jimmy Choo', 5], ['Brikston', 1]])
   assert.equal(FRAMES[0].brand, 'Ray-Ban')
   assert.equal(FRAMES.at(-1)?.brand, 'Brikston')
 })
 
-test('prices are rounded down to whole euros; sale frames keep the original price', () => {
+test('the list itself holds the prices the shop charges: sale prices rounded down to whole euros', () => {
+  assert.ok(ROWS.every((r) => Number.isInteger(r.price_eur)), 'no cents left in the list, so the site, the database and checkout agree')
   assert.deepEqual([frameBySlug('versace-ve2287-1002-87')?.price, frameBySlug('versace-ve2287-1002-87')?.was], [244, 349])
   assert.equal(frameBySlug('ray-ban-rb4940-6834-87')?.price, 157)
   assert.equal(FRAMES.filter((f) => f.was).length, 9)

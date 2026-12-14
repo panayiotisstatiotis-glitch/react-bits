@@ -833,3 +833,35 @@ test('B on phones: Add to basket stays at the bottom of a frame page; the header
   }
   await small.close()
 })
+
+test('B on a 320px phone: the sale badge leaves the placeholder readable, details have room, Call to reserve fits one line, brands are one row', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 } })
+  const box = (l) => l.boundingBox()
+  const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  for (const l of ['en', 'el', 'ru']) {
+    const t = getDict(l)
+    await page.goto(`${BASE}/b/${l}/shop/`)
+    const card = page.locator(`#frames a[href="/b/${l}/shop/${SALE}/"]`)
+    assert.ok(!overlap(await box(card.getByText(t.shop.photoSoon)), await box(card.getByText(/^−\d+%$/))), `${l}: the sale badge covers nothing`)
+    const brands = page.getByRole('group', { name: t.shop.filter })
+    assert.ok((await box(brands)).height < 60, `${l}: the brands are one row`)
+    assert.ok(await brands.evaluate((e) => e.scrollWidth > e.clientWidth), `${l}: that swipes sideways`)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${l}: the page itself doesn't`)
+  }
+  const first = page.locator('#frames li').first()
+  assert.equal(await first.locator('h2 + p').evaluate((e) => getComputedStyle(e).webkitLineClamp), '2', 'a long colour stops at two lines on a card')
+  assert.equal(await first.locator('h2').evaluate((e) => getComputedStyle(e).textWrapStyle), 'pretty', 'names wrap without leaving one letter alone')
+
+  await page.goto(`${BASE}/b/el/shop/${SALE}/`)
+  const [dl, dd] = [await box(page.locator('main dl')), await box(page.locator('main dl dd').first())]
+  assert.ok(dd.width > dl.width * 0.55, `the colour gets most of the width (${Math.round(dd.width)} of ${Math.round(dl.width)}px)`)
+  await page.evaluate((s) => localStorage.setItem('kyrillou-basket', JSON.stringify({ [s]: 1 })), SALE)
+  for (const l of ['el', 'ru']) {
+    for (const path of [`shop/${SALE}/`, 'basket/']) {
+      await page.goto(`${BASE}/b/${l}/${path}`)
+      const reserve = page.locator('main a[href^="tel:"]', { hasText: getDict(l).shop.reserve }).filter({ visible: true }).first()
+      assert.ok((await box(reserve)).height < 56, `${l} ${path}: Call to reserve on one line`)
+    }
+  }
+  await page.close()
+})

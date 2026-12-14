@@ -26,16 +26,18 @@ export default function Card({ f, t, locale }: { f: Frame; t: Dict; locale: Loca
             <span className="text-xs leading-snug text-taupe">{t.shop.photoSoon}</span>
           </div>
         )}
-        <Off f={f} className="absolute bottom-2.5 left-1/2 -translate-x-1/2 border border-accent/55 bg-obsidian text-accent" />
+        {/* On a photo the badge sits like a sticker; without one it goes by the price, clear of "Photo coming soon". */}
+        {photo && <Off f={f} className="absolute bottom-2.5 left-1/2 -translate-x-1/2 border border-accent/55 bg-obsidian text-accent" />}
       </div>
       <p lang={latin} className="mt-3.5 text-[0.8125rem] font-bold text-accent">{f.brand}</p>
-      <h2 lang={latin} className="mt-0.5 font-extrabold leading-snug tracking-tight break-words">
+      <h2 lang={latin} className="mt-0.5 font-extrabold leading-snug tracking-tight break-words text-pretty">
         {f.model}
         {f.name && <span className="font-semibold text-taupe"> {f.name}</span>}
       </h2>
-      <p lang={f.colour ? latin : undefined} className="mt-1 text-sm leading-snug text-taupe">{f.colour || `${t.shop.colourCode} ${f.code}`}</p>
+      <p lang={f.colour ? latin : undefined} className="mt-1 line-clamp-2 text-sm leading-snug text-taupe">{f.colour || `${t.shop.colourCode} ${f.code}`}</p>
       <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Price f={f} t={t} locale={locale} />
+        {!photo && <Off f={f} className="border border-accent/55 text-accent" />}
         <SoldOutBadge k={frameKey(f.brand, f.model, f.code)} label={t.shop.soldOut} />
       </p>
     </a>
