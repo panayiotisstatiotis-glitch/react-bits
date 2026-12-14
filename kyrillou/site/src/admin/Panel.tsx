@@ -127,6 +127,7 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
       ) : tab === 'frames' ? (
         <section>
           <input type="search" aria-label={t.search} placeholder={t.searchHint} value={query} onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur() }} // the list filters as you type; Search just puts the keyboard away
             enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={cn(field, 'mt-1')} />
           {!shown ? loading : shown.length === 0 ? <p className="mt-6 text-taupe">{frames?.length ? t.noMatch : t.noFrames}</p> : (
             <>

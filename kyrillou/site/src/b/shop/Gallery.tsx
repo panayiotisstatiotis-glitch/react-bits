@@ -89,7 +89,7 @@ export default function Gallery({ slug, photos, labels }: Props) {
       {n > 1 && (
         <>
           <p aria-live="polite" className="sr-only">{labels.photoOf.replace('{n}', String(i + 1)).replace('{total}', String(n))}</p>
-          <ul className="mt-3 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="mt-3 flex gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {photos.map((p, k) => (
               <li key={p.name} className="shrink-0">
                 <button

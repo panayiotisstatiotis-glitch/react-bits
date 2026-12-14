@@ -14,7 +14,7 @@ export default function BrandFilter({ items, brands, labels, lang }: {
   return (
     <>
       {/* On phones one row that swipes sideways, so the frames start near the top however many brands there are. */}
-      <div role="group" aria-label={labels.filter} className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 py-1.5 sm:mx-0 sm:mt-7 sm:flex-wrap sm:overflow-visible sm:p-0">
+      <div role="group" aria-label={labels.filter} className="-mx-5 mt-6 flex gap-2 overflow-x-auto overscroll-x-contain px-5 py-1.5 sm:mx-0 sm:mt-7 sm:flex-wrap sm:overflow-visible sm:p-0">
         {options.map(([value, label, n]) => (
           <button
             key={label}

@@ -372,3 +372,30 @@ test('Shop: a basket asking for more than the shop has is lowered to what is lef
     await page.close()
   }
 })
+
+test('Admin on a phone: Search puts the keyboard away, and the list behind a confirmation stays put', async () => {
+  const page = await phone()
+  await signIn(page)
+  await page.getByText('60 frames').waitFor()
+  const box = page.getByRole('searchbox', { name: 'Search frames' })
+  await box.fill('RB3025')
+  await box.press('Enter')
+  assert.equal(await box.evaluate((b) => b === document.activeElement), false, 'Search closes the keyboard, so the results show')
+  await box.fill('')
+  const wheel = async () => {
+    const y = await page.evaluate(() => scrollY)
+    await page.mouse.move(8, 300) // beside the confirmation, over the dimmed list
+    await page.mouse.wheel(0, 600)
+    await page.waitForTimeout(300)
+    return (await page.evaluate(() => scrollY)) !== y
+  }
+  await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }))
+  await page.getByRole('button', { name: 'Sold in store' }).nth(3).click()
+  await page.locator('dialog[open]').waitFor()
+  assert.equal(await page.evaluate(() => scrollY), 400, 'opening it does not jump the list')
+  assert.equal(await wheel(), false, 'the list behind the confirmation does not move')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'))
+  assert.equal(await wheel(), true, 'once it closes, the list scrolls again')
+  await page.context().close()
+})

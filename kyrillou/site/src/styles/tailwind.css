@@ -34,6 +34,9 @@
   :where(a, button, [role="button"]) { touch-action: manipulation; }
   :where(button) { user-select: none; -webkit-user-select: none; }
   :where(a:not([class*="active:"]), button):active { opacity: 0.7; }
+  /* While a confirmation is open the page behind it stays put: no scrolling, rubber-banding or pull-to-refresh.
+     The scrollbar's space stays reserved, so nothing shifts sideways on a computer. */
+  html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; scrollbar-gutter: stable; }
   html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 1.5rem); }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }

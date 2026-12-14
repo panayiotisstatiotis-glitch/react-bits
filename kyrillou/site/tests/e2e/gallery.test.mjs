@@ -143,3 +143,16 @@ test('Reduced motion: the next photo is simply there', async () => {
   assert.equal(await at(page.getByRole('list', { name: 'Photos: Versace VE2287' })), 1)
   await page.close()
 })
+
+test('Gallery on phones: a swipe that reaches the last photo or thumbnail stays in its strip', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 14'] })
+  const page = await ctx.newPage()
+  await page.goto(BASE + SIX)
+  const photos = page.getByRole('list', { name: 'Photos: Versace VE2287' })
+  const thumbs = page.locator('main ul').filter({ has: page.locator('li > button') })
+  await page.setViewportSize({ width: 320, height: 640 }) // six thumbnails overflow a small phone
+  assert.ok(await thumbs.evaluate((e) => e.scrollWidth > e.clientWidth), 'the thumbnails swipe sideways')
+  for (const [strip, name] of [[photos, 'photos'], [thumbs, 'thumbnails']])
+    assert.equal(await strip.evaluate((e) => getComputedStyle(e).overscrollBehaviorX), 'contain', name)
+  await ctx.close()
+})

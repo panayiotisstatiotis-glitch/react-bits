@@ -865,3 +865,14 @@ test('B on a 320px phone: the sale badge leaves the placeholder readable, detail
   }
   await page.close()
 })
+
+test('B on phones: a swipe that reaches the end of the brand row stays in the row', async () => {
+  const ctx = await browser.newContext({ ...require('playwright').devices['iPhone 14'] })
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/b/en/shop/`)
+  const brands = page.getByRole('group', { name: getDict('en').shop.filter })
+  assert.ok(await brands.evaluate((e) => e.scrollWidth > e.clientWidth), 'the row swipes sideways on a phone')
+  // Otherwise the swipe carries on into the page, and on Android one at the row's start can go Back.
+  assert.equal(await brands.evaluate((e) => getComputedStyle(e).overscrollBehaviorX), 'contain')
+  await ctx.close()
+})
