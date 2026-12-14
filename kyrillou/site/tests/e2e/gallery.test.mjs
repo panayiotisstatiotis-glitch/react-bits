@@ -46,7 +46,7 @@ test('Gallery: six photos, front first; arrows, keys and thumbnails step through
   await until(() => imgs.first().evaluate((i) => i.complete && i.naturalWidth > 0), true)
   assert.equal(await page.locator('main').getByText('Photo coming soon').count(), 0)
 
-  const live = page.locator('main [aria-live="polite"]')
+  const live = page.locator('main [aria-live="polite"]').filter({ hasText: /^Photo \d/ })
   const next = page.getByRole('button', { name: 'Next photo' })
   const prev = page.getByRole('button', { name: 'Previous photo' })
   const thumbs = page.getByRole('button', { name: /^Versace VE2287, / })
@@ -82,7 +82,7 @@ test('A key pressed the moment a photo arrives moves on from that photo, not the
   const list = page.getByRole('list', { name: 'Photos: Versace VE2287' })
   await list.focus()
   await page.keyboard.press('End')
-  await until(() => page.locator('main [aria-live="polite"]').innerText(), 'Photo 6 of 6')
+  await until(() => page.locator('main [aria-live="polite"]').filter({ hasText: /^Photo \d/ }).innerText(), 'Photo 6 of 6')
   // Home, then ArrowRight inside the scroll event that Home causes: before the page has redrawn.
   const got = await list.evaluate((l) => new Promise((done) => {
     l.addEventListener('scroll', () => {
@@ -102,7 +102,7 @@ test('Gallery on phones: a swipe changes the photo, no arrows cover it, and Call
   assert.equal(await page.getByRole('button', { name: 'Next photo' }).isVisible(), false)
   const list = page.getByRole('list', { name: 'Photos: Versace VE2287' })
   await list.evaluate((l) => l.scrollTo({ left: l.clientWidth * 2, behavior: 'instant' }))
-  await until(() => page.locator('main [aria-live="polite"]').innerText(), 'Photo 3 of 6')
+  await until(() => page.locator('main [aria-live="polite"]').filter({ hasText: /^Photo \d/ }).innerText(), 'Photo 3 of 6')
   assert.equal(await page.locator(`main a[href="${SHOP.phoneHref}"]:visible`).count(), 1)
   await ctx.close()
   const small = await browser.newPage({ viewport: { width: 320, height: 640 } })
@@ -118,7 +118,7 @@ test('One photo shows on its own; shop cards show the first photo; descriptions 
   await page.goto(BASE + ONE)
   assert.equal(await page.getByRole('list', { name: 'Photos: Ray-Ban RB2140' }).locator('img').count(), 1)
   assert.equal(await page.getByRole('button', { name: 'Next photo' }).count(), 0)
-  assert.equal(await page.locator('main [aria-live]').count(), 0)
+  assert.equal(await page.locator('main [aria-live]').filter({ hasText: /^Photo / }).count(), 0, 'no photo counter')
 
   await page.goto(BASE + '/b/en/shop/')
   for (const slug of ['versace-ve2287-1002-87', 'ray-ban-rb2140-901']) {

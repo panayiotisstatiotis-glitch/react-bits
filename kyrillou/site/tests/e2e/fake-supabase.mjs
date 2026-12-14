@@ -1,6 +1,6 @@
-// A stand-in for Supabase's web API, for the admin panel's browser tests only: password sign-in, sign-out, and
-// POST /rest/v1/rpc/<function>, which runs the real database function on the test Postgres as the signed-in user
-// (or as anon), returning JSON the way PostgREST does. It covers only the calls the admin panel makes.
+// A stand-in for Supabase's web API, for the admin panel's and the shop's browser tests only: password sign-in, sign-out,
+// GET /rest/v1/frames (the shop's live stock), and POST /rest/v1/rpc/<function>, which runs the real database function on the test Postgres as the signed-in user
+// (or as anon), returning JSON the way PostgREST does. It covers only the calls the admin panel and the shop make.
 import { createHmac, randomUUID } from 'node:crypto'
 import http from 'node:http'
 import { as } from '../db/pg.mjs'
@@ -49,6 +49,13 @@ export function startFakeSupabase(port, client, accounts) {
     }
     if (url.pathname === '/auth/v1/logout') return send(204)
 
+    // The shop's live stock: GET /rest/v1/frames?select=a,b,c, read as anon, so the database's rules decide which rows show.
+    if (url.pathname === '/rest/v1/frames' && req.method === 'GET') {
+      const cols = (url.searchParams.get('select') ?? '').split(',')
+      if (!cols.every((c) => /^[a-z_]+$/.test(c))) return send(400, { message: 'fake Supabase reads plain columns only' })
+      const sql = `select coalesce(json_agg(r), '[]') as v from (select ${cols.join(', ')} from public.frames) r`
+      return send(200, (await serial(() => as(client, 'anon', null, sql))).rows[0].v)
+    }
     const fn = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname)?.[1]
     if (fn && req.method === 'POST') {
       const sub = verify(req.headers.authorization?.replace(/^Bearer /, ''))?.sub ?? null

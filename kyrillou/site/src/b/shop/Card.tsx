@@ -3,6 +3,8 @@ import type { Frame } from '../../content/frames.ts'
 import { enLang, type Dict, type Locale } from '../../i18n/index.ts'
 import FramePicture from './FramePicture.tsx'
 import { Off, Price } from './Price.tsx'
+import { SoldOutBadge } from './Buy.tsx'
+import { frameKey } from './key.ts'
 
 /** A frame in its own gold-rimmed arch, like the shop's shelves: its first photo, or until that arrives, its name. */
 export default function Card({ f, t, locale }: { f: Frame; t: Dict; locale: Locale }) {
@@ -32,8 +34,9 @@ export default function Card({ f, t, locale }: { f: Frame; t: Dict; locale: Loca
         {f.name && <span className="font-semibold text-taupe"> {f.name}</span>}
       </h2>
       <p lang={f.colour ? latin : undefined} className="mt-1 text-sm leading-snug text-taupe">{f.colour || `${t.shop.colourCode} ${f.code}`}</p>
-      <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Price f={f} t={t} locale={locale} />
+        <SoldOutBadge k={frameKey(f.brand, f.model, f.code)} label={t.shop.soldOut} />
       </p>
     </a>
   )

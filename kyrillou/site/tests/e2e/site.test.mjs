@@ -12,6 +12,7 @@ import { getDict } from '../../src/i18n/index.ts'
 import { BRANDS } from '../../src/content/brands.ts'
 import { PHOTOS } from '../../src/content/photos.ts'
 import { SITE_URL } from '../../src/lib/seo.ts'
+import { FRAMES } from '../../src/content/frames.ts'
 const GOOGLE = SHOP.googleDirections
 const APPLE = SHOP.appleDirections
 const DESKTOP = { width: 1280, height: 800 }
@@ -779,4 +780,56 @@ test('B presses ease in: each transition covers the scale its press changes (Tai
   await page.goto(`${BASE}/b/en/`)
   assert.match(await props('main a.gloss-gold'), /\bscale\b/, 'the shared gold button')
   await page.close()
+})
+
+test('B basket on this device: add from a frame page, the header counts, change or remove in the basket', async () => {
+  const f = FRAMES.find((x) => x.slug === 'ray-ban-rb2140-901')
+  const page = await browser.newPage({ viewport: DESKTOP })
+  await page.goto(`${BASE}/b/en/shop/${f.slug}/`)
+  const bag = page.locator('header a[href="/b/en/basket/"]')
+  assert.equal(await bag.getAttribute('aria-label'), 'Basket')
+  const add = page.getByRole('button', { name: 'Add to basket' })
+  await add.click()
+  await add.click() // this build has no database, so nothing caps it
+  assert.equal(await bag.getAttribute('aria-label'), 'Basket: 2')
+  await page.getByText('In your basket: 2').waitFor()
+  await page.getByRole('link', { name: 'View basket' }).click()
+  await page.waitForURL('**/b/en/basket/')
+  assert.equal(await page.locator('h1').innerText(), 'Your basket')
+  const line = page.getByRole('listitem').filter({ hasText: f.model })
+  assert.equal(await line.locator('output').innerText(), '2')
+  assert.ok((await page.locator('#total').innerText()).includes(`€${f.price * 2}`), 'total for two')
+  await line.getByRole('button', { name: `Remove one: ${f.brand} ${f.model}` }).click()
+  assert.equal(await line.locator('output').innerText(), '1')
+  assert.equal(await bag.getAttribute('aria-label'), 'Basket: 1')
+  assert.ok((await page.locator('#total').innerText()).includes(`€${f.price}`))
+  assert.ok(await page.locator(`main a[href="${SHOP.phoneHref}"]`).isVisible(), 'until online payment opens, Call to reserve')
+  await line.getByRole('button', { name: `Remove: ${f.brand} ${f.model}` }).click()
+  await page.getByText('Your basket is empty.').waitFor()
+  assert.equal(await bag.getAttribute('aria-label'), 'Basket')
+  assert.equal(await page.getByRole('link', { name: 'See the frames' }).getAttribute('href'), '/b/en/shop/')
+  await page.close()
+})
+
+test('B on phones: Add to basket stays at the bottom of a frame page; the header with the basket fits a 320px phone', async () => {
+  const ctx = await browser.newContext({ ...require('playwright').devices['iPhone 14'] })
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/b/el/shop/ray-ban-rb2140-901/`)
+  const add = page.getByRole('button', { name: 'Προσθήκη στο καλάθι' })
+  const b = await add.boundingBox()
+  assert.ok(b && b.y + b.height <= page.viewportSize().height, 'on the first screen')
+  await add.click()
+  assert.equal(await page.locator('header a[href="/b/el/basket/"]').getAttribute('aria-label'), 'Καλάθι: 1')
+  await ctx.close()
+  const small = await browser.newPage({ viewport: { width: 320, height: 640 } })
+  for (const l of ['en', 'el', 'ru']) {
+    for (const p of ['', 'shop/', 'shop/ray-ban-rb2140-901/', 'basket/']) {
+      await small.goto(`${BASE}/b/${l}/${p}`)
+      const r = await small.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth, h: document.querySelector('header').getBoundingClientRect().height }))
+      assert.equal(r.over, false, `${l}/${p}: sideways scroll`)
+      assert.ok(r.h < 80, `${l}/${p}: header on one row (${r.h}px)`)
+      assert.ok(await small.locator(`header a[href="/b/${l}/basket/"]`).isVisible(), `${l}/${p}: basket in the header`)
+    }
+  }
+  await small.close()
 })

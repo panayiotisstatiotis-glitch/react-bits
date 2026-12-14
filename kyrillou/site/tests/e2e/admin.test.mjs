@@ -270,3 +270,43 @@ test('Admin: fits a 320px phone and a desktop, and is kept out of search engines
     await page.context().close()
   }
 })
+
+test('Shop: stock is read live; a frame sold at the counter, or taken off the shop, says Sold out, and the basket marks it', async () => {
+  const A = { slug: 'gucci-gg1278s-001', model: 'GG1278S', code: '001' } // €410
+  const B = { slug: 'gucci-gg2153s-001', model: 'GG2153S', code: '001' } // €370
+  const C = { slug: 'gucci-gg1802s-005', model: 'GG1802S', code: '005' }
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  const soldOut = () => page.getByRole('main').getByText('Sold out', { exact: true }).filter({ visible: true })
+  try {
+    for (const f of [A, B]) {
+      await page.goto(`${BASE}/b/en/shop/${f.slug}/`)
+      await page.getByRole('button', { name: 'Add to basket' }).click()
+      // Only one in stock: once it is in the basket, the button leads there instead.
+      assert.equal(await page.getByRole('main').getByRole('link', { name: 'In your basket', exact: true }).filter({ visible: true }).getAttribute('href'), '/b/en/basket/')
+    }
+    assert.equal(await page.locator('header a[href="/b/en/basket/"]').getAttribute('aria-label'), 'Basket: 2')
+
+    await db.admin.query('update public.frames set stock = 0 where model = $1 and color_code = $2', [A.model, A.code]) // sold at the counter
+    await db.admin.query('update public.frames set active = false where model = $1 and color_code = $2', [C.model, C.code]) // taken off the shop
+    for (const f of [A, C]) {
+      await page.goto(`${BASE}/b/en/shop/${f.slug}/`)
+      await soldOut().first().waitFor()
+      assert.equal(await page.getByRole('button', { name: 'Add to basket' }).count(), 0, `${f.model}: no Add to basket`)
+    }
+    await page.goto(`${BASE}/b/en/shop/`)
+    const card = (f) => page.locator(`#frames a[href="/b/en/shop/${f.slug}/"]`)
+    await card(A).getByText('Sold out').waitFor()
+    assert.equal(await card(B).getByText('Sold out').count(), 0)
+
+    await page.goto(`${BASE}/b/en/basket/`)
+    const line = (f) => page.getByRole('listitem').filter({ hasText: f.model })
+    await line(A).getByText('Sold out').waitFor()
+    assert.equal(await line(B).getByText('Sold out').count(), 0)
+    const total = await page.locator('#total').innerText()
+    assert.ok(total.includes('€370') && !total.includes('€780'), `only what can still be bought counts (${total})`)
+  } finally {
+    await db.admin.query('update public.frames set stock = 1, active = true where model = $1 and color_code = $2', [A.model, A.code])
+    await db.admin.query('update public.frames set active = true where model = $1 and color_code = $2', [C.model, C.code])
+    await page.close()
+  }
+})

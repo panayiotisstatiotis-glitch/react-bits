@@ -5,11 +5,13 @@ import { FRAMES, frameBySlug } from '../../../../../src/content/frames.ts'
 import { enLang, getDict, type Locale } from '../../../../../src/i18n/index.ts'
 import { shopMetadata } from '../../../../../src/lib/meta.ts'
 import { SHOP } from '../../../../../src/lib/shop.ts'
-import { cn } from '../../../../../src/lib/utils.ts'
+import { SITE_URL } from '../../../../../src/lib/seo.ts'
 import Header from '../../../../../src/b/Header.tsx'
 import { btn } from '../../../../../src/b/ui.ts'
 import Gallery from '../../../../../src/b/shop/Gallery.tsx'
 import { euro, Off, Price } from '../../../../../src/b/shop/Price.tsx'
+import { AddToBasket, InBasket } from '../../../../../src/b/shop/Buy.tsx'
+import { frameKey } from '../../../../../src/b/shop/key.ts'
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
 
@@ -31,19 +33,36 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * One frame: its photos in a wide, gold-rimmed gallery (until they arrive, the space names the frame), and beside it,
- * below on phones, the price, Call to reserve and the details. On phones the price and Call stay at the bottom.
+ * below on phones, the price, Add to basket (or Sold out, read live), Call to reserve and the details.
+ * On phones the price and Add to basket stay at the bottom.
  */
 export default async function Page({ params }: Props) {
   const { f, locale, t } = await load(params)
   const latin = enLang(locale)
-  const call = (
-    <>
-      <Phone aria-hidden="true" className="size-5" />
-      {t.shop.reserve}
-    </>
-  )
+  const basket = `/b/${locale}/basket/`
+  const buy = { slug: f.slug, k: frameKey(f.brand, f.model, f.code), href: basket, labels: t.shop }
+  // shortcut: availability is fixed when the site is built (every frame starts in stock), so a frame sold since still reads
+  // as in stock to search engines until the next build; give it the live stock once the site runs on a server (phase 3).
+  const product = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: [f.brand, f.model, f.name].filter(Boolean).join(' '),
+    brand: { '@type': 'Brand', name: f.brand },
+    sku: `${f.model} ${f.code}`,
+    ...(f.colour && { color: f.colour }),
+    ...(f.photos[0] && { image: `${SITE_URL}/photos/frames/${f.slug}/${f.photos[0].name}-${f.photos[0].widths.at(-1)}.webp` }),
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_URL}/b/${locale}/shop/${f.slug}/`,
+      price: f.price,
+      priceCurrency: 'EUR',
+      availability: 'https://schema.org/InStock',
+      seller: { '@type': 'Optician', name: SHOP.name },
+    },
+  }
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(product).replace(/</g, '\\u003c') }} />
       <Header t={t} locale={locale} path={`shop/${f.slug}/`} />
       <main className="flex flex-col overflow-x-clip">
         <div className="mx-auto w-full max-w-6xl px-5 pb-16 pt-6 md:px-6 md:pb-28 md:pt-10">
@@ -80,13 +99,19 @@ export default async function Page({ params }: Props) {
                 <Price f={f} t={t} locale={locale} />
                 <Off f={f} className="bg-accent text-obsidian" />
               </p>
+              <p className="mt-2 text-sm text-taupe">{t.shop.vat}</p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <a href={SHOP.phoneHref} className={cn(btn.primary, 'hidden md:inline-flex')}>{call}</a>
+                <AddToBasket {...buy} className="hidden md:inline-flex" />
+                <a href={SHOP.phoneHref} className={btn.secondary}>
+                  <Phone aria-hidden="true" className="size-5" />
+                  {t.shop.reserve}
+                </a>
                 <a href={SHOP.googleDirections} className={btn.secondary}>
                   <Navigation aria-hidden="true" className="size-5" />
                   {t.hero.directions}
                 </a>
               </div>
+              <InBasket slug={f.slug} href={basket} labels={t.shop} />
               <p className="mt-5 text-sm leading-relaxed text-taupe">{t.shop.soon}</p>
               <dl className="mt-7 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5 border-t border-accent/15 pt-6 text-sm [&_dd]:font-semibold [&_dt]:text-taupe">
                 {f.colour && (
@@ -107,12 +132,12 @@ export default async function Page({ params }: Props) {
             </div>
           </div>
         </div>
-        {/* Phones: the price and Call to reserve stay at the bottom of the screen, in place of the home page's bar. */}
+        {/* Phones: the price and Add to basket stay at the bottom of the screen, in place of the home page's bar. */}
         <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-3 mb-3 flex select-none items-center gap-3 rounded-[1.75rem] border border-accent/20 gloss p-2 pl-4 md:hidden">
           <p className="flex shrink-0 flex-col leading-tight">
             <Price f={f} t={t} locale={locale} />
           </p>
-          <a href={SHOP.phoneHref} className={cn(btn.primary, 'min-w-0 flex-auto px-3 text-center text-[0.9375rem] leading-tight')}>{call}</a>
+          <AddToBasket {...buy} className="min-w-0 flex-auto px-3 text-center text-[0.9375rem] leading-tight" />
         </div>
       </main>
     </>
