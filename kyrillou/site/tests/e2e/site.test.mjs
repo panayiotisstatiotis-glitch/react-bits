@@ -618,7 +618,7 @@ test('B on desktop: visit actions on one row, current language marked, nav hover
   assert.equal(cur[0], 'rgb(43, 34, 27)', 'current language sits on an umber pill')
   const other = await page.locator('header .lang a').first().evaluate((e) => getComputedStyle(e).color)
   assert.equal(other, 'rgb(163, 152, 134)', 'other languages quiet until hovered')
-  assert.equal(await page.locator('header nav a').first().evaluate((e) => getComputedStyle(e).transitionDuration), '0.15s')
+  assert.equal(await page.locator('#b-menu a').first().evaluate((e) => getComputedStyle(e).transitionDuration), '0.15s, 0.15s', 'menu links fade colour and background')
   await page.close()
 })
 
@@ -659,12 +659,19 @@ test('A on phones: hovers only for a real mouse, and the phone knows the page is
   await ctx.close()
 })
 
-test('B on tablets: a Menu button opens the shop and the four sections under it, and a section link closes it', async () => {
+test('B at every width: the shop and the four sections sit behind one Menu button, and a section link closes it', async () => {
   const page = await browser.newPage({ viewport: { width: 820, height: 1000 } })
   await page.goto(`${BASE}/b/ru/`)
-  const btn = page.locator('header button', { hasText: 'Меню' })
-  assert.ok(await btn.isVisible(), 'Menu button shown on tablets')
-  assert.equal(await page.locator('header nav').isVisible(), false, 'inline sections stay hidden on tablets')
+  const btn = page.locator('header button[popovertarget="b-menu"]')
+  for (const w of [320, 390, 1440, 820]) {
+    await page.setViewportSize({ width: w, height: 900 })
+    assert.ok(await btn.isVisible(), `Menu button shown at ${w}px`)
+    assert.equal(await btn.evaluate((b) => b.getAttribute('aria-label') || b.innerText.trim()), 'Меню', `Menu button named at ${w}px`)
+    assert.deepEqual(await page.locator('header a:visible', { hasText: /Магазин|Коллекции|Отзывы/ }).allTextContents(), [], `no section links in the bar at ${w}px`)
+    const hh = await page.locator('header').evaluate((h) => h.getBoundingClientRect().height)
+    assert.ok(hh < 80, `header stays one row at ${w}px (${hh}px)`)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `no sideways scroll at ${w}px`)
+  }
   await btn.click()
   const menu = page.locator('#b-menu')
   await page.waitForTimeout(250)
@@ -678,9 +685,12 @@ test('B on tablets: a Menu button opens the shop and the four sections under it,
   assert.equal(await menu.evaluate((m) => m.matches(':popover-open')), false, 'a section link closes the menu')
   await btn.click(); await page.waitForTimeout(250); await page.keyboard.press('Escape'); await page.waitForTimeout(250)
   assert.equal(await menu.evaluate((m) => m.matches(':popover-open')), false, 'Escape closes the menu')
-  for (const w of [390, 1440]) {
-    await page.setViewportSize({ width: w, height: 900 })
-    assert.equal(await btn.isVisible(), false, `no Menu button at ${w}px`)
+  for (const w of [320, 390]) {
+    await page.setViewportSize({ width: w, height: 800 })
+    await btn.click(); await page.waitForTimeout(300)
+    const r = await menu.boundingBox()
+    assert.ok(r.x >= 4 && r.x + r.width <= w - 4, `menu stays on screen at ${w}px (${Math.round(r.x)}–${Math.round(r.x + r.width)})`)
+    await page.keyboard.press('Escape'); await page.waitForTimeout(250)
   }
   await page.close()
 })
@@ -749,10 +759,10 @@ test('B shop on phones: Call to reserve stays at hand, and nothing scrolls sidew
 test('B leads to the shop from the header and Collections; on the shop the sections lead home', async () => {
   const page = await browser.newPage({ viewport: DESKTOP })
   await page.goto(`${BASE}/b/en/`)
-  assert.equal(await page.locator('header nav a[href="/b/en/shop/"]').innerText(), 'Shop')
+  assert.equal(await page.locator('#b-menu a[href="/b/en/shop/"]').textContent(), 'Shop')
   await page.goto(`${BASE}/b/en/shop/`)
-  assert.equal(await page.locator('header nav a[href="/b/en/shop/"]').getAttribute('aria-current'), 'page')
-  assert.equal(await page.locator('header nav a[href="/b/en/#collections"]').count(), 1)
+  assert.equal(await page.locator('#b-menu a[href="/b/en/shop/"]').getAttribute('aria-current'), 'page')
+  assert.equal(await page.locator('#b-menu a[href="/b/en/#collections"]').count(), 1)
   assert.equal(await page.locator('header a', { hasText: 'Kyrillou Eyecare' }).getAttribute('href'), '/b/en/')
   assert.equal(await page.locator('header a[hreflang="el"]').getAttribute('href'), '/b/el/shop/')
   await page.setViewportSize({ width: 390, height: 844 })
