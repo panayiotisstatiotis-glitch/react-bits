@@ -11,7 +11,7 @@
     "e2e": "NODE_PATH=$(npm root -g) node --test tests/e2e/site.test.mjs tests/e2e/gallery.test.mjs tests/e2e/admin.test.mjs",
     "build:fixture": "node scripts/build-fixture.mjs",
     "photos:frames": "node scripts/frame-photos.mjs",
-    "test:db": "node --test tests/db/db.test.mjs",
+    "test:db": "node --test tests/db/db.test.mjs tests/db/checkout.test.mjs",
     "break-ui": "NODE_PATH=$(npm root -g) node tests/break-ui/run.mjs"
   },
   "dependencies": {
