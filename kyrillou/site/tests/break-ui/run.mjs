@@ -1,18 +1,18 @@
 // The break-ui check for site B's shop and the staff admin: the same pages on the demo data and on the worst realistic
 // data (worst.mjs), screenshotted side by side. Dev only; nothing here is part of the site.
-//   node tests/break-ui/run.mjs build          → out-worst/ (worst frame list) and out-empty/ (no frames), next to out-fixture/
+//   node tests/break-ui/run.mjs build          → .next-worst/ (worst frame list) and .next-empty/ (no frames), next to .next-fixture/
 //   node tests/break-ui/run.mjs shots <dir> [state…] → <dir>/<state>/<screen>.webp and <dir>/shots.json
 // The data goes in where the real data does: the frame list the site is built from, the database (a test Postgres
 // behind the test stand-in for Supabase's API), and the basket stored on the device.
-import { execFileSync, spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 import { startDb } from '../db/pg.mjs'
 import { startFakeSupabase } from '../e2e/fake-supabase.mjs'
+import { startSite } from '../serve.mjs'
 import { BASKET, FRAMES, INACTIVE, STAFF, STOCK, sales, slugOf } from './worst.mjs'
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -22,20 +22,13 @@ const tmp = mkdtempSync(path.join(tmpdir(), 'kyrillou-break-'))
 const json = (name, value) => { const p = path.join(tmp, name); writeFileSync(p, JSON.stringify(value)); return p }
 
 if (cmd === 'build') {
-  execFileSync('node', ['scripts/build-fixture.mjs', json('worst.json', FRAMES), 'out-worst'], { stdio: 'inherit' })
+  execFileSync('node', ['scripts/build-fixture.mjs', json('worst.json', FRAMES), '.next-worst'], { stdio: 'inherit' })
   // An empty shop list cannot go through the sample-photo build, so the site is built on its own.
-  const real = existsSync('out') ? 'out.real' : null
-  if (real) { rmSync(real, { recursive: true, force: true }); renameSync('out', real) }
   try {
-    execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, FRAMES_DATA: json('empty.json', []), FRAME_PHOTOS: json('photos.json', {}), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' } })
-    rmSync('out-empty', { recursive: true, force: true })
-    renameSync('out', 'out-empty')
-    console.log('empty build → out-empty/')
+    execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, NEXT_DIST_DIR: '.next-empty', FRAMES_DATA: json('empty.json', []), FRAME_PHOTOS: json('photos.json', {}), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' } })
+    console.log('empty build → .next-empty/')
   } catch {
     console.log('EMPTY BUILD FAILED: the site cannot be built with no frames on the list')
-    rmSync('out', { recursive: true, force: true })
-  } finally {
-    if (real) renameSync(real, 'out')
   }
 }
 
@@ -44,10 +37,10 @@ if (cmd === 'shots') {
   const demoFrame = 'versace-ve2287-1002-87'
   // What each state puts in the database and the basket, and which frames its pages show.
   const STATES = {
-    demo: { build: 'out-fixture', staff: [ELENI], basket: { [demoFrame]: 1, 'ray-ban-rb2140-901': 1 }, long: demoFrame, bare: 'gucci-gg1802s-005', search: 'Versace', sell: 'VE2287' },
-    worst: { build: 'out-worst', staff: STAFF, basket: BASKET, long: slugOf(FRAMES[0]), bare: slugOf(FRAMES[1]), search: 'Dolce', sell: 'DG4467B' },
-    empty: existsSync('out-empty') ? { build: 'out-empty', staff: [ELENI], basket: {} } : { build: 'out-fixture', staff: [ELENI], basket: {}, adminOnly: true },
-    one: { build: 'out-fixture', staff: [ELENI], basket: { 'ray-ban-rb2140-901': 1 }, adminOnly: true, search: 'RB2140', sell: 'RB2140' },
+    demo: { build: '.next-fixture', staff: [ELENI], basket: { [demoFrame]: 1, 'ray-ban-rb2140-901': 1 }, long: demoFrame, bare: 'gucci-gg1802s-005', search: 'Versace', sell: 'VE2287' },
+    worst: { build: '.next-worst', staff: STAFF, basket: BASKET, long: slugOf(FRAMES[0]), bare: slugOf(FRAMES[1]), search: 'Dolce', sell: 'DG4467B' },
+    empty: existsSync('.next-empty/BUILD_ID') ? { build: '.next-empty', staff: [ELENI], basket: {} } : { build: '.next-fixture', staff: [ELENI], basket: {}, adminOnly: true },
+    one: { build: '.next-fixture', staff: [ELENI], basket: { 'ray-ban-rb2140-901': 1 }, adminOnly: true, search: 'RB2140', sell: 'RB2140' },
   }
   async function fill(db, state) {
     const q = (sql, p) => db.query(sql, p)
@@ -89,12 +82,8 @@ if (cmd === 'shots') {
       await fill(db.admin, state)
       apiDb = await db.connect()
       api = await startFakeSupabase(54321, apiDb, Object.fromEntries(state.staff.map((s) => [s.email, s])))
-      server = spawn('python3', ['-m', 'http.server', '4799', '-d', state.build, '-b', '127.0.0.1'], { stdio: 'ignore' })
-      const BASE = 'http://127.0.0.1:4799'
-      for (let i = 0; i < 50; i++) {
-        try { const r = await fetch(`${BASE}/admin/`); await r.arrayBuffer(); if (r.ok) break } catch {} // read the body, or Node's fetch can trip on the closed socket
-        await new Promise((r) => setTimeout(r, 100))
-      }
+      server = await startSite({ dist: state.build, port: 4799 })
+      const BASE = server.url
       mkdirSync(path.join(dir, name), { recursive: true })
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
       await ctx.addInitScript((b) => { try { if (location.pathname.startsWith('/b/')) localStorage.setItem('kyrillou-basket', b) } catch {} }, JSON.stringify(state.basket))
@@ -153,7 +142,7 @@ if (cmd === 'shots') {
     } finally {
       await apiDb?.end()
       api?.close()
-      if (server) { server.kill(); await once(server, 'exit') } // the next state serves on the same port
+      await server?.stop() // the next state serves on the same port
       await db.stop()
     }
     console.log(`${name}: done`)

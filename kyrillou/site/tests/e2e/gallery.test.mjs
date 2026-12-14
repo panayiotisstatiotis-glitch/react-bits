@@ -1,7 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { startSite } from '../serve.mjs'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const { chromium, devices } = require('playwright')
@@ -14,19 +13,14 @@ const DESKTOP = { width: 1280, height: 800 }
 const SIX = '/b/en/shop/versace-ve2287-1002-87/' // six sample photos
 const ONE = '/b/en/shop/ray-ban-rb2140-901/' // one
 
-let server, browser
+let site, browser
 before(async () => {
-  assert.ok(existsSync('out-fixture'), 'run npm run build:fixture first')
-  server = spawn('python3', ['-m', 'http.server', String(PORT), '-d', 'out-fixture', '-b', '127.0.0.1'], { stdio: 'ignore' })
-  for (let i = 0; i < 50; i++) {
-    try { const r = await fetch(`${BASE}/b/en/`); await r.arrayBuffer(); if (r.ok) break } catch {}
-    await new Promise((r) => setTimeout(r, 100))
-  }
+  site = await startSite({ dist: '.next-fixture', port: PORT }) // npm run build:fixture
   browser = await chromium.launch()
 })
 after(async () => {
   await browser?.close()
-  server?.kill()
+  await site?.stop()
 })
 
 const until = async (read, want) => {

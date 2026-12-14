@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { startSite } from '../serve.mjs'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -20,19 +20,14 @@ const FULL = ['09:00–13:00', '15:00–19:00']
 // Monday first; null = closed
 const WEEK = [FULL, FULL, ['09:00–13:00'], FULL, FULL, ['09:00–14:00'], null]
 
-let server, browser
+let site, browser
 before(async () => {
-  server = spawn('python3', ['-m', 'http.server', String(PORT), '-d', 'out', '-b', '127.0.0.1'], { stdio: 'ignore' })
-  for (let i = 0; i < 50; i++) {
-    // read the body: an unread one leaves undici's parser paused, and it asserts on that socket later
-    try { const r = await fetch(`${BASE}/en/`); await r.arrayBuffer(); if (r.ok) break } catch {}
-    await new Promise((r) => setTimeout(r, 100))
-  }
+  site = await startSite({ dist: '.next', port: PORT }) // the real build (npm run build)
   browser = await chromium.launch()
 })
 after(async () => {
   await browser?.close()
-  server?.kill()
+  await site?.stop()
 })
 
 for (const locale of ['en', 'el', 'ru']) {

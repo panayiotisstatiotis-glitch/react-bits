@@ -1,6 +1,7 @@
 node_modules
 .next
-out
+# test builds (scripts/build-fixture.mjs)
+.next-*
 next-env.d.ts
 *.tsbuildinfo
 
@@ -9,7 +10,3 @@ next-env.d.ts
 
 # originals sent by the shop; they can show customers' papers, so only the cropped exports in public/ are committed
 photos-src
-out-fixture
-out.real
-out-worst
-out-empty

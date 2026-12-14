@@ -1,15 +1,15 @@
-// A build of the site with sample photos, for the gallery and admin tests (tests/e2e/): out-fixture/, never published.
+// A build of the site with sample photos, for the gallery and admin tests (tests/e2e/): .next-fixture/, never published.
 // Its admin panel talks to the test stand-in for Supabase (tests/e2e/fake-supabase.mjs) on 127.0.0.1:54321.
 // The samples are drawings marked "Sample photo", made here and put through the real export, so no real photo is needed.
-// The real build in out/ is set aside meanwhile and put back.
+// The photos go in .next-fixture/sample-photos/, which tests/serve.mjs serves at /photos/; the real build in .next is left alone.
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 
-// node scripts/build-fixture.mjs [frames.json out-dir]: the same build on another frame list (tests/break-ui/run.mjs).
-const [data, outDir = 'out-fixture'] = process.argv.slice(2)
+// node scripts/build-fixture.mjs [frames.json build-dir]: the same build on another frame list (tests/break-ui/run.mjs).
+const [data, outDir = '.next-fixture'] = process.argv.slice(2)
 const listEnv = data ? { FRAMES_DATA: path.resolve(data) } : {}
 const tmp = mkdtempSync(path.join(tmpdir(), 'kyrillou-fixture-'))
 const src = path.join(tmp, 'src')
@@ -33,15 +33,10 @@ await Promise.all(SAMPLES.map(([name, w, h, bg]) =>
   sharp(Buffer.from(drawing(name.split('-').at(-1), w, h, bg))).jpeg({ quality: 92 }).toFile(path.join(src, `${name}.jpg`))))
 execFileSync('node', ['scripts/frame-photos.mjs', src, path.join(tmp, 'frames'), path.join(tmp, 'frame-photos.json')], { stdio: 'inherit', env: { ...process.env, ...listEnv } })
 
-const real = existsSync('out') ? 'out.real' : null
-if (real) { rmSync(real, { recursive: true, force: true }); renameSync('out', real) }
 try {
-  execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, ...listEnv, FRAME_PHOTOS: path.join(tmp, 'frame-photos.json'), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' } })
-  rmSync(outDir, { recursive: true, force: true })
-  renameSync('out', outDir)
-  cpSync(path.join(tmp, 'frames'), path.join(outDir, 'photos', 'frames'), { recursive: true })
+  execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, ...listEnv, NEXT_DIST_DIR: outDir, FRAME_PHOTOS: path.join(tmp, 'frame-photos.json'), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' } })
+  cpSync(path.join(tmp, 'frames'), path.join(outDir, 'sample-photos', 'frames'), { recursive: true })
 } finally {
-  if (real) renameSync(real, 'out')
   rmSync(tmp, { recursive: true, force: true })
 }
 console.log(`sample build → ${outDir}/`)

@@ -1,7 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { startSite } from '../serve.mjs'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const { chromium, devices } = require('playwright')
@@ -9,7 +8,7 @@ import { startDb } from '../db/pg.mjs'
 import { startFakeSupabase } from './fake-supabase.mjs'
 import FRAMES from '../../src/content/frames.json' with { type: 'json' }
 
-// The staff admin panel (/admin) on the test build (npm run build:fixture → out-fixture/, which points it at
+// The staff admin panel (/admin) on the test build (npm run build:fixture → .next-fixture/, which points it at
 // 127.0.0.1:54321): a stand-in for Supabase's web API there runs the real database functions on a test Postgres.
 const PORT = 4795
 const BASE = `http://127.0.0.1:${PORT}`
@@ -18,29 +17,24 @@ const ELENI = { id: '00000000-0000-4000-8000-000000000001', email: 'eleni@exampl
 const MARIA = { id: '00000000-0000-4000-8000-000000000003', email: 'maria@example.com', password: 'counter-pass-2' }
 const OUTSIDER = { id: '00000000-0000-4000-8000-000000000002', email: 'someone@example.com', password: 'customer-pass-1' } // not on the staff list
 
-let db, apiDb, api, server, browser
+let db, apiDb, api, site, browser
 const one = async (sql, params) => (await db.admin.query(sql, params)).rows[0]
 const frameId = async (model, code) => (await one('select id from public.frames where model = $1 and color_code = $2', [model, code])).id
 const stock = async (model, code) => (await one('select stock from public.frames where model = $1 and color_code = $2', [model, code])).stock
 
 before(async () => {
-  assert.ok(existsSync('out-fixture/admin/index.html'), 'run npm run build:fixture first')
   db = await startDb(54330)
   await db.admin.query('insert into auth.users (id, email) values ($1, $2), ($3, $4), ($5, $6)',
     [ELENI.id, ELENI.email, MARIA.id, MARIA.email, OUTSIDER.id, OUTSIDER.email])
   await db.admin.query("insert into public.staff (user_id, name) values ($1, 'Eleni'), ($2, 'Maria')", [ELENI.id, MARIA.id])
   apiDb = await db.connect()
   api = await startFakeSupabase(54321, apiDb, Object.fromEntries([ELENI, MARIA, OUTSIDER].map((a) => [a.email, a])))
-  server = spawn('python3', ['-m', 'http.server', String(PORT), '-d', 'out-fixture', '-b', '127.0.0.1'], { stdio: 'ignore' })
-  for (let i = 0; i < 50; i++) {
-    try { const r = await fetch(ADMIN); await r.arrayBuffer(); if (r.ok) break } catch {}
-    await new Promise((r) => setTimeout(r, 100))
-  }
+  site = await startSite({ dist: '.next-fixture', port: PORT })
   browser = await chromium.launch()
 })
 after(async () => {
   await browser?.close()
-  server?.kill()
+  await site?.stop()
   api?.close()
   await apiDb?.end() // before the database stops, or the dropped connection throws
   await db?.stop()
