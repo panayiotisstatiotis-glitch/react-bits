@@ -22,7 +22,10 @@ test('ru pages, on both sites, with Latin names marked as English', () => {
   const h1 = read('ru/index.html').match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, '').replace(/<!-- -->/g, '')
   assert.equal(h1, 'Увидьте разницу.')
 })
-test('root redirects to /en', () => assert.match(read('index.html'), /http-equiv="refresh"[^>]*\/en\//))
+test('the plain address opens site B, and the 404 page links there', () => {
+  assert.match(read('index.html'), /http-equiv="refresh"[^>]*url=\/b\/en\//)
+  assert.match(read('404.html'), /href="\/b\/en\/"/)
+})
 test('404 page exists', () => assert.ok(read('404.html').includes('Kyrillou Eyecare')))
 test('site B has a shop page and a page for every frame, in every language', () => {
   for (const l of ['en', 'el', 'ru']) {
