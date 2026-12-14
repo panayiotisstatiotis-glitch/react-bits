@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 
 export type NavLink = { href: string; label: string; current?: 'page' | 'true' }
 
-/** Every width: the shop and the four sections behind one button, in a native popover that grows out from under it. */
+/** Every width: Home and Shop behind one button, in a native popover that grows out from under it. */
 export default function Menu({ label, navLabel, links }: { label: string; navLabel: string; links: NavLink[] }) {
   const btn = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)

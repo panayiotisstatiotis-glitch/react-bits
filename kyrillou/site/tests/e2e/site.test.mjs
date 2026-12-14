@@ -614,7 +614,7 @@ test('B on desktop: visit actions on one row, current language marked, nav hover
   const tops = await page.locator('#visit .flex.flex-wrap > a').evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().top)))
   assert.equal(new Set(tops).size, 1, `visit buttons wrap: ${tops}`)
   assert.equal(await page.locator(`#visit a[href="${SHOP.instagram}"]`).count(), 1, 'Instagram still linked in Find us')
-  const cur = await page.locator('header [aria-current]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])
+  const cur = await page.locator('header .lang [aria-current]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])
   assert.equal(cur[0], 'rgb(43, 34, 27)', 'current language sits on an umber pill')
   const other = await page.locator('header .lang a').first().evaluate((e) => getComputedStyle(e).color)
   assert.equal(other, 'rgb(163, 152, 134)', 'other languages quiet until hovered')
@@ -659,7 +659,7 @@ test('A on phones: hovers only for a real mouse, and the phone knows the page is
   await ctx.close()
 })
 
-test('B at every width: the shop and the four sections sit behind one Menu button, and a section link closes it', async () => {
+test('B at every width: Home and Shop sit behind one Menu button at the left', async () => {
   const page = await browser.newPage({ viewport: { width: 820, height: 1000 } })
   await page.goto(`${BASE}/b/ru/`)
   const btn = page.locator('header button[popovertarget="b-menu"]')
@@ -667,7 +667,7 @@ test('B at every width: the shop and the four sections sit behind one Menu butto
     await page.setViewportSize({ width: w, height: 900 })
     assert.ok(await btn.isVisible(), `Menu button shown at ${w}px`)
     assert.equal(await btn.evaluate((b) => b.getAttribute('aria-label') || b.innerText.trim()), 'Меню', `Menu button named at ${w}px`)
-    assert.deepEqual(await page.locator('header a:visible', { hasText: /Магазин|Коллекции|Отзывы/ }).allTextContents(), [], `no section links in the bar at ${w}px`)
+    assert.deepEqual(await page.locator('header a:visible', { hasText: /Главная|Магазин/ }).allTextContents(), [], `no menu links in the bar at ${w}px`)
     const hh = await page.locator('header').evaluate((h) => h.getBoundingClientRect().height)
     assert.ok(hh < 80, `header stays one row at ${w}px (${hh}px)`)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `no sideways scroll at ${w}px`)
@@ -676,15 +676,13 @@ test('B at every width: the shop and the four sections sit behind one Menu butto
   const menu = page.locator('#b-menu')
   await page.waitForTimeout(250)
   assert.ok(await menu.evaluate((m) => m.matches(':popover-open')), 'menu opens')
-  assert.deepEqual(await menu.locator('a').allTextContents(), ['Магазин', 'Коллекции', 'Оптометрист', 'Отзывы', 'Как нас найти'])
+  assert.deepEqual(await menu.locator('a').allTextContents(), ['Главная', 'Магазин'])
+  assert.equal(await menu.locator('a', { hasText: 'Главная' }).getAttribute('aria-current'), 'page', 'Home marked on the home page')
   const [b, m] = await Promise.all([btn.boundingBox(), menu.boundingBox()])
   assert.ok(m.y >= b.y + b.height && m.y - (b.y + b.height) < 24, `menu sits just under the button (${m.y} vs ${b.y + b.height})`)
   assert.ok(Math.abs(m.x - b.x) < 2, 'menu lines up with the button’s left edge')
   const name = await page.locator('header a', { hasText: 'Kyrillou Eyecare' }).boundingBox()
   assert.ok(b.x < name.x, 'Menu button sits at the left, before the name')
-  await menu.locator('a[href="#visit"]').click()
-  await page.waitForTimeout(250)
-  assert.equal(await menu.evaluate((m) => m.matches(':popover-open')), false, 'a section link closes the menu')
   await btn.click(); await page.waitForTimeout(250); await page.keyboard.press('Escape'); await page.waitForTimeout(250)
   assert.equal(await menu.evaluate((m) => m.matches(':popover-open')), false, 'Escape closes the menu')
   for (const w of [320, 390]) {
@@ -758,13 +756,13 @@ test('B shop on phones: Call to reserve stays at hand, and nothing scrolls sidew
   await small.close()
 })
 
-test('B leads to the shop from the header and Collections; on the shop the sections lead home', async () => {
+test('B leads to the shop from the menu and Collections; on the shop the menu leads home', async () => {
   const page = await browser.newPage({ viewport: DESKTOP })
   await page.goto(`${BASE}/b/en/`)
   assert.equal(await page.locator('#b-menu a[href="/b/en/shop/"]').textContent(), 'Shop')
   await page.goto(`${BASE}/b/en/shop/`)
   assert.equal(await page.locator('#b-menu a[href="/b/en/shop/"]').getAttribute('aria-current'), 'page')
-  assert.equal(await page.locator('#b-menu a[href="/b/en/#collections"]').count(), 1)
+  assert.equal(await page.locator('#b-menu a', { hasText: 'Home' }).getAttribute('href'), '/b/en/')
   assert.equal(await page.locator('header a', { hasText: 'Kyrillou Eyecare' }).getAttribute('href'), '/b/en/')
   assert.equal(await page.locator('header a[hreflang="el"]').getAttribute('href'), '/b/el/shop/')
   await page.setViewportSize({ width: 390, height: 844 })

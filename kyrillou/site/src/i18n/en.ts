@@ -12,6 +12,7 @@ const en = {
     scroll: 'Scroll',
   },
   nav: {
+    home: 'Home',
     label: 'Sections',
     shop: 'Shop',
     collections: 'Collections',

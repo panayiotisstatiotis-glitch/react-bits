@@ -14,6 +14,7 @@ const el: Dict = {
     scroll: 'Κύλιση',
   },
   nav: {
+    home: 'Αρχική',
     label: 'Ενότητες',
     shop: 'E-shop',
     collections: 'Συλλογές',

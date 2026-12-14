@@ -14,6 +14,7 @@ const ru: Dict = {
     scroll: 'Листайте',
   },
   nav: {
+    home: 'Главная',
     label: 'Разделы',
     shop: 'Магазин',
     collections: 'Коллекции',
