@@ -17,15 +17,15 @@ export default function Menu({ label, navLabel, links }: { label: string; navLab
       if ((e as ToggleEvent).newState !== 'open' || !b) return
       const r = b.getBoundingClientRect()
       p.style.top = `${r.bottom + 8}px`
-      p.style.right = `${innerWidth - r.right}px`
+      p.style.left = `${r.left}px`
     }
-    // On a narrow phone the panel is wider than the space left of the button: slide it back on screen once it has a size.
+    // If the panel is wider than the space right of the button, slide it back on screen once it has a size.
     const keepOnScreen = (e: Event) => {
       if ((e as ToggleEvent).newState !== 'open') return
       // offsetWidth, not the bounding box: the panel is still scaled down as it opens.
-      const right = parseFloat(p.style.right)
-      const left = innerWidth - right - p.offsetWidth
-      if (left < 8) p.style.right = `${right + left - 8}px`
+      const left = parseFloat(p.style.left)
+      const over = left + p.offsetWidth - (innerWidth - 8)
+      if (over > 0) p.style.left = `${Math.max(8, left - over)}px`
     }
     p.addEventListener('beforetoggle', place)
     p.addEventListener('toggle', keepOnScreen)
@@ -38,7 +38,7 @@ export default function Menu({ label, navLabel, links }: { label: string; navLab
         ref={btn}
         type="button"
         popoverTarget="b-menu"
-        className="ml-auto inline-flex min-h-11 shrink-0 min-w-11 items-center justify-center gap-2 rounded-full bg-umber text-sm font-bold text-foreground transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] sm:px-4"
+        className="inline-flex min-h-11 shrink-0 min-w-11 items-center justify-center gap-2 rounded-full bg-umber text-sm font-bold text-foreground transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] sm:px-4"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M4 7h16M4 12h16M4 17h16" />
