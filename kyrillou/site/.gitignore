@@ -11,3 +11,5 @@ next-env.d.ts
 photos-src
 out-fixture
 out.real
+out-worst
+out-empty

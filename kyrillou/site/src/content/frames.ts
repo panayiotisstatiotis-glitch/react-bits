@@ -18,7 +18,9 @@ const PHOTOS: Record<string, FramePhoto[]> = process.env.FRAME_PHOTOS
   ? JSON.parse(readFileSync(process.env.FRAME_PHOTOS, 'utf8'))
   : (shopPhotos as Record<string, FramePhoto[]>)
 
-const active = rows.filter((r) => r.active)
+// FRAMES_DATA points a dev build (tests/break-ui) at another frame list, shaped like frames.json.
+const ROWS: typeof rows = process.env.FRAMES_DATA ? JSON.parse(readFileSync(process.env.FRAMES_DATA, 'utf8')) : rows
+const active = ROWS.filter((r) => r.active)
 const count = (brand: string) => active.filter((r) => r.brand === brand).length
 export const SHOP_BRANDS: [string, number][] = [...new Set(active.map((r) => r.brand))].map((b): [string, number] => [b, count(b)]).sort((a, b) => b[1] - a[1])
 export const FRAMES: Frame[] = SHOP_BRANDS.flatMap(([b]) => active.filter((r) => r.brand === b)).map((r) => {

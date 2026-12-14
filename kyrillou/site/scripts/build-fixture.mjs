@@ -8,6 +8,9 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 
+// node scripts/build-fixture.mjs [frames.json out-dir]: the same build on another frame list (tests/break-ui/run.mjs).
+const [data, outDir = 'out-fixture'] = process.argv.slice(2)
+const listEnv = data ? { FRAMES_DATA: path.resolve(data) } : {}
 const tmp = mkdtempSync(path.join(tmpdir(), 'kyrillou-fixture-'))
 const src = path.join(tmp, 'src')
 mkdirSync(src)
@@ -28,17 +31,17 @@ const drawing = (label, w, h, bg) => `<svg xmlns="http://www.w3.org/2000/svg" wi
 </svg>`
 await Promise.all(SAMPLES.map(([name, w, h, bg]) =>
   sharp(Buffer.from(drawing(name.split('-').at(-1), w, h, bg))).jpeg({ quality: 92 }).toFile(path.join(src, `${name}.jpg`))))
-execFileSync('node', ['scripts/frame-photos.mjs', src, path.join(tmp, 'frames'), path.join(tmp, 'frame-photos.json')], { stdio: 'inherit' })
+execFileSync('node', ['scripts/frame-photos.mjs', src, path.join(tmp, 'frames'), path.join(tmp, 'frame-photos.json')], { stdio: 'inherit', env: { ...process.env, ...listEnv } })
 
 const real = existsSync('out') ? 'out.real' : null
 if (real) { rmSync(real, { recursive: true, force: true }); renameSync('out', real) }
 try {
-  execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, FRAME_PHOTOS: path.join(tmp, 'frame-photos.json'), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' } })
-  rmSync('out-fixture', { recursive: true, force: true })
-  renameSync('out', 'out-fixture')
-  cpSync(path.join(tmp, 'frames'), path.join('out-fixture', 'photos', 'frames'), { recursive: true })
+  execFileSync(path.join('node_modules', '.bin', 'next'), ['build'], { stdio: 'inherit', env: { ...process.env, ...listEnv, FRAME_PHOTOS: path.join(tmp, 'frame-photos.json'), NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-only' } })
+  rmSync(outDir, { recursive: true, force: true })
+  renameSync('out', outDir)
+  cpSync(path.join(tmp, 'frames'), path.join(outDir, 'photos', 'frames'), { recursive: true })
 } finally {
   if (real) renameSync(real, 'out')
   rmSync(tmp, { recursive: true, force: true })
 }
-console.log('sample build → out-fixture/')
+console.log(`sample build → ${outDir}/`)
