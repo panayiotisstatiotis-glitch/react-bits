@@ -23,7 +23,7 @@ export default function Hero({ t, locale }: { t: Dict; locale: Locale }) {
           {/* Phones show today's hours in the action bar instead. */}
           <div className="mb-6 hidden items-center gap-2 rounded-full gloss px-4 py-2 text-sm font-semibold text-accent md:inline-flex [&_p]:m-0">
             <Clock aria-hidden="true" className="size-4 shrink-0" />
-            <OpenNow strings={t.openNow} days={t.days} />
+            <OpenNow strings={t.openNow} />
           </div>
           <h1
             id="b-top"
@@ -32,8 +32,8 @@ export default function Hero({ t, locale }: { t: Dict; locale: Locale }) {
             {t.hero.label}
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-taupe">{t.metaDescription}</p>
-          {/* Phones get Call and Directions from the action bar, which follows this section. */}
-          <div className="mt-8 hidden flex-wrap gap-3 md:flex">
+          {/* Phones get Call and Directions from the action bar, which follows this section, except on short screens. */}
+          <div className="mt-8 hidden flex-wrap gap-3 md:flex short:flex">
             <a href={SHOP.phoneHref} className={btn.primary}>
               <Phone aria-hidden="true" className="size-5" />
               {t.visit.call} {SHOP.phone}

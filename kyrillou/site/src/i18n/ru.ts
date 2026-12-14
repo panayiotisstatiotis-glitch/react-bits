@@ -8,7 +8,7 @@ const ru: Dict = {
   hero: {
     label: 'Оптика в\u00a0Пафосе', // a one-letter preposition never ends a line
     address: 'Никодиму Милона 24–28, Пафос',
-    directions: 'Как добраться',
+    directions: 'Маршрут',
     pause: 'Пауза видео',
     play: 'Воспроизвести видео',
     scroll: 'Листайте',
@@ -29,8 +29,9 @@ const ru: Dict = {
   closed: 'Закрыто',
   openNow: {
     server: 'Часы работы',
-    open: 'Сейчас открыто · до {time}',
-    closed: 'Закрыто · откроется {when} в {time}',
+    open: 'Сейчас открыто · до\u00a0{time}',
+    closed: 'Закрыто · откроется {when} в\u00a0{time}',
+    on: ['в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу', 'в воскресенье'],
     today: 'сегодня',
     tomorrow: 'завтра',
   },

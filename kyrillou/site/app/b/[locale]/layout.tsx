@@ -42,7 +42,7 @@ export default async function Layout({ children, params }: { children: ReactNode
             { label: t.footer.tiktok, href: SHOP.tiktok, lang: latin },
             { label: t.footer.facebook, href: SHOP.facebook, lang: latin },
           ]}
-          badge={<OpenNow strings={t.openNow} days={t.days} />}
+          badge={<OpenNow strings={t.openNow} />}
           copyright={`© ${new Date().getFullYear()} ${SHOP.name} · ${t.hero.address}`}
           backToTopLabel={t.footer.top}
         />

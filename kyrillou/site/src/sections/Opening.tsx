@@ -44,7 +44,7 @@ export default function Opening({ t, locale }: { t: Dict; locale: Locale }) {
           <h1 id="top-h" className="display"><Words text={t.tagline} /></h1>
           <div className="hero-info">
             <div>
-              <OpenNow strings={t.openNow} days={t.days} />
+              <OpenNow strings={t.openNow} />
               <address>{t.hero.address}</address>
             </div>
             <a className="btn btn-fill" data-directions href={SHOP.googleDirections}>{t.hero.directions}</a>

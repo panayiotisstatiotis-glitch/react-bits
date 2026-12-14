@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       locale: locale as Locale,
       line_items: lines.map((l) => ({
         quantity: l.quantity,
-        price_data: { currency: 'eur', unit_amount: Math.round(l.price_eur * 100), product_data: { name: frameName(l), description: `${t.shop.colourCode} ${l.color_code}` } },
+        price_data: { currency: 'eur', unit_amount: Math.round(l.price_eur * 100), product_data: { name: `${frameName(l)} ${l.color_code}` } },
       })),
       client_reference_id: checkout,
       metadata: { checkout_id: checkout },

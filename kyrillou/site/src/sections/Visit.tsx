@@ -20,7 +20,7 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
             <span className="street">{latin}</span>
           )}
         </address>
-        <OpenNow strings={t.openNow} days={t.days} />
+        <OpenNow strings={t.openNow} />
         <table className="hours">
           <caption className="sr-only">{t.visit.hours}</caption>
           <tbody><HoursRows t={t} /></tbody>

@@ -150,6 +150,17 @@ test('the sales log lists every sale newest first, with who logged it, by channe
   assert.equal(online.length + store.length, all.length)
 })
 
+test('the sales log says which paid sales were paid after their hold ran out, with no frame left', async () => {
+  const id = await frameId('RB3025', 'L2823')
+  await db.admin.query(
+    "insert into public.sales (frame_id, channel, price_eur, status, oversold, created_at) values ($1, 'online', 199, 'paid', true, now() + interval '2 minutes')",
+    [id],
+  )
+  const all = (await asStaff('select * from public.admin_sales()')).rows
+  assert.equal(all[0].oversold, true)
+  assert.ok(all.slice(1).every((s) => s.oversold === false))
+})
+
 test('a signed-in customer reads only their own orders', async () => {
   const id = await frameId('RB3025', 'L2823')
   await db.admin.query("insert into public.sales (frame_id, channel, price_eur, status, customer_user_id) values ($1, 'online', 199, 'paid', $2)", [id, CUSTOMER])

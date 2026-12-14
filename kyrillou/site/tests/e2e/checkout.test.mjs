@@ -72,8 +72,8 @@ test('opening checkout holds the basket and opens an embedded Stripe page at the
   assert.equal(s.locale, 'el')
   assert.deepEqual(s.allowed_payment_method_types, ['card'])
   assert.deepEqual(s.line_items.map((l) => [l.price_data.product_data.name, l.price_data.unit_amount, l.price_data.currency, l.quantity]),
-    [['Ray-Ban RB3025 Aviator Large Metal', '24900', 'eur', '1'], ['Versace VE2287', '24400', 'eur', '1']])
-  assert.match(s.line_items[0].price_data.product_data.description, /001\/58/)
+    [['Ray-Ban RB3025 Aviator Large Metal 001/58', '24900', 'eur', '1'], ['Versace VE2287 1002/87', '24400', 'eur', '1']])
+  assert.equal(s.line_items[0].price_data.product_data.description, undefined, 'the colour code is in the name')
   const minutes = (+s.expires_at - Date.now() / 1000) / 60
   assert.ok(minutes > 30 && minutes < 32, `closes after ${minutes} minutes`)
   assert.match(s.return_url, /^http:\/\/[^/]+\/b\/el\/checkout\/done\/\?session_id=\{CHECKOUT_SESSION_ID\}$/) // this site's own address
@@ -205,13 +205,13 @@ test('a payment that comes after its hold was let go, with the frame sold meanwh
   assert.ok(resend.emails.at(-1).text.includes('RB4940 6832/87'))
 })
 
-test('the order page reads the session: paid, the customer\'s email, the frames and the total', async () => {
+test('the order page reads the session: paid, the customer\'s email, each frame with its price, delivery and the total', async () => {
   await open([item('Ray-Ban', 'RB4940', '6834/87')], { delivery: 'pickup' })
   const s = lastSession()
   stripe.sessions.set(s.id, paid(s, { collected_information: { shipping_details: null }, shipping_cost: null }))
   const r = await fetch(`${site.url}/api/checkout/status/?session_id=${s.id}`).then(json)
   assert.equal(r.status, 200)
-  assert.deepEqual(r.body, { status: 'complete', paid: true, email: 'maria@example.com', pickup: true, total: 157, items: [{ name: 'Ray-Ban RB4940 Wayfarer Puffer', quantity: 1 }] })
+  assert.deepEqual(r.body, { status: 'complete', paid: true, email: 'maria@example.com', pickup: true, total: 157, delivery: 0, items: [{ name: 'Ray-Ban RB4940 Wayfarer Puffer 6834/87', quantity: 1, amount: 157 }] })
   assert.equal((await fetch(`${site.url}/api/checkout/status/?session_id=nonsense`)).status, 400)
 })
 
@@ -283,7 +283,7 @@ test('Basket → Deliver to me: Stripe\'s page opens for the basket, held for th
   await pay.waitFor()
   const s = lastSession()
   assert.equal(await pay.getAttribute('data-secret'), s.client_secret)
-  assert.deepEqual(s.line_items.map((l) => l.price_data.product_data.name), ['Gucci GG1331S'])
+  assert.deepEqual(s.line_items.map((l) => l.price_data.product_data.name), ['Gucci GG1331S 001'])
   assert.ok(s.shipping_options, 'with delivery')
   assert.equal(await stock(F.model, F.code), 0)
 
@@ -346,6 +346,21 @@ test('The order page: thank you, what was bought and the total, and the basket i
   stripe.sessions.set(e.id, { ...e, status: 'expired' })
   await page.goto(`${site.url}/b/en/checkout/done/?session_id=${e.id}`)
   await page.getByText('This checkout has ended. Nothing was charged.').waitFor()
+  assert.deepEqual(page.errors, [])
+  await page.context().close()
+})
+
+test('The order page lists each frame with its price, and the delivery fee when there is one', async () => {
+  const lines = [['Versace VE2287 1002/87', '24400', '1'], ['Ray-Ban RB2140 Original Wayfarer 901', '20900', '2']]
+  const s = { id: 'cs_test_receipt', object: 'checkout.session', shipping_options: [{}], shipping_address_collection: { allowed_countries: ['CY'] },
+    line_items: lines.map(([name, unit_amount, quantity]) => ({ price_data: { product_data: { name }, unit_amount }, quantity })) }
+  stripe.sessions.set(s.id, paid(s))
+  const page = await shopper()
+  await page.goto(`${site.url}/b/en/checkout/done/?session_id=${s.id}`)
+  await page.getByRole('heading', { name: 'Thank you, your order is in' }).waitFor()
+  const rows = await page.getByRole('main').getByRole('listitem').allInnerTexts()
+  assert.deepEqual(rows.map((r) => r.replace(/\s+/g, ' ').trim()), ['Versace VE2287 1002/87 €244', '2 × Ray-Ban RB2140 Original Wayfarer 901 €418', 'Delivery in Cyprus €5'])
+  assert.ok((await page.getByRole('main').innerText()).includes('€667'), 'the total')
   assert.deepEqual(page.errors, [])
   await page.context().close()
 })

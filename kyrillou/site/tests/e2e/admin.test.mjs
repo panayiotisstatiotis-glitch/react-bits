@@ -415,3 +415,15 @@ test('Admin: a paid online sale can be marked refunded, once it is refunded in S
   assert.equal(await stock('VE2308D', '1523/87'), 0, 'if the frame comes back, Add stock')
   await page.context().close()
 })
+
+test('Admin: a sale paid after its hold ran out, with no frame left, says so in the sales log', async () => {
+  const id = await frameId('JC4017', '3023/71')
+  await one("insert into public.sales (frame_id, channel, price_eur, status, oversold, created_at) values ($1, 'online', 339, 'paid', true, now() + interval '3 minutes')", [id])
+  const page = await phone()
+  await signIn(page)
+  await page.getByRole('button', { name: 'Sales log' }).click()
+  const row = page.getByRole('list', { name: 'Sales' }).getByRole('listitem').filter({ hasText: 'JC4017 3023/71' })
+  await row.getByText('Paid online').waitFor()
+  await row.getByText('Paid, but none was left: refund it or find one.').waitFor({ timeout: 5000 })
+  await page.context().close()
+})

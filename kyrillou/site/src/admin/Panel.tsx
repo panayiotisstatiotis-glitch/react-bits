@@ -16,7 +16,7 @@ type Frame = {
   id: string; brand: string; model: string; model_name: string | null; color_code: string; color_description: string | null
   price_eur: number; compare_at_price_eur: number | null; stock: number; active: boolean; held: number; held_until: string | null
 }
-type Sale = { id: string; created_at: string; status: Status; price_eur: number; brand: string; model: string; color_code: string; staff_name: string | null }
+type Sale = { id: string; created_at: string; status: Status; price_eur: number; brand: string; model: string; color_code: string; staff_name: string | null; oversold?: boolean }
 type Ask = { kind: 'sell'; frame: Frame } | { kind: 'add'; frame: Frame } | { kind: 'cancel'; sale: Sale } | { kind: 'refund'; sale: Sale }
 type Channel = 'all' | 'online' | 'store'
 
@@ -210,6 +210,7 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
                     <span className="text-taupe">, <time dateTime={s.created_at}>{when(s.created_at)}</time></span>
                   </p>
                   {s.staff_name && <p className="text-sm text-taupe">{t.loggedBy(s.staff_name)}</p>}
+                  {s.status === 'paid' && s.oversold && <p className="mt-1 rounded-xl border border-accent/40 px-3 py-2 text-sm font-bold text-accent">{t.oversold}</p>}
                   {s.status === 'store' && (
                     <button onClick={() => setAsk({ kind: 'cancel', sale: s })} className={cn(btn.secondary, act, 'mt-2')}>
                       {t.cancelSale}<span className="sr-only">: {title(s)}</span>

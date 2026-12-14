@@ -155,7 +155,7 @@ if (cmd === 'shots') {
           id, object: 'checkout.session', status, payment_status: status === 'complete' ? 'paid' : 'unpaid', currency: 'eur', customer_details: { email: 'maria@example.com' },
           amount_total: Math.round((lines.reduce((t, [, price, n]) => t + price * n, 0) + (ship ? 5 : 0)) * 100),
           line_items: lines.map(([n, price, quantity]) => ({ price_data: { product_data: { name: n }, unit_amount: String(Math.round(price * 100)) }, quantity: String(quantity) })),
-          ...(ship ? { shipping_address_collection: { allowed_countries: ['CY'] } } : {}),
+          ...(ship ? { shipping_address_collection: { allowed_countries: ['CY'] }, shipping_cost: { amount_total: 500 } } : {}),
         })
         return id
       }

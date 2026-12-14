@@ -27,8 +27,10 @@ const en = {
   closed: 'Closed',
   openNow: {
     server: 'See opening hours',
-    open: 'Open now · closes at {time}',
-    closed: 'Closed · opens {when} at {time}',
+    open: 'Open now · closes at\u00a0{time}',
+    closed: 'Closed · opens {when} at\u00a0{time}',
+    // {when} on a weekday, Monday first
+    on: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     today: 'today',
     tomorrow: 'tomorrow',
   },

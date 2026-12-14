@@ -24,7 +24,7 @@ export default function Header({ t, locale }: { t: Dict; locale: Locale }) {
         <a className="btn btn-fill" data-directions href={SHOP.googleDirections}>{t.hero.directions}</a>
         <a className="btn" href={SHOP.phoneHref}>{t.visit.call} {SHOP.phone}</a>
         <address>{t.hero.address}</address>
-        <OpenNow strings={t.openNow} days={t.days} />
+        <OpenNow strings={t.openNow} />
         <table className="hours compact">
           <caption className="sr-only">{t.visit.hours}</caption>
           <tbody><HoursRows t={t} short /></tbody>

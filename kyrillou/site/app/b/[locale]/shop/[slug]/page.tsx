@@ -103,7 +103,7 @@ export default async function Page({ params }: Props) {
               </p>
               <p className="mt-2 text-sm text-taupe">{t.shop.vat}</p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <AddToBasket {...buy} className="hidden md:inline-flex" />
+                <AddToBasket {...buy} className="hidden md:inline-flex short:inline-flex" />
                 <a href={SHOP.phoneHref} className={btn.secondary}>
                   <Phone aria-hidden="true" className="size-5" />
                   {t.shop.reserve}
@@ -134,8 +134,9 @@ export default async function Page({ params }: Props) {
             </div>
           </div>
         </div>
-        {/* Phones: the price and Add to basket stay at the bottom of the screen, in place of the home page's bar. */}
-        <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-3 mb-3 flex select-none items-center gap-3 rounded-[1.75rem] border border-accent/20 gloss p-2 pl-4 md:hidden">
+        {/* Phones: the price and Add to basket stay at the bottom of the screen, in place of the home page's bar.
+            On short screens they would cover the photo, so Add to basket shows with the price above instead. */}
+        <div data-buy-bar className="short:hidden sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-3 mb-3 flex select-none items-center gap-3 rounded-[1.75rem] border border-accent/20 gloss p-2 pl-4 md:hidden">
           <p className="flex shrink-0 flex-col leading-tight">
             <Price f={f} t={t} locale={locale} />
           </p>

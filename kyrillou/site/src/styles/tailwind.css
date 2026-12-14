@@ -24,6 +24,9 @@
   }
 }
 
+/* Short screens (a phone turned sideways, a computer zoomed to 200%): bars that follow the screen would cover half of it. */
+@custom-variant short (@media (max-height: 500px));
+
 @layer base {
   :root { color-scheme: dark; --top-gap: max(0.75rem, env(safe-area-inset-top, 0px)); }
   /* Phones: no grey flash on tap (links dim instead), no font inflation in landscape. */

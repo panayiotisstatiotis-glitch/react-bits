@@ -24,7 +24,7 @@ export default function Visit({ t, locale }: { t: Dict; locale: Locale }) {
         <h2 id="b-visit" className="text-[clamp(2.25rem,5vw,3.75rem)] font-extrabold leading-none tracking-tight">{t.visit.title}</h2>
         <div className="mt-6 inline-flex items-center gap-2 rounded-full gloss px-4 py-2 text-sm font-semibold text-accent [&_p]:m-0">
           <Clock aria-hidden="true" className="size-4 shrink-0" />
-          <OpenNow strings={t.openNow} days={t.days} />
+          <OpenNow strings={t.openNow} />
         </div>
         <table className={table}>
           <caption className="mb-1 text-left text-sm font-bold uppercase tracking-[0.14em] text-taupe">{t.visit.hours}</caption>

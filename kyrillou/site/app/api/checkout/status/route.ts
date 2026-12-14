@@ -16,7 +16,8 @@ export async function GET(req: Request) {
       email: s.customer_details?.email ?? null,
       pickup: !s.shipping_address_collection,
       total: (s.amount_total ?? 0) / 100,
-      items: (s.line_items?.data ?? []).map((i) => ({ name: i.description, quantity: i.quantity })),
+      items: (s.line_items?.data ?? []).map((i) => ({ name: i.description, quantity: i.quantity, amount: i.amount_total / 100 })),
+      delivery: (s.shipping_cost?.amount_total ?? 0) / 100,
     })
   } catch {
     return NextResponse.json({ error: 'No such checkout' }, { status: 404 })

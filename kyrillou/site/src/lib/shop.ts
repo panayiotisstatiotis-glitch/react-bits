@@ -6,7 +6,7 @@ export const SHOP = {
   country: 'Cyprus',
   lat: 34.774459,
   lng: 32.418925,
-  phone: '+357 26 935333',
+  phone: '+357\u00a026\u00a0935333', // no-break spaces: the number never splits across lines
   phoneHref: 'tel:+35726935333',
   placeId: 'ChIJZ5ByjZgH5xQRPqAQ7rplSpk',
   reviewsUrl: 'https://search.google.com/local/reviews?placeid=ChIJZ5ByjZgH5xQRPqAQ7rplSpk',

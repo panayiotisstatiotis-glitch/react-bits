@@ -14,7 +14,7 @@ export function opticianJsonLd(locale: Locale): object {
     name: SHOP.name,
     description: getDict(locale).metaDescription,
     url: `${SITE_URL}/${locale}/`,
-    telephone: SHOP.phone,
+    telephone: SHOP.phone.replaceAll('\u00a0', ' '),
     address: {
       '@type': 'PostalAddress',
       streetAddress: SHOP.street,

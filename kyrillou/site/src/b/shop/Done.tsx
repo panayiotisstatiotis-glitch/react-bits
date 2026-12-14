@@ -8,7 +8,7 @@ import { clearBasket } from './basket.ts'
 import { forgetCheckout, openCheckout } from './checkout.ts'
 import { euro } from './money.ts'
 
-type Order = { status: 'open' | 'complete' | 'expired'; paid: boolean; email: string | null; pickup: boolean; total: number; items: { name: string; quantity: number }[] }
+type Order = { status: 'open' | 'complete' | 'expired'; paid: boolean; email: string | null; pickup: boolean; total: number; delivery: number; items: { name: string; quantity: number; amount: number }[] }
 
 /** Where Stripe brings the customer back to: how the checkout ended, read from Stripe. Paid: thanks, and the basket empties. */
 export default function Done({ locale, latin, t, phone, phoneHref }: { locale: Locale; latin?: string; t: Dict; phone: string; phoneHref: string }) {
@@ -36,11 +36,20 @@ export default function Done({ locale, latin, t, phone, phoneHref }: { locale: L
           <>
             <ul className="mt-8 divide-y divide-accent/15 border-y border-accent/15">
               {paid.items.map((i, n) => (
-                <li key={n} className="py-4 font-bold">
-                  {i.quantity > 1 && <span className="tabular-nums">{i.quantity} × </span>}
-                  <span lang={latin}>{i.name}</span>
+                <li key={n} className="flex items-baseline justify-between gap-4 py-4 font-bold">
+                  <span className="min-w-0 break-words">
+                    {i.quantity > 1 && <span className="tabular-nums">{i.quantity} × </span>}
+                    <span lang={latin}>{i.name}</span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">{euro(locale, i.amount)}</span>
                 </li>
               ))}
+              {paid.delivery > 0 && (
+                <li className="flex items-baseline justify-between gap-4 py-4">
+                  <span>{t.checkout.delivery}</span>
+                  <span className="shrink-0 tabular-nums">{euro(locale, paid.delivery)}</span>
+                </li>
+              )}
             </ul>
             <p className="mt-6 flex items-baseline justify-between gap-4">
               <span className="text-taupe">{t.checkout.totalPaid}</span>

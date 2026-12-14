@@ -33,7 +33,7 @@ after(async () => {
 for (const locale of ['en', 'el', 'ru']) {
   test(`raw HTML has phone, address, all hours rows [${locale}]`, async () => {
     const html = await (await fetch(`${BASE}/${locale}/`)).text()
-    assert.ok(html.includes('+357 26 935333'))
+    assert.ok(html.includes(SHOP.phone))
     assert.ok(html.includes('Nikodimou Mylona 24–28'))
     const body = html.slice(html.indexOf('id="visit"'), html.indexOf('<footer'))
     const t = getDict(locale)
@@ -870,4 +870,68 @@ test('B on phones: a swipe that reaches the end of the brand row stays in the ro
   // Otherwise the swipe carries on into the page, and on Android one at the row's start can go Back.
   assert.equal(await brands.evaluate((e) => getComputedStyle(e).overscrollBehaviorX), 'contain')
   await ctx.close()
+})
+
+test('B on short screens (a phone turned sideways, 200% zoom): the bars stay in the page; held upright, they follow the screen', async () => {
+  const side = await browser.newPage({ viewport: { width: 667, height: 375 } })
+  await side.goto(`${BASE}/b/en/`)
+  assert.ok((await side.locator('[data-action-bar]').boundingBox()).y >= 375, 'the Call / Directions bar is not on the first screen')
+  assert.ok(await side.locator('#top a[href^="tel:"]').isVisible(), 'the opening has its own Call button instead')
+  await side.goto(`${BASE}/b/en/shop/ray-ban-rb2140-901/`)
+  assert.equal(await side.locator('[data-buy-bar]').isVisible(), false, 'no price bar over the photo')
+  assert.ok(await side.getByRole('button', { name: 'Add to basket' }).isVisible(), 'Add to basket sits with the price')
+  await side.close()
+  const upright = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  for (const [url, bar] of [['/b/en/', '[data-action-bar]'], ['/b/en/shop/ray-ban-rb2140-901/', '[data-buy-bar]']]) {
+    await upright.goto(BASE + url)
+    const b = await upright.locator(bar).boundingBox()
+    assert.ok(b && b.y + b.height <= 844, `${url}: the bar is on the first screen`)
+  }
+  await upright.close()
+})
+
+test('B opening hours on a Saturday afternoon: "opens on Monday" in each language\'s own words, the time kept with the word before it', async () => {
+  for (const [lang, when, text] of [
+    ['ru', '2026-12-19T13:00:00Z', 'Закрыто · откроется в понедельник в\u00a009:00'],
+    ['el', '2026-12-19T13:00:00Z', 'Κλειστά · ανοίγει τη Δευτέρα στις\u00a009:00'],
+    ['en', '2026-12-19T13:00:00Z', 'Closed · opens Monday at\u00a009:00'],
+    ['en', '2026-12-14T08:00:00Z', 'Open now · closes at\u00a013:00'],
+  ]) {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, timezoneId: 'Asia/Nicosia' })
+    await ctx.clock.setFixedTime(new Date(when))
+    const page = await ctx.newPage()
+    await page.goto(`${BASE}/b/${lang}/`)
+    const line = page.locator('[data-action-bar] [data-open-now]')
+    await page.waitForFunction(() => /·/.test(document.querySelector('[data-action-bar] [data-open-now]').textContent))
+    assert.equal(await line.textContent(), text)
+    await ctx.close()
+  }
+})
+
+test('B on a 320px phone: the phone number never splits, and Call and Directions in the bar keep to one line, in every language', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 } })
+  for (const lang of ['en', 'el', 'ru']) {
+    await page.goto(`${BASE}/b/${lang}/`)
+    const lines = await page.evaluate(() => {
+      // How many lines a piece of text takes: its range has one rectangle per line.
+      const count = (root, from, length) => {
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        for (let n; (n = walk.nextNode()); ) {
+          const i = from === null ? 0 : n.data.indexOf(from)
+          if (i < 0 || !n.data.trim()) continue
+          const r = document.createRange()
+          r.setStart(n, i); r.setEnd(n, length === null ? n.data.length : i + length)
+          return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size
+        }
+        return -1
+      }
+      const numbers = [...document.querySelectorAll('a[href^="tel:"]')].filter((a) => a.checkVisibility() && a.textContent.includes('+357')).map((a) => count(a, '+357', 14))
+      const bar = [...document.querySelectorAll('[data-action-bar] div > a')].map((a) => count(a, null, null))
+      return { numbers, bar }
+    })
+    assert.ok(lines.numbers.length >= 1, `${lang}: a phone number on the page`)
+    assert.deepEqual(lines.numbers, lines.numbers.map(() => 1), `${lang}: phone numbers in one piece`)
+    assert.deepEqual(lines.bar, [1, 1], `${lang}: Call and Directions on one line each`)
+  }
+  await page.close()
 })
