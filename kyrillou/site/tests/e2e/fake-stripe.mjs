@@ -1,5 +1,5 @@
 // Stand-ins for the parts of Stripe's and Resend's APIs the checkout uses, for the checkout tests only.
-// Stripe: create and read Checkout Sessions, kept in memory; `failNext` makes the next create answer with an error.
+// Stripe: create, read and expire Checkout Sessions, kept in memory; `failNext` makes the next create answer with an error.
 // Resend: every email sent is kept, with its headers; `failNext` makes the next send answer with an error.
 import http from 'node:http'
 
@@ -36,6 +36,14 @@ export async function startFakeStripe(port, key) {
       const session = { ...params, id, object: 'checkout.session', client_secret: `${id}_secret_fake`, status: 'open', payment_status: 'unpaid', livemode: false }
       fake.sessions.set(id, session)
       return send(200, session)
+    }
+    const closing = /^\/v1\/checkout\/sessions\/(\w+)\/expire$/.exec(url.pathname)?.[1]
+    if (req.method === 'POST' && closing) {
+      const s = fake.sessions.get(closing)
+      if (!s) return send(404, { error: { type: 'invalid_request_error', message: `No such checkout.session: '${closing}'` } })
+      if (s.status !== 'open') return send(400, { error: { type: 'invalid_request_error', message: 'Only Checkout Sessions with a status in ["open"] can be expired.' } })
+      s.status = 'expired'
+      return send(200, s)
     }
     const id = /^\/v1\/checkout\/sessions\/([\w]+)$/.exec(url.pathname)?.[1]
     if (req.method === 'GET' && id) {

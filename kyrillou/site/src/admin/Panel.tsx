@@ -17,7 +17,7 @@ type Frame = {
   price_eur: number; compare_at_price_eur: number | null; stock: number; active: boolean; held: number; held_until: string | null
 }
 type Sale = { id: string; created_at: string; status: Status; price_eur: number; brand: string; model: string; color_code: string; staff_name: string | null }
-type Ask = { kind: 'sell'; frame: Frame } | { kind: 'add'; frame: Frame } | { kind: 'cancel'; sale: Sale }
+type Ask = { kind: 'sell'; frame: Frame } | { kind: 'add'; frame: Frame } | { kind: 'cancel'; sale: Sale } | { kind: 'refund'; sale: Sale }
 type Channel = 'all' | 'online' | 'store'
 
 export const field = 'min-h-12 w-full rounded-xl border border-umber bg-espresso px-4 text-base text-bone placeholder:text-taupe' // 16px: no zoom on iPhone
@@ -91,6 +91,9 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
       const n = Number(new FormData(form).get('quantity'))
       const { data, error } = await db.rpc('add_stock', { p_frame: ask.frame.id, p_quantity: n })
       text = error || data === null ? t.failed : t.added(n, title(ask.frame), data)
+    } else if (ask.kind === 'refund') {
+      const { data, error } = await db.rpc('mark_refunded', { p_sale: ask.sale.id })
+      text = error ? t.failed : data ? t.refunded(title(ask.sale)) : t.alreadyRefunded
     } else {
       const { data, error } = await db.rpc('cancel_sale', { p_sale: ask.sale.id })
       text = error ? t.failed : data ? t.cancelled(title(ask.sale)) : t.alreadyCancelled
@@ -200,7 +203,7 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
                 <li key={s.id} className="grid content-start gap-1 rounded-2xl bg-espresso p-3">
                   <div className="flex items-baseline justify-between gap-3">
                     <p lang={latin} className="min-w-0 font-extrabold break-words">{title(s)}</p>
-                    <p className={cn('font-extrabold', s.status === 'cancelled' && 'text-taupe line-through')}>{euro(lang, s.price_eur)}</p>
+                    <p className={cn('font-extrabold', (s.status === 'cancelled' || s.status === 'refunded') && 'text-taupe line-through')}>{euro(lang, s.price_eur)}</p>
                   </div>
                   <p className="text-sm">
                     <span className={cn('font-bold', s.status === 'store' || s.status === 'paid' ? 'text-accent' : 'text-taupe')}>{t.status[s.status]}</span>
@@ -210,6 +213,11 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
                   {s.status === 'store' && (
                     <button onClick={() => setAsk({ kind: 'cancel', sale: s })} className={cn(btn.secondary, act, 'mt-2')}>
                       {t.cancelSale}<span className="sr-only">: {title(s)}</span>
+                    </button>
+                  )}
+                  {s.status === 'paid' && (
+                    <button onClick={() => setAsk({ kind: 'refund', sale: s })} className={cn(btn.secondary, act, 'mt-2')}>
+                      {t.markRefunded}<span className="sr-only">: {title(s)}</span>
                     </button>
                   )}
                 </li>
@@ -224,13 +232,14 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
         className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-3xl bg-espresso p-5 text-bone backdrop:bg-obsidian/80 transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] starting:open:scale-[0.96] starting:open:opacity-0 motion-reduce:starting:open:scale-100">
         {ask && (
           <form onSubmit={confirm} className="grid gap-4">
-            <h2 id="ask-title" className="text-xl font-extrabold">{ask.kind === 'sell' ? t.sellTitle : ask.kind === 'add' ? t.addStock : t.cancelTitle}</h2>
+            <h2 id="ask-title" className="text-xl font-extrabold">{ask.kind === 'sell' ? t.sellTitle : ask.kind === 'add' ? t.addStock : ask.kind === 'refund' ? t.refundTitle : t.cancelTitle}</h2>
             <p className="font-bold">
-              <span lang={latin}>{title(ask.kind === 'cancel' ? ask.sale : ask.frame)}</span>
-              {ask.kind !== 'add' && <><br /><span className="font-extrabold">{euro(lang, ask.kind === 'cancel' ? ask.sale.price_eur : ask.frame.price_eur)}</span></>}
+              <span lang={latin}>{title('sale' in ask ? ask.sale : ask.frame)}</span>
+              {ask.kind !== 'add' && <><br /><span className="font-extrabold">{euro(lang, 'sale' in ask ? ask.sale.price_eur : ask.frame.price_eur)}</span></>}
             </p>
             {ask.kind === 'sell' && <p className="rounded-xl bg-umber p-3 text-sm font-semibold">{t.payReminder}</p>}
             {ask.kind === 'cancel' && <p>{t.cancelNote}</p>}
+            {ask.kind === 'refund' && <p>{t.refundNote}</p>}
             {ask.kind === 'add' && (
               <div className="grid gap-1.5">
                 <label htmlFor="quantity" className="text-sm font-bold">{t.howMany}</label>
@@ -240,7 +249,7 @@ export default function Panel({ t, lang, photos }: { t: Strings; lang: Lang; pho
             )}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
               <button type="button" data-back onClick={() => setAsk(undefined)} className={cn(btn.secondary, act)}>{t.back}</button>
-              <button disabled={busy} className={cn(btn.primary, act)}>{ask.kind === 'sell' ? t.sell : ask.kind === 'add' ? t.addStock : t.cancelSale}</button>
+              <button disabled={busy} className={cn(btn.primary, act)}>{ask.kind === 'sell' ? t.sell : ask.kind === 'add' ? t.addStock : ask.kind === 'refund' ? t.markRefunded : t.cancelSale}</button>
             </div>
           </form>
         )}

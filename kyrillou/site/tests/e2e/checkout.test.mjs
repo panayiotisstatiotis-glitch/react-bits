@@ -5,6 +5,9 @@ import { startDb } from '../db/pg.mjs'
 import { startFakeSupabase } from './fake-supabase.mjs'
 import { startFakeResend, startFakeStripe } from './fake-stripe.mjs'
 import { startSite } from '../serve.mjs'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const { chromium } = require('playwright')
 
 // Phase 3 checkout on the test build (npm run build:fixture → .next-fixture/), run as Vercel runs it: the API routes
 // talk to the stand-ins for Supabase (on a test Postgres with the real migrations), Stripe and Resend.
@@ -13,7 +16,7 @@ const KEYS = {
   SUPABASE_SECRET_KEY: 'sb_secret_test-only', STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_WEBHOOK_SECRET: 'whsec_fixture',
   STRIPE_API_BASE: 'http://127.0.0.1:12111', RESEND_API_KEY: 're_test_fixture', RESEND_API_URL: 'http://127.0.0.1:12112', ORDER_EMAIL_TO: 'orders@example.com',
 }
-let db, apiDb, api, stripe, resend, site
+let db, apiDb, api, stripe, resend, site, browser
 const signer = new Stripe('sk_test_signer')
 const one = async (sql, params) => (await db.admin.query(sql, params)).rows[0]
 const stock = async (model, code) => (await one('select stock from public.frames where model = $1 and color_code = $2', [model, code])).stock
@@ -21,8 +24,9 @@ const setStock = (model, code, n) => db.admin.query('update public.frames set st
 const statuses = async (checkout) => (await db.admin.query('select status from public.sales where checkout_id = $1', [checkout])).rows.map((r) => r.status)
 const item = (brand, model, color_code, quantity = 1) => ({ brand, model, color_code, quantity })
 const json = async (r) => ({ status: r.status, body: await r.json().catch(() => null) })
-const open = (items, { delivery = 'ship', locale = 'en' } = {}) =>
-  fetch(`${site.url}/api/checkout/`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ locale, delivery, items }) }).then(json)
+const post = (path, body) => fetch(`${site.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(json)
+const open = (items, { delivery = 'ship', locale = 'en', replaces } = {}) => post('/api/checkout/', { locale, delivery, items, replaces })
+const release = (session) => post('/api/checkout/release/', { session })
 const lastSession = () => [...stripe.sessions.values()].at(-1)
 let events = 0
 function deliver(type, session, { id = `evt_test_${++events}`, secret = KEYS.STRIPE_WEBHOOK_SECRET } = {}) {
@@ -46,8 +50,10 @@ before(async () => {
   stripe = await startFakeStripe(12111, KEYS.STRIPE_SECRET_KEY)
   resend = await startFakeResend(12112, KEYS.RESEND_API_KEY)
   site = await startSite({ dist: '.next-fixture', port: PORT, env: KEYS })
+  browser = await chromium.launch()
 })
 after(async () => {
+  await browser?.close()
   await site?.stop()
   stripe?.close()
   resend?.close()
@@ -113,6 +119,7 @@ test('a bad request is refused and holds nothing', async () => {
   for (const [items, opts] of [
     [[], {}], [[item('Ray-Ban', 'RB2238', '901/71', 0)]], [[item('Ray-Ban', 'RB2238', '901/71', 1.5)]],
     [[item('Ray-Ban', 'RB2238', '901/71')], { delivery: 'drone' }], [[item('Ray-Ban', 'RB2238', '901/71')], { locale: 'de' }],
+    [[item('Ray-Ban', 'RB2238', '901/71')], { replaces: 'nonsense' }],
   ]) assert.equal((await open(items, opts)).status, 400, JSON.stringify([items, opts]))
   assert.equal((await fetch(`${site.url}/api/checkout/`, { method: 'POST', body: 'not json' })).status, 400)
   assert.equal(stripe.sessions.size, sessions)
@@ -206,4 +213,139 @@ test('the order page reads the session: paid, the customer\'s email, the frames 
   assert.equal(r.status, 200)
   assert.deepEqual(r.body, { status: 'complete', paid: true, email: 'maria@example.com', pickup: true, total: 157, items: [{ name: 'Ray-Ban RB4940 Wayfarer Puffer', quantity: 1 }] })
   assert.equal((await fetch(`${site.url}/api/checkout/status/?session_id=nonsense`)).status, 400)
+})
+
+test('letting a checkout go puts its frames back at once and closes its Stripe page; a paid one is left alone', async () => {
+  const r = await open([item('Ray-Ban', 'RB3929', '001/S2')])
+  const s = lastSession()
+  assert.equal(r.body.session, s.id, 'the page learns which checkout it opened')
+  assert.equal(await stock('RB3929', '001/S2'), 0)
+  assert.equal((await release(s.id)).status, 200)
+  assert.equal(await stock('RB3929', '001/S2'), 1)
+  assert.deepEqual(await statuses(s.client_reference_id), ['expired'])
+  assert.equal(stripe.sessions.get(s.id).status, 'expired')
+  assert.equal((await release(s.id)).status, 200, 'again: nothing more to let go')
+  assert.equal(await stock('RB3929', '001/S2'), 1)
+
+  await open([item('Ray-Ban', 'RB3929', '001/S2')])
+  const p = lastSession()
+  stripe.sessions.set(p.id, paid(p))
+  assert.equal((await release(p.id)).status, 200)
+  assert.deepEqual(await statuses(p.client_reference_id), ['pending'], 'paid: the webhook settles it; nothing is let go')
+  assert.equal(stripe.sessions.get(p.id).status, 'complete')
+  assert.equal((await release('nonsense')).status, 400)
+})
+
+test('opening checkout again on the same device lets its last checkout go first, so a customer never blocks themselves', async () => {
+  const first = await open([item('Ray-Ban', 'RB3928', '001/S2')])
+  const s1 = lastSession()
+  const again = await open([item('Ray-Ban', 'RB3928', '001/S2')], { replaces: first.body.session })
+  assert.equal(again.status, 200)
+  assert.equal(again.body.session, lastSession().id)
+  assert.equal(stripe.sessions.get(s1.id).status, 'expired')
+  assert.deepEqual(await statuses(s1.client_reference_id), ['expired'])
+  assert.deepEqual(await statuses(lastSession().client_reference_id), ['pending'])
+  assert.equal(await stock('RB3928', '001/S2'), 0, 'held once')
+})
+
+// Stripe.js as the checkout page meets it (js.stripe.com is answered here): the embedded page shows which checkout it opened.
+const STRIPE_JS = `window.Stripe = Object.assign(function () {
+  return { createEmbeddedCheckoutPage: async ({ fetchClientSecret }) => {
+    const secret = await fetchClientSecret(); let at
+    return {
+      mount(el) { at = typeof el === 'string' ? document.querySelector(el) : el; at.innerHTML = '<iframe title="Stripe checkout" data-secret="' + secret + '"></iframe>' },
+      unmount() {}, destroy() { if (at) at.innerHTML = '' },
+    }
+  } }
+}, { version: 'endive' })`
+async function shopper() {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  await ctx.route('https://js.stripe.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: STRIPE_JS }))
+  const page = await ctx.newPage()
+  page.errors = []
+  page.on('pageerror', (e) => page.errors.push(e.message))
+  return page
+}
+const fill = (page, storage) => page.evaluate((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)) }, storage)
+
+test('Basket → Deliver to me: Stripe\'s page opens for the basket, held for the customer; a reload holds it once; back in the basket it is let go', async () => {
+  const F = { slug: 'gucci-gg1331s-001', model: 'GG1331S', code: '001' }
+  const page = await shopper()
+  await page.goto(`${site.url}/b/en/shop/${F.slug}/`)
+  await page.getByRole('button', { name: 'Add to basket' }).click()
+  await page.goto(`${site.url}/b/en/basket/`)
+  const deliver = page.getByRole('link', { name: /^Deliver to me/ })
+  assert.ok((await deliver.innerText()).includes('€5'), 'the delivery fee, before choosing')
+  assert.equal(await page.getByRole('link', { name: /^Pick up in store/ }).getAttribute('href'), '/b/en/checkout/?delivery=pickup')
+  await deliver.click()
+  await page.waitForURL(/\/b\/en\/checkout\/\?delivery=ship$/)
+  const pay = page.locator('#pay iframe')
+  await pay.waitFor()
+  const s = lastSession()
+  assert.equal(await pay.getAttribute('data-secret'), s.client_secret)
+  assert.deepEqual(s.line_items.map((l) => l.price_data.product_data.name), ['Gucci GG1331S'])
+  assert.ok(s.shipping_options, 'with delivery')
+  assert.equal(await stock(F.model, F.code), 0)
+
+  await page.reload()
+  await page.waitForFunction((old) => { const f = document.querySelector('#pay iframe'); return f && f.dataset.secret !== old }, s.client_secret)
+  const s2 = lastSession()
+  assert.equal(await pay.getAttribute('data-secret'), s2.client_secret)
+  assert.equal(stripe.sessions.get(s.id).status, 'expired')
+  assert.equal(await stock(F.model, F.code), 0, 'held once')
+
+  await page.getByRole('link', { name: 'Back to your basket' }).click()
+  await page.locator('button[aria-label^="Add one"][disabled]').waitFor() // the stock is read, and the hold was let go first: not Sold out
+  assert.equal(await page.getByRole('main').getByText('Sold out').count(), 0)
+  assert.equal(await stock(F.model, F.code), 1)
+  assert.equal(stripe.sessions.get(s2.id).status, 'expired')
+  assert.deepEqual(page.errors, [])
+  await page.context().close()
+})
+
+test('A frame sold since it went into the basket: the basket says so and offers no payment; the checkout page names it and holds nothing', async () => {
+  const SOLD = { slug: 'versace-ve2297-1252-5', model: 'VE2297', code: '1252/5' }
+  const OK = { slug: 'brikston-bs-41-0d', model: 'BS 41', code: '0D' }
+  const page = await shopper()
+  await page.goto(`${site.url}/b/en/shop/`)
+  await fill(page, { 'kyrillou-basket': { [SOLD.slug]: 1, [OK.slug]: 1 } })
+  await setStock(SOLD.model, SOLD.code, 0)
+  await page.goto(`${site.url}/b/en/basket/`)
+  await page.getByRole('listitem').filter({ hasText: SOLD.model }).getByText('Sold out').waitFor()
+  await page.getByText('Take out the sold-out frames to pay online.').waitFor()
+  assert.equal(await page.getByRole('link', { name: /^Deliver to me/ }).count(), 0)
+
+  const sessions = stripe.sessions.size
+  await page.goto(`${site.url}/b/en/checkout/?delivery=pickup`)
+  const main = page.getByRole('main')
+  await main.getByText('Just sold').waitFor()
+  assert.ok((await main.innerText()).includes('Versace VE2297 1252/5'))
+  assert.equal(await main.getByRole('link', { name: 'Back to your basket' }).getAttribute('href'), '/b/en/basket/')
+  assert.equal(stripe.sessions.size, sessions)
+  assert.equal(await stock(OK.model, OK.code), 1, 'nothing held')
+  assert.deepEqual(page.errors, [])
+  await page.context().close()
+})
+
+test('The order page: thank you, what was bought and the total, and the basket is emptied; an ended checkout says nothing was charged', async () => {
+  await open([item('Jimmy Choo', 'JC4017', '3023/71')], { delivery: 'pickup' })
+  const s = lastSession()
+  stripe.sessions.set(s.id, paid(s, { collected_information: { shipping_details: null }, shipping_cost: null }))
+  const page = await shopper()
+  await page.goto(`${site.url}/b/en/shop/`)
+  await fill(page, { 'kyrillou-basket': { 'jimmy-choo-jc4017-3023-71': 1 }, 'kyrillou-checkout': s.id })
+  await page.goto(`${site.url}/b/en/checkout/done/?session_id=${s.id}`)
+  await page.getByRole('heading', { name: 'Thank you, your order is in' }).waitFor()
+  const text = await page.getByRole('main').innerText()
+  for (const bit of ['Jimmy Choo JC4017', '€339', 'Nikodimou Mylona 24–28, Paphos']) assert.ok(text.includes(bit), bit)
+  assert.equal(await page.locator('header a[href="/b/en/basket/"]').getAttribute('aria-label'), 'Basket', 'the basket is empty')
+  assert.deepEqual(await page.evaluate(() => [localStorage.getItem('kyrillou-basket'), localStorage.getItem('kyrillou-checkout')]), [null, null])
+
+  await open([item('Gucci', 'GG1331S', '005')])
+  const e = lastSession()
+  stripe.sessions.set(e.id, { ...e, status: 'expired' })
+  await page.goto(`${site.url}/b/en/checkout/done/?session_id=${e.id}`)
+  await page.getByText('This checkout has ended. Nothing was charged.').waitFor()
+  assert.deepEqual(page.errors, [])
+  await page.context().close()
 })

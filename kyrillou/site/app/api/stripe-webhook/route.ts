@@ -5,8 +5,8 @@ import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { serverDb, stripeClient } from '../../../src/server/clients.ts'
 import { sendOrderEmail, type Order } from '../../../src/server/order-email.ts'
+import { UUID } from '../../../src/server/release.ts'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const answer = (status: number, body: object) => NextResponse.json(body, { status })
 
 export async function POST(req: Request) {

@@ -1,12 +1,13 @@
 // GET /api/checkout/status/?session_id=cs_… — for the order page after paying: how the checkout ended, and what was bought.
 import { NextResponse } from 'next/server'
 import { stripeClient } from '../../../../src/server/clients.ts'
+import { SESSION_ID } from '../../../../src/server/release.ts'
 
 export async function GET(req: Request) {
   const stripe = stripeClient()
   if (!stripe) return NextResponse.json({ error: 'Online payment is not set up yet' }, { status: 503 })
   const id = new URL(req.url).searchParams.get('session_id') ?? ''
-  if (!/^cs_\w{1,200}$/.test(id)) return NextResponse.json({ error: 'Not a checkout' }, { status: 400 })
+  if (!SESSION_ID.test(id)) return NextResponse.json({ error: 'Not a checkout' }, { status: 400 })
   try {
     const s = await stripe.checkout.sessions.retrieve(id, { expand: ['line_items'] })
     return NextResponse.json({

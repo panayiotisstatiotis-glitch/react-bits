@@ -22,9 +22,10 @@ async function load() {
 /**
  * How many of a frame are left, read from the database when the page opens. Undefined until it answers, or when it
  * cannot be reached: then nothing is marked, and checkout checks again. A frame missing from the answer is not on sale: 0.
+ * `first` runs before the read (the basket lets the device's own checkout go first); it must not fail.
  */
-export function useStock(): ((k: string) => number) | undefined {
+export function useStock(first?: () => Promise<void>): ((k: string) => number) | undefined {
   const [stock, setStock] = useState<Map<string, number> | null>()
-  useEffect(() => { (request ??= load()).then(setStock) }, [])
+  useEffect(() => { (request ??= first ? first().then(load) : load()).then(setStock) }, [])
   return stock ? (k) => stock.get(k) ?? 0 : undefined
 }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { FRAMES } from '../../../../src/content/frames.ts'
 import { enLang, getDict, type Locale } from '../../../../src/i18n/index.ts'
 import { shopMetadata } from '../../../../src/lib/meta.ts'
-import { SHOP } from '../../../../src/lib/shop.ts'
+import { PAYING, SHOP } from '../../../../src/lib/shop.ts'
 import Header from '../../../../src/b/Header.tsx'
 import Basket from '../../../../src/b/shop/Basket.tsx'
 import { frameKey } from '../../../../src/b/shop/key.ts'
@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = (await params).locale as Locale
   const t = getDict(locale)
   // Each visitor's basket is their own: nothing here for search engines.
-  return { ...shopMetadata(locale, 'basket/', `${t.basket.title} · ${SHOP.name}`, t.basket.soon), robots: { index: false, follow: true } }
+  return { ...shopMetadata(locale, 'basket/', `${t.basket.title} · ${SHOP.name}`, PAYING ? t.checkout.how : t.basket.soon), robots: { index: false, follow: true } }
 }
 
 /** The basket kept on this device; it is filled in once the page is open, from the frame list below. */

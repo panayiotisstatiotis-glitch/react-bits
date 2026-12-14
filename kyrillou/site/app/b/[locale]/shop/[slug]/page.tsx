@@ -4,7 +4,7 @@ import { ChevronLeft, Glasses, Navigation, Phone } from 'lucide-react'
 import { FRAMES, frameBySlug } from '../../../../../src/content/frames.ts'
 import { enLang, getDict, type Locale } from '../../../../../src/i18n/index.ts'
 import { shopMetadata } from '../../../../../src/lib/meta.ts'
-import { SHOP } from '../../../../../src/lib/shop.ts'
+import { PAYING, SHOP } from '../../../../../src/lib/shop.ts'
 import { SITE_URL } from '../../../../../src/lib/seo.ts'
 import Header from '../../../../../src/b/Header.tsx'
 import { btn } from '../../../../../src/b/ui.ts'
@@ -30,7 +30,7 @@ async function load(params: Props['params']) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { f, locale, t } = await load(params)
   const what = [f.brand, f.model, f.name].filter(Boolean).join(' ')
-  return shopMetadata(locale, `shop/${f.slug}/`, `${f.brand} ${f.model} · ${SHOP.name}`, `${what}, ${f.colour || f.code}: ${euro(locale, f.price)}. ${t.shop.soon}`)
+  return shopMetadata(locale, `shop/${f.slug}/`, `${f.brand} ${f.model} · ${SHOP.name}`, `${what}, ${f.colour || f.code}: ${euro(locale, f.price)}. ${PAYING ? t.shop.paying : t.shop.soon}`)
 }
 
 /**
@@ -114,7 +114,7 @@ export default async function Page({ params }: Props) {
                 </a>
               </div>
               <InBasket slug={f.slug} href={basket} labels={t.shop} />
-              <p className="mt-5 text-sm leading-relaxed text-taupe">{t.shop.soon}</p>
+              <p className="mt-5 text-sm leading-relaxed text-taupe">{PAYING ? t.shop.paying : t.shop.soon}</p>
               <dl className="mt-7 grid grid-cols-[min-content_minmax(0,1fr)] gap-x-6 sm:grid-cols-[auto_minmax(0,1fr)] gap-y-2.5 border-t border-accent/15 pt-6 text-sm [&_dd]:font-semibold [&_dt]:text-taupe">
                 {f.colour && (
                   <>

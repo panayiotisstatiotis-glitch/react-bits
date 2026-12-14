@@ -3,24 +3,29 @@ import { useEffect, useState } from 'react'
 import { Glasses, Minus, Phone, Plus } from 'lucide-react'
 import type { FramePhoto } from '../../content/frames.ts'
 import type { Dict, Locale } from '../../i18n/index.ts'
+import { DELIVERY_FEE_EUR, PAYING } from '../../lib/shop.ts'
 import { cn } from '../../lib/utils.ts'
 import { btn } from '../ui.ts'
 import { setInBasket, useBasket } from './basket.ts'
+import { letCheckoutGo } from './checkout.ts'
 import FramePicture from './FramePicture.tsx'
 import { useStock } from './live.ts'
 import { euro } from './money.ts'
 
 export type BasketItem = { slug: string; k: string; brand: string; model: string; name: string; colour: string; code: string; price: number; photo?: FramePhoto }
 
+// A way to get the frames: what it is, and on a second line what it costs. Pressed like the site's buttons.
+const way = 'grid content-center gap-0.5 rounded-2xl px-5 py-3.5 select-none transition-[scale,background-color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]'
 const step = 'grid size-11 place-items-center rounded-full text-bone transition-[scale,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] hover:text-accent disabled:pointer-events-none disabled:opacity-35'
 
 /**
  * The basket on this device, checked against the live stock: a frame sold since it was added is marked, and the total
- * counts only what can still be bought. Until online payment opens, the way to buy is Call to reserve.
+ * counts only what can still be bought. With online payment open it offers delivery or pick up in store, which lead to
+ * checkout; until then, Call to reserve. Coming back here from checkout lets that checkout go before the stock is read.
  */
 export default function Basket({ items, locale, latin, t, phoneHref }: { items: BasketItem[]; locale: Locale; latin?: string; t: Dict; phoneHref: string }) {
   const basket = useBasket()
-  const left = useStock()
+  const left = useStock(letCheckoutGo)
   // A frame no longer in the shop's list (an old basket) is dropped, so the header's count matches what shows here.
   useEffect(() => {
     for (const slug of Object.keys(basket ?? {})) if (!items.some((i) => i.slug === slug)) setInBasket(slug, 0)
@@ -104,13 +109,39 @@ export default function Basket({ items, locale, latin, t, phoneHref }: { items: 
         <span className="text-taupe">{t.basket.total}</span>
         <strong className="text-2xl font-extrabold">{euro(locale, total)}</strong>
       </p>
-      <div className="mt-8 rounded-[1.75rem] gloss p-6 md:p-8">
-        <p className="leading-relaxed text-taupe">{t.basket.soon}</p>
-        <a href={phoneHref} className={cn(btn.primary, 'mt-5')}>
-          <Phone aria-hidden="true" className="size-5" />
-          {t.shop.reserve}
-        </a>
-      </div>
+      {PAYING ? (
+        <div className="mt-8 rounded-[1.75rem] gloss p-6 md:p-8">
+          {lines.some((l) => l.left === 0) ? (
+            <p className="font-semibold leading-relaxed">{t.checkout.removeSoldOut}</p>
+          ) : (
+            <>
+              <h2 className="text-lg font-extrabold tracking-tight">{t.checkout.how}</h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <a href={`/b/${locale}/checkout/?delivery=ship`} className={cn(way, 'gloss-gold text-obsidian hover:brightness-110')}>
+                  <span className="font-bold">{t.checkout.ship}</span>
+                  <span className="text-sm font-semibold text-obsidian/75">{t.checkout.shipNote.replace('{fee}', euro(locale, DELIVERY_FEE_EUR))}</span>
+                </a>
+                <a href={`/b/${locale}/checkout/?delivery=pickup`} className={cn(way, 'border-2 border-accent text-accent hover:bg-espresso')}>
+                  <span className="font-bold">{t.checkout.pickup}</span>
+                  <span className="text-sm font-semibold text-taupe">{t.checkout.pickupNote.replace('{address}', t.hero.address)}</span>
+                </a>
+              </div>
+            </>
+          )}
+          <a href={phoneHref} className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-taupe underline-offset-4 transition-colors duration-150 ease-out hover:text-accent hover:underline">
+            <Phone aria-hidden="true" className="size-4" />
+            {t.checkout.orCall}
+          </a>
+        </div>
+      ) : (
+        <div className="mt-8 rounded-[1.75rem] gloss p-6 md:p-8">
+          <p className="leading-relaxed text-taupe">{t.basket.soon}</p>
+          <a href={phoneHref} className={cn(btn.primary, 'mt-5')}>
+            <Phone aria-hidden="true" className="size-5" />
+            {t.shop.reserve}
+          </a>
+        </div>
+      )}
     </>
   )
 }
