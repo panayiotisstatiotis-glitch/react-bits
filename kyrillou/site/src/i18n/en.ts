@@ -69,6 +69,7 @@ const en = {
   // Site B only (under /b).
   b: { inside: 'Take a look inside', sign: 'Look for the navy sign' },
   // Site B's shop (under /b/<locale>/shop/).
+  notFound: { title: 'Page not found', text: "This page doesn't exist, or the frame is no longer in the shop. See what's in the shop now, or call us." },
   shop: {
     title: 'Shop',
     intro: 'Every frame in the shop right now, with its price. Online ordering opens soon; to buy one today, call us or come in.',

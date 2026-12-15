@@ -32,7 +32,7 @@ export function orderEmail(session: Stripe.Checkout.Session, order: Order) {
     `Email: ${c?.email ?? '-'}`,
     `Phone: ${c?.phone ?? '-'}`,
     '',
-    ...(ship ? ['Deliver to:', ship.name, a?.line1, a?.line2, [a?.postal_code, a?.city].filter(Boolean).join(' '), a?.country].filter(Boolean) : ['Pick up in store: the customer collects it at the shop.']),
+    ...(ship ? ['Deliver to:', ship.name, a?.line1, a?.line2, [a?.postal_code, a?.city].filter(Boolean).join(' '), a?.country === 'CY' ? 'Cyprus' : a?.country].filter(Boolean) : ['Pick up in store: the customer collects it at the shop.']),
     '',
     'Frames:',
     ...order.lines.map((l) => `${l.quantity} × ${frameName(l)}, colour ${l.color_code}: ${money(l.price_eur * l.quantity)}`),

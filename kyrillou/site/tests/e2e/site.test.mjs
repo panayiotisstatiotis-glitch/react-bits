@@ -935,3 +935,20 @@ test('B on a 320px phone: the phone number never splits, and Call and Directions
   }
   await page.close()
 })
+
+test('B: a missing page is in its language, with the header, a way back to the shop and the phone number, at 320px', async () => {
+  for (const [p, l, h1] of [['/b/ru/no-such-page/', 'ru', 'Страница не найдена'], ['/b/en/shop/no-such-frame/', 'en', 'Page not found'], ['/b/el/basket/extra/', 'el', 'Η σελίδα δεν βρέθηκε']]) {
+    const page = await browser.newPage({ viewport: { width: 320, height: 640 } })
+    const r = await page.goto(BASE + p)
+    assert.equal(r.status(), 404, p)
+    await page.locator('h1').waitFor()
+    assert.equal(await page.locator('html').getAttribute('lang'), l, p)
+    assert.equal(await page.title(), `${h1} · Kyrillou Eyecare`, p)
+    assert.equal(await page.locator('h1').innerText(), h1, p)
+    assert.ok(await page.locator(`main a[href="/b/${l}/shop/"]`).isVisible(), `${p}: back to the shop`)
+    assert.ok(await page.locator(`main a[href="${SHOP.phoneHref}"]`).isVisible(), `${p}: call`)
+    assert.ok(await page.locator('header').isVisible(), `${p}: header`)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320), `${p}: no sideways scroll`)
+    await page.close()
+  }
+})

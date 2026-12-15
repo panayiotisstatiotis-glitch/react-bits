@@ -38,6 +38,11 @@ test('404 page exists, for an unknown address, language or frame', async () => {
     assert.ok(r.text.includes('Kyrillou Eyecare'), p)
   }
 })
+test('the plain 404 page has a title and room at the sides', async () => {
+  const html = (await get('no-such-page/')).text
+  assert.match(html, /<title>Page not found · Kyrillou Eyecare<\/title>/)
+  assert.match(html, /<main[^>]*style="[^"]*padding/)
+})
 test('site B has a shop page and a page for every frame, in every language', async () => {
   for (const l of ['en', 'el', 'ru']) {
     assert.match(await read(`b/${l}/shop/`), new RegExp(`<html lang="${l}"`))

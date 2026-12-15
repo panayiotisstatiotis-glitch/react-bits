@@ -16,7 +16,7 @@ import { frameKey } from '../../../../../src/b/shop/key.ts'
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
 
-export const dynamicParams = false
+export const dynamicParams = true // an unknown frame reaches notFound() below, so it gets site B's not-found page
 // A static build needs at least one page here: with no frames at all, one that says not found.
 export const generateStaticParams = () => (FRAMES.length ? FRAMES.map((f) => ({ slug: f.slug })) : [{ slug: 'none' }])
 

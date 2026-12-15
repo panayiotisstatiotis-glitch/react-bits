@@ -5,8 +5,11 @@ import '../src/styles/tokens.css'
 export default function GlobalNotFound() {
   return (
     <html lang="en">
+      <head>
+        <title>Page not found · Kyrillou Eyecare</title>
+      </head>
       <body>
-        <main>
+        <main style={{ padding: '2rem var(--gutter-r) 2rem var(--gutter-l)' }}>
           <h1>Kyrillou Eyecare</h1>
           <p>
             Page not found. <a href="/b/en/">Home</a> · <a href="/b/el/" lang="el">Αρχική</a> · <a href="/b/ru/" lang="ru">Главная</a>
