@@ -5,6 +5,7 @@ import '@fontsource-variable/manrope/wght.css'
 import '../../../src/styles/tailwind.css'
 import { CinematicFooter } from '@/components/ui/motion-footer'
 import { enLang, getDict, type Locale } from '../../../src/i18n/index.ts'
+import { LEGAL, LEGAL_PAGES } from '../../../src/content/legal/index.ts'
 import { opticianJsonLd } from '../../../src/lib/seo.ts'
 import { SHOP } from '../../../src/lib/shop.ts'
 import OpenNow from '../../../src/sections/OpenNow.tsx'
@@ -44,6 +45,7 @@ export default async function Layout({ children, params }: { children: ReactNode
           ]}
           badge={<OpenNow strings={t.openNow} />}
           copyright={`© ${new Date().getFullYear()} ${SHOP.name} · ${t.hero.address}`}
+          legal={{ label: LEGAL[locale].ui.nav, links: LEGAL_PAGES.map((k) => ({ label: LEGAL[locale][k].title, href: `/b/${locale}/${k}/` })) }}
           backToTopLabel={t.footer.top}
         />
       </body>

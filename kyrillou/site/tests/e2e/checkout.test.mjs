@@ -285,6 +285,7 @@ test('Basket → Deliver to me: Stripe\'s page opens for the basket, held for th
   assert.equal(await pay.getAttribute('data-secret'), s.client_secret)
   assert.deepEqual(s.line_items.map((l) => l.price_data.product_data.name), ['Gucci GG1331S 001'])
   assert.ok(s.shipping_options, 'with delivery')
+  for (const slug of ['terms', 'returns']) assert.equal(await page.locator(`main a[href="/b/en/${slug}/"]`).count(), 1, `checkout links to ${slug}`)
   assert.equal(await stock(F.model, F.code), 0)
 
   await page.reload()

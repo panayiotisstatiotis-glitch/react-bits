@@ -936,6 +936,51 @@ test('B on a 320px phone: the phone number never splits, and Call and Directions
   await page.close()
 })
 
+test('B: the legal pages in every language, with the shop\'s details, at 320px, linked from the footer', async () => {
+  const titles = {
+    en: ['Delivery and returns', 'Terms of sale', 'Privacy policy'],
+    el: ['Αποστολή και επιστροφές', 'Όροι πώλησης', 'Πολιτική απορρήτου'],
+    ru: ['Доставка и возврат', 'Условия продажи', 'Политика конфиденциальности'],
+  }
+  for (const l of ['en', 'el', 'ru']) {
+    for (const [i, slug] of ['returns', 'terms', 'privacy'].entries()) {
+      const p = `/b/${l}/${slug}/`
+      const page = await browser.newPage({ viewport: { width: 320, height: 640 } })
+      const r = await page.goto(BASE + p)
+      assert.equal(r.status(), 200, p)
+      assert.equal(await page.locator('html').getAttribute('lang'), l, p)
+      assert.equal(await page.locator('h1').innerText(), titles[l][i], p)
+      assert.equal(await page.title(), `${titles[l][i]} · Kyrillou Eyecare`, p)
+      const contact = await page.locator('#legal-contact').innerText()
+      for (const s of ['Kyrillou Eyecare', '24–28', '8046', 'CY10103800Q']) assert.ok(contact.includes(s), `${p}: ${s}`)
+      assert.equal(await page.locator(`#legal-contact a[href="${SHOP.phoneHref}"]`).count(), 1, `${p}: phone`)
+      assert.equal(await page.locator(`header a[hreflang="${l === 'en' ? 'ru' : 'en'}"]`).getAttribute('href'), `/b/${l === 'en' ? 'ru' : 'en'}/${slug}/`, `${p}: same page in another language`)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320), `${p}: no sideways scroll`)
+      await page.close()
+    }
+  }
+  const page = await browser.newPage()
+  await page.goto(BASE + '/b/el/')
+  for (const [i, slug] of ['returns', 'terms', 'privacy'].entries()) {
+    assert.equal(await page.locator(`footer a[href="/b/el/${slug}/"]`).innerText(), titles.el[i], `footer: ${slug}`)
+  }
+  await page.close()
+})
+
+test('B: on short screens the footer scrolls with the page, so its last line and the legal links can be reached', async () => {
+  for (const [w, h, l] of [[320, 568, 'ru'], [360, 640, 'ru'], [844, 390, 'en'], [1280, 650, 'en']]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h } })
+    await page.goto(`${BASE}/b/${l}/terms/`)
+    for (let i = 0; i < 2; i++) { // the page grows a little as fonts and the footer settle: scroll to the end once it has
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      await page.waitForTimeout(300)
+    }
+    const bottom = await page.locator('footer nav').evaluate((n) => n.getBoundingClientRect().bottom)
+    assert.ok(bottom <= h, `${w}x${h} ${l}: legal links end at ${Math.round(bottom)}px, below the screen`)
+    await page.close()
+  }
+})
+
 test('B: a missing page is in its language, with the header, a way back to the shop and the phone number, at 320px', async () => {
   for (const [p, l, h1] of [['/b/ru/no-such-page/', 'ru', 'Страница не найдена'], ['/b/en/shop/no-such-frame/', 'en', 'Page not found'], ['/b/el/basket/extra/', 'el', 'Η σελίδα δεν βρέθηκε']]) {
     const page = await browser.newPage({ viewport: { width: 320, height: 640 } })

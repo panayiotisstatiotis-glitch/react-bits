@@ -227,6 +227,8 @@ export type CinematicFooterProps = {
   /** Shown in the glass pill at the bottom. */
   badge?: React.ReactNode;
   copyright: string;
+  /** Small links under the copyright line, such as the shop's terms and privacy pages. */
+  legal?: { label: string; links: FooterLink[] };
   backToTopLabel: string;
 };
 
@@ -248,6 +250,7 @@ export function CinematicFooter({
   secondaryLinks,
   badge,
   copyright,
+  legal,
   backToTopLabel,
 }: CinematicFooterProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -307,17 +310,19 @@ export function CinematicFooter({
         The "Curtain Reveal" Wrapper:
         It sits in standard flow. Because it has clip-path, its contents
         are ONLY visible within its bounding box. (svh: phone browser bars never hide the bottom row.)
+        Under 700px tall (small phones, phones held sideways, short laptop windows) a fixed footer can't show all
+        of itself, so there it scrolls with the page instead and its last line and legal links stay reachable.
       */}
       <div
         ref={wrapperRef}
-        className="relative h-svh w-full"
+        className="relative h-svh w-full [@media(max-height:700px)]:h-auto"
         style={{ clipPath: "polygon(0% 0, 100% 0%, 100% 100%, 0 100%)" }}
         // Focus never scrolls a fixed element into view, so a keyboard user could land on links still hidden
         // behind the page: bring the whole curtain up (it reveals on scroll) when the keyboard reaches it.
-        onFocus={(e) => { if (e.target.matches(":focus-visible")) wrapperRef.current?.scrollIntoView({ block: "end" }); }}
+        onFocus={(e) => { const w = wrapperRef.current; if (w && e.target.matches(":focus-visible") && w.offsetHeight <= innerHeight + 1) w.scrollIntoView({ block: "end" }); }}
       >
         {/* The actual footer stays fixed to the viewport underneath everything */}
-        <footer className="fixed bottom-0 left-0 flex h-svh w-full pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] flex-col justify-between overflow-hidden bg-background text-foreground cinematic-footer-wrapper">
+        <footer className="fixed bottom-0 left-0 flex h-svh [@media(max-height:700px)]:relative [@media(max-height:700px)]:h-auto [@media(max-height:700px)]:min-h-svh w-full pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] flex-col justify-between overflow-hidden bg-background text-foreground cinematic-footer-wrapper">
 
           {/* Ambient Light & Grid Background */}
           <div className="footer-aurora absolute left-1/2 top-1/2 h-[60vh] w-[80vw] -translate-x-1/2 -translate-y-1/2 animate-footer-breathe rounded-[50%] blur-[80px] pointer-events-none z-0" />
@@ -376,9 +381,20 @@ export function CinematicFooter({
           {/* 3. Bottom Bar (phones: badge and back-to-top share a row, copyright below) */}
           <div className="relative z-20 w-full pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.75rem))] md:pb-[max(2rem,calc(env(safe-area-inset-bottom)+0.75rem))] px-6 md:px-12 flex flex-wrap md:flex-nowrap items-center justify-center md:justify-between gap-x-4 gap-y-3 md:gap-6">
 
-            {/* Copyright */}
-            <div className="text-muted-foreground text-[10px] md:text-xs font-semibold tracking-widest uppercase order-3 basis-full md:basis-auto md:order-1 text-center text-balance">
-              {copyright}
+            {/* Copyright, with the legal links under it */}
+            <div className="order-3 basis-full md:basis-auto md:order-1 flex flex-col items-center md:items-start gap-1">
+              <p className="text-muted-foreground text-[10px] md:text-xs font-semibold tracking-widest uppercase text-center md:text-left text-balance">
+                {copyright}
+              </p>
+              {legal && (
+                <nav aria-label={legal.label} className="flex flex-wrap justify-center md:justify-start gap-x-4">
+                  {legal.links.map((link) => (
+                    <a key={link.href} href={link.href} className="inline-flex min-h-6 items-center text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 ease-out hover:text-foreground hover:underline">
+                      {link.label}
+                    </a>
+                  ))}
+                </nav>
+              )}
             </div>
 
             {badge && (

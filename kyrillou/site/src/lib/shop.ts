@@ -8,6 +8,8 @@ export const SHOP = {
   lng: 32.418925,
   phone: '+357\u00a026\u00a0935333', // no-break spaces: the number never splits across lines
   phoneHref: 'tel:+35726935333',
+  vat: 'CY10103800Q', // shown on the legal pages, as EU law asks of a VAT-registered seller
+  email: '', // the address customers write to; shown on the legal pages once it is set
   placeId: 'ChIJZ5ByjZgH5xQRPqAQ7rplSpk',
   reviewsUrl: 'https://search.google.com/local/reviews?placeid=ChIJZ5ByjZgH5xQRPqAQ7rplSpk',
   googleDirections:
