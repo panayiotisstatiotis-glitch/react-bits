@@ -52,11 +52,11 @@ if (cmd === 'shots') {
       }
     } }
   }, { version: 'endive' })`
-  // An order line as Stripe gives it back: the frame's name as checkout sends it, its price, how many.
+  // An order line as Stripe gives it back: the frame's name as checkout sends it (with its colour code), its price, how many.
   const real = JSON.parse(readFileSync('src/content/frames.json', 'utf8'))
   const line = (list, model, code, quantity = 1) => {
     const f = list.find((x) => x.model === model && x.color_code === code)
-    return [[f.brand, f.model, f.model_name].filter(Boolean).join(' '), f.price_eur, quantity]
+    return [[f.brand, f.model, f.model_name, f.color_code].filter(Boolean).join(' '), f.price_eur, quantity]
   }
   // What each state puts in the database, the basket and Stripe, and which frames its pages show.
   const STATES = {
