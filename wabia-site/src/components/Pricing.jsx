@@ -112,11 +112,10 @@ export default function Pricing() {
             <div key={name} className="ticket-slot">
               <SpotlightCard
                 theme="light"
-                className={featured ? 'ticket ticket--lime' : 'ticket'}
-                spotlightColor={featured ? '#0a0b0f' : '#b8f23d'}
+                className={featured ? 'ticket ticket--featured' : 'ticket'}
+                spotlightColor="#0071e3"
                 intensity={0.22}
                 spotlightSize={320}
-                style={featured ? { '--spotlight-card-surface': '#b8f23d' } : undefined}
                 aria-labelledby={`plan-${name}`}
               >
                 {featured && (

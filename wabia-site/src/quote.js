@@ -11,7 +11,7 @@ export const BUSINESS_TYPES = [
   'Other'
 ];
 
-// Website packages, then online shops (Shopify; the shop prices are totals, website included).
+// Website packages, then online shops (Stripe payments; the shop prices are totals, website included).
 export const PLANS = [
   ['starter', 'Website Starter · €249'],
   ['business', 'Website Business · €459'],

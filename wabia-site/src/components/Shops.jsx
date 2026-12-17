@@ -6,8 +6,9 @@ import { Alert, Arrow, Check } from './icons.jsx';
 import Odometer from './Odometer.jsx';
 import PlanScene from './PlanScene.jsx';
 
-// Online shops on Shopify. Each price is the total (website + shop), with the split shown underneath, so nobody gets a
-// surprise. "from" because bigger shops get a custom quote. Ids match the quote form's plan choices.
+// Online shops that take card payments through Stripe. Each price is the total (website + shop), with the split shown
+// underneath, so nobody gets a surprise. "from" because bigger shops get a custom quote. Ids match the quote form's
+// plan choices.
 const SHOPS = [
   {
     id: 'shop-starter',
@@ -64,7 +65,10 @@ const SCENE_MEDIA = {
 const STEPS = [
   ['We build your shop', 'Fully online, wherever you are, over calls, email and messages.'],
   ['You approve it', 'You check everything and tell us what to change before it goes live.'],
-  ['It moves to your name', 'We transfer the shop to you: you own it and pay Shopify directly.'],
+  [
+    'Payments go to you',
+    'Your shop takes card payments through your own Stripe account, so the money from each sale goes to you.'
+  ],
   ['We stay on for support', 'We’re still here for updates and changes, covered by your yearly care.']
 ];
 
@@ -85,11 +89,11 @@ export default function Shops() {
         <div className="section-head">
           <p className="eyebrow">Online shops</p>
           <h2 id="shops-title" className="shops__title">
-            Online shops built on Shopify.
+            Online shops with Stripe payments.
           </h2>
           <p className="section-lede" data-reveal>
-            Your website and a Shopify shop, built together. Every price below is the total, website included, so
-            nothing comes as a surprise.
+            Your website and an online shop, built together, taking card payments through Stripe. Every price below is
+            the total, website included, so nothing comes as a surprise.
           </p>
         </div>
 
@@ -98,8 +102,8 @@ export default function Shops() {
           label="Shop"
           media={SCENE_MEDIA}
           bands={[
-            'Online shops · Built on Shopify · Online shops · Built on Shopify · ',
-            'Total price · You own your shop · Total price · You own your shop · '
+            'Online shops · Payments by Stripe · Online shops · Payments by Stripe · ',
+            'Total price · Website included · Total price · Website included · '
           ]}
         >
           {SHOPS.map(({ id, name, total, website, shop, care, popular, requires, includes, features, custom }) => (
@@ -107,7 +111,7 @@ export default function Shops() {
               <SpotlightCard
                 theme="light"
                 className={popular ? 'ticket shop-ticket shop--popular' : 'ticket shop-ticket'}
-                spotlightColor="#b8f23d"
+                spotlightColor="#0071e3"
                 intensity={0.22}
                 spotlightSize={320}
                 aria-labelledby={`${id}-name`}
@@ -170,9 +174,9 @@ export default function Shops() {
           <p>
             <strong>Yearly care includes</strong> updates, fixes, small product and content changes, and support.
           </p>
-          <p className="shops__shopify">
-            Plus your Shopify plan, from about €24/month depending on your country, paid directly to Shopify. Card fees
-            are taken automatically by Shopify on each sale.
+          <p className="shops__fees">
+            Card fees are taken automatically by Stripe on each sale, depending on your country. Hosting is not
+            included, as with our websites.
           </p>
         </div>
 
@@ -189,7 +193,7 @@ export default function Shops() {
               </li>
             ))}
           </ol>
-          <a className="btn btn--lime btn--lg" href={QUOTE_PAGE} data-cursor-label="Start">
+          <a className="btn btn--accent btn--lg" href={QUOTE_PAGE} data-cursor-label="Start">
             Get started<span className="sr-only"> with your online shop</span> <Arrow className="btn__arrow" />
           </a>
         </div>

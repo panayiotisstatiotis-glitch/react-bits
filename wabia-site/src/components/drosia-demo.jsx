@@ -108,7 +108,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
             onChange: v => set('area', v)
           })}
           {error && <p className="demo__error">{error}</p>}
-          <button type="button" className="m-btn m-lime" onClick={next} data-cursor-label="Next">
+          <button type="button" className="m-btn m-accent" onClick={next} data-cursor-label="Next">
             Next
           </button>
           <button type="button" className="demo__back" onClick={close}>
@@ -154,7 +154,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
               {error}
             </p>
           )}
-          <button type="submit" className="m-btn m-lime" data-cursor-label="Send">
+          <button type="submit" className="m-btn m-accent" data-cursor-label="Send">
             Send request
           </button>
           <button type="button" className="demo__back" onClick={() => go('what')}>
@@ -172,7 +172,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
             {form.service} in {form.area}. We’ll call {form.name.trim().split(/\s+/)[0]} on {form.phone.trim()} to
             confirm a visit {form.slot.toLowerCase()}.
           </p>
-          <button type="button" className="m-btn m-lime" onClick={close}>
+          <button type="button" className="m-btn m-accent" onClick={close}>
             Done
           </button>
         </>
@@ -202,7 +202,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
     <>
       {action(
         'calling',
-        'm-btn m-lime',
+        'm-btn m-accent',
         'Call now',
         <>
           <PhoneIcon /> Call now

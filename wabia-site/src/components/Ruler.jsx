@@ -4,7 +4,7 @@ import { useRef } from 'react';
 const STEP = 80; // px of tape between numbers; each number is 10 cm
 const LABELS = Array.from({ length: 90 }, (_, i) => i * 10);
 
-// A tape measure on the right edge: the tape pulls out as you scroll and the lime line reads off the distance.
+// A tape measure on the right edge: the tape pulls out as you scroll and the blue line reads off the distance.
 export default function Ruler() {
   const tapeRef = useRef(null);
   const readRef = useRef(null);

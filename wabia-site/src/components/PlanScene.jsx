@@ -57,7 +57,7 @@ export default function PlanScene({ names, label, bands, media = MEDIA, children
           .to(
             ticket.querySelector('.ticket__stamp'),
             {
-              autoAlpha: ticket.classList.contains('ticket--lime') ? 1 : 0.85,
+              autoAlpha: ticket.classList.contains('ticket--featured') ? 1 : 0.85,
               scale: 1,
               rotation: -12,
               duration: 0.3 * k,

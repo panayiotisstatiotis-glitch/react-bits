@@ -445,7 +445,7 @@ export default function Quote() {
                 <Magnet disabled={!finePointer || reduceMotion} padding={50} magnetStrength={3}>
                   <button
                     type="submit"
-                    className="btn btn--lime btn--lg"
+                    className="btn btn--accent btn--lg"
                     aria-disabled={status === 'sending'}
                     data-cursor-label="Send"
                   >

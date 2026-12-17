@@ -52,7 +52,7 @@ export default function Tapes() {
 
   return (
     <div className="tapes" aria-hidden="true">
-      <Tape items={A} className="tape--lime" trackRef={aRef} />
+      <Tape items={A} className="tape--accent" trackRef={aRef} />
       <Tape items={B} className="tape--ink" trackRef={bRef} />
     </div>
   );

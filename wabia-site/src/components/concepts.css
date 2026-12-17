@@ -82,9 +82,9 @@
   font-stretch: 110%;
 }
 
-.m-lime {
-  background: var(--hivis);
-  color: var(--ink);
+.m-accent {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .m-dark {
@@ -94,7 +94,7 @@
 
 .mock .m-dark svg,
 .phone__bar .m-dark svg {
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .m-line {
@@ -135,8 +135,8 @@
   height: 1.5em;
   padding: 0.2em;
   border-radius: 50%;
-  background: var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Concept 01 · Drosia Air-Con — night-blue black, a live temperature dial, call-first */
@@ -146,7 +146,7 @@
 }
 
 .mock--drosia .m-logo svg {
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .d-dial {
@@ -177,7 +177,7 @@
 }
 
 .d-arc {
-  stroke: var(--hivis);
+  stroke: var(--accent-bright);
   stroke-dasharray: 64 100;
   stroke-linecap: round;
   transform: rotate(130deg);
@@ -244,8 +244,8 @@
   gap: 0.6em;
   padding: 0.6em 0.9em;
   border-radius: 99em;
-  background: rgb(184 242 61 / 0.12);
-  color: var(--hivis);
+  background: rgb(41 151 255 / 0.14);
+  color: var(--accent-bright);
   font-size: 0.86em;
   font-weight: 600;
 }
@@ -255,7 +255,7 @@
   width: 0.55em;
   height: 0.55em;
   border-radius: 50%;
-  background: var(--hivis);
+  background: var(--accent-bright);
 }
 
 .d-slot i::after {
@@ -263,7 +263,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--hivis);
+  background: var(--accent-bright);
   opacity: 0;
 }
 
@@ -303,7 +303,7 @@
 .mock .d-grid svg {
   width: 1.5em;
   height: 1.5em;
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .d-grid small {
@@ -318,7 +318,7 @@
   margin-top: 2em;
   padding: 1em;
   border-radius: 1em;
-  box-shadow: inset 0 0 0 1px var(--hivis);
+  box-shadow: inset 0 0 0 1px var(--accent-bright);
 }
 
 .d-why span {
@@ -329,7 +329,7 @@
 }
 
 .mock .d-why svg {
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 /* Concept 02 · Petrino Builders — white paper, wide type, an architect's drawing */
@@ -362,8 +362,8 @@
   border: 1.5px solid var(--ink);
   border-radius: 0.6em;
   background:
-    linear-gradient(rgb(10 11 15 / 0.06) 1px, transparent 1px) 0 0 / 1.2em 1.2em,
-    linear-gradient(90deg, rgb(10 11 15 / 0.06) 1px, transparent 1px) 0 0 / 1.2em 1.2em,
+    linear-gradient(rgb(0 0 0 / 0.06) 1px, transparent 1px) 0 0 / 1.2em 1.2em,
+    linear-gradient(90deg, rgb(0 0 0 / 0.06) 1px, transparent 1px) 0 0 / 1.2em 1.2em,
     #f6f7f8;
 }
 
@@ -405,14 +405,14 @@
 }
 
 .p-before {
-  background: repeating-linear-gradient(45deg, rgb(10 11 15 / 0.75) 0 1px, transparent 1px 6px), #d9dbde;
+  background: repeating-linear-gradient(45deg, rgb(0 0 0 / 0.75) 0 1px, transparent 1px 6px), #d9dbde;
 }
 
 .p-after {
   justify-content: flex-end;
   background:
-    linear-gradient(rgb(10 11 15 / 0.08) 1px, transparent 1px) 0 0 / 1em 1em,
-    linear-gradient(90deg, rgb(10 11 15 / 0.08) 1px, transparent 1px) 0 0 / 1em 1em,
+    linear-gradient(rgb(0 0 0 / 0.08) 1px, transparent 1px) 0 0 / 1em 1em,
+    linear-gradient(90deg, rgb(0 0 0 / 0.08) 1px, transparent 1px) 0 0 / 1em 1em,
     #f3f4f5;
 }
 
@@ -443,7 +443,7 @@
   height: 2.6em;
   border: 3px solid var(--ink);
   border-radius: 50%;
-  background: var(--hivis);
+  background: var(--accent);
   translate: -50% -50%;
 }
 
@@ -508,17 +508,17 @@
 
 .p-steps b {
   font: 700 0.7em var(--mono);
-  color: var(--ink);
+  color: var(--on-accent);
   padding: 0.2em 0.45em;
   border-radius: 0.3em;
-  background: var(--hivis);
+  background: var(--accent);
 }
 
 .m-wide {
   flex: 1;
 }
 
-/* Concept 03 · Kyma Pool Care — lime banner, live water readings, plan picker */
+/* Concept 03 · Kyma Pool Care — blue banner, live water readings, plan picker */
 .mock--kyma {
   background: var(--paper);
   color: var(--ink);
@@ -527,7 +527,8 @@
 .k-banner {
   margin: -4.2em -1.3em 1.2em;
   padding: 4.4em 1.3em 0.8em;
-  background: var(--hivis);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 1em;
   font-weight: 700;
   text-align: center;
@@ -536,7 +537,7 @@
 .k-lang {
   padding: 0.35em 0.7em;
   border-radius: 99em;
-  box-shadow: inset 0 0 0 1px rgb(10 11 15 / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
   font: 600 0.7em var(--mono);
 }
 
@@ -550,7 +551,7 @@
   overflow: hidden;
   border-radius: 1.1em;
   background: var(--ink);
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .mock .k-waves {
@@ -590,7 +591,7 @@
 
 .k-check b {
   display: block;
-  color: var(--hivis);
+  color: var(--accent-bright);
   font-size: 1.4em;
 }
 
@@ -613,7 +614,7 @@
 
 .k-seg .is-on {
   background: var(--ink);
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .k-plan {
@@ -656,7 +657,7 @@
 
 .phone__bar :is(a, button):focus-visible,
 .demo :focus-visible {
-  outline: 2px solid var(--hivis);
+  outline: 2px solid var(--accent-bright);
   outline-offset: 3px;
 }
 
@@ -697,8 +698,8 @@
   width: 6em;
   height: 6em;
   border-radius: 50%;
-  background: rgb(184 242 61 / 0.12);
-  color: var(--hivis);
+  background: rgb(41 151 255 / 0.14);
+  color: var(--accent-bright);
 }
 
 .demo__avatar svg {
@@ -716,7 +717,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid var(--hivis);
+  border: 2px solid var(--accent-bright);
   border-radius: 50%;
   animation: demo-ring 1.6s var(--ease-out) infinite;
 }
@@ -737,8 +738,8 @@
 }
 
 .demo__avatar--done {
-  background: var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .demo__title {
@@ -807,13 +808,13 @@
 }
 
 .demo__chip input:checked + span {
-  background: var(--hivis);
+  background: var(--accent);
   box-shadow: none;
-  color: var(--ink);
+  color: var(--on-accent);
 }
 
 .demo__chip input:focus-visible + span {
-  outline: 2px solid var(--hivis);
+  outline: 2px solid var(--accent-bright);
   outline-offset: 3px;
 }
 
@@ -846,7 +847,7 @@
 
 .demo__field input:focus {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--hivis);
+  box-shadow: inset 0 0 0 2px var(--accent-bright);
 }
 
 .demo__field input[aria-invalid='true'] {
@@ -918,7 +919,7 @@
 }
 
 .sample__banner strong {
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .sample__banner a {

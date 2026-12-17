@@ -65,11 +65,11 @@ function Page({ home }) {
   });
 
   return (
-    <ClickSpark sparkColor="#b8f23d" sparkCount={10} sparkRadius={34} sparkSize={12} duration={520}>
+    <ClickSpark sparkColor="#2997ff" sparkCount={10} sparkRadius={34} sparkSize={12} duration={520}>
       {finePointer && !reduceMotion && (
         <TargetCursor
           targetSelector="a, button, .ticket, [data-cursor-label]"
-          cursorColor="#b8f23d"
+          cursorColor="#2997ff"
           blendMode="normal"
           size={30}
           cornerSize={11}

@@ -95,7 +95,7 @@ export default function Header({ home }) {
           </ul>
           <Magnet disabled={!finePointer || reduceMotion} padding={40} magnetStrength={3}>
             <a
-              className="btn btn--lime nav__cta"
+              className="btn btn--accent nav__cta"
               href={QUOTE_PAGE}
               aria-current={home ? undefined : 'page'}
               data-cursor-label="Quote"

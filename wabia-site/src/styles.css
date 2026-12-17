@@ -1,19 +1,22 @@
-/* Wabia — "site work". Midnight black is the night shift (60%), white is the drawing sheet (30%),
-   lime is hi-vis tape and highlighter (10%). Type: Anybody (wide/condensed display) + Martian Mono (labels). */
+/* Wabia, in Apple's colours: black for the dark sections, Apple's off-white for the light ones and for text on
+   black, quiet greys for secondary text and hairlines, and Apple blue as the one accent. Type: Anybody
+   (wide/condensed display) + Martian Mono (labels). */
 :root {
-  --ink: #0a0b0f;
-  --ink-2: #121419;
-  --ink-3: #1c1f27;
-  --paper: #ffffff;
-  --hivis: #b8f23d;
-  --hivis-hover: #cdfa6a;
+  --ink: #000000;
+  --ink-3: #2d2d2f;
+  --paper: #f5f5f7;
+  /* Apple blue. Filled, it carries white text; on black, text and thin lines take the brighter blue to stay legible. */
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --on-accent: #ffffff;
+  --accent-bright: #2997ff;
+  --accent-tint: rgb(0 113 227 / 0.1);
 
-  --muted: rgb(255 255 255 / 0.68);
-  --line: rgb(255 255 255 / 0.14);
-  --ink-muted: rgb(10 11 15 / 0.68);
-  --ink-line: rgb(10 11 15 / 0.14);
-  --error: #ff8a7a;
-  --error-paper: #b42318;
+  --muted: #a1a1a6;
+  --line: #424245;
+  --ink-muted: #6e6e73;
+  --ink-line: #d2d2d7;
+  --error-paper: #d70015;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -62,17 +65,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Film grain over everything, so flat black and white read like printed matter. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
 svg {
   display: block;
   flex: none;
@@ -91,12 +83,12 @@ textarea {
 }
 
 ::selection {
-  background: var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--hivis);
+  outline: 2px solid var(--accent-bright);
   outline-offset: 3px;
 }
 
@@ -128,8 +120,8 @@ textarea {
   z-index: 300;
   padding: 12px 18px;
   border-radius: 999px;
-  background: var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
   text-decoration: none;
 }
@@ -166,7 +158,7 @@ textarea {
   flex: none;
   width: 22px;
   height: 8px;
-  background: repeating-linear-gradient(-45deg, var(--hivis) 0 3px, transparent 3px 6px);
+  background: var(--accent-bright);
 }
 
 .section {
@@ -226,9 +218,9 @@ textarea {
   width: 100%;
 }
 
-.btn--lime {
-  background: var(--hivis);
-  color: var(--ink);
+.btn--accent {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn--ghost {
@@ -252,8 +244,8 @@ textarea {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn--lime:hover {
-    background: var(--hivis-hover);
+  .btn--accent:hover {
+    background: var(--accent-hover);
   }
 
   .btn--ghost:hover {
@@ -261,7 +253,7 @@ textarea {
   }
 
   .btn--ink:hover {
-    background: #262a33;
+    background: var(--ink-3);
   }
 
   .btn:hover .btn__arrow {
@@ -274,10 +266,24 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgb(10 11 15 / 0.8);
-  -webkit-backdrop-filter: saturate(160%) blur(16px);
-  backdrop-filter: saturate(160%) blur(16px);
-  box-shadow: 0 1px 0 var(--line);
+  background: rgb(22 22 23 / 0.8);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .header {
+    background: #161617;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .header {
+    background: var(--ink);
+    box-shadow: 0 1px 0 var(--muted);
+  }
 }
 
 .header__bar {
@@ -324,7 +330,7 @@ textarea {
 }
 
 .header__where span {
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .nav {
@@ -359,7 +365,7 @@ textarea {
 }
 
 .nav__links a[aria-current] {
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .nav__links a[aria-current]::after {
@@ -369,7 +375,7 @@ textarea {
   right: 14px;
   bottom: 8px;
   height: 2px;
-  background: var(--hivis);
+  background: var(--accent-bright);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -392,7 +398,7 @@ textarea {
   bottom: -2px;
   left: 0;
   height: 4px;
-  background: repeating-linear-gradient(-45deg, var(--hivis) 0 7px, var(--ink) 7px 14px);
+  background: var(--accent-bright);
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
@@ -539,7 +545,7 @@ textarea {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    background: var(--hivis);
+    background: var(--accent);
     box-shadow: -1px 0 0 rgb(0 0 0 / 0.5);
   }
 
@@ -550,15 +556,15 @@ textarea {
     left: 0;
     height: 7400px;
     background:
-      linear-gradient(var(--ink) 1px, transparent 1px) 0 0 / 18px 80px repeat-y,
-      linear-gradient(var(--ink) 1px, transparent 1px) 0 40px / 12px 80px repeat-y,
-      linear-gradient(var(--ink) 1px, transparent 1px) 0 0 / 6px 8px repeat-y;
+      linear-gradient(var(--on-accent) 1px, transparent 1px) 0 0 / 18px 80px repeat-y,
+      linear-gradient(var(--on-accent) 1px, transparent 1px) 0 40px / 12px 80px repeat-y,
+      linear-gradient(var(--on-accent) 1px, transparent 1px) 0 0 / 6px 8px repeat-y;
   }
 
   .ruler__tape span {
     position: absolute;
     right: 3px;
-    color: var(--ink);
+    color: var(--on-accent);
     font: 700 8px var(--mono);
     transform: translateY(-50%);
   }
@@ -571,11 +577,11 @@ textarea {
     padding: 4px 8px;
     border-radius: 999px 0 0 999px;
     background: var(--ink);
-    color: var(--hivis);
+    color: var(--accent-bright);
     font: 600 10px var(--mono);
     white-space: nowrap;
     transform: translateY(-50%);
-    box-shadow: 0 0 0 1px var(--hivis);
+    box-shadow: 0 0 0 1px var(--accent-bright);
   }
 
   .ruler__read::after {
@@ -647,9 +653,9 @@ textarea {
 }
 
 .hero__line .hl {
-  background: var(--hivis);
-  box-shadow: 0 0 0 0.05em var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  box-shadow: 0 0 0 0.05em var(--accent);
+  color: var(--on-accent);
 }
 
 .hero__probe-box {
@@ -926,10 +932,10 @@ textarea {
   height: calc(var(--ph) + 20px);
   padding: 10px;
   border-radius: 48px;
-  background: linear-gradient(160deg, #2b2e37, #101217 60%);
+  background: linear-gradient(160deg, #2d2d2f, #161617 60%);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.16),
-    0 60px 120px -40px rgb(10 11 15 / 0.65);
+    0 60px 120px -40px rgb(0 0 0 / 0.65);
   visibility: hidden;
   translate: -50% -50%;
 }
@@ -977,11 +983,11 @@ textarea {
 }
 
 .mini__logo rect {
-  fill: var(--hivis);
+  fill: var(--accent);
 }
 
 .mini__logo path {
-  stroke: var(--ink);
+  stroke: var(--on-accent);
 }
 
 .mini__menu {
@@ -1000,7 +1006,7 @@ textarea {
 }
 
 .mini__h span {
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .mini__p {
@@ -1014,8 +1020,8 @@ textarea {
   gap: 0.4em;
   padding: 0.9em 1.2em;
   border-radius: 999px;
-  background: var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
 }
 
@@ -1037,9 +1043,9 @@ textarea {
   bottom: -14%;
   width: 118%;
   height: 52%;
-  border: 1.5px dashed rgb(184 242 61 / 0.85);
+  border: 1.5px dashed rgb(41 151 255 / 0.85);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(184 242 61 / 0.32), rgb(184 242 61 / 0.1) 70%, transparent);
+  background: radial-gradient(closest-side, rgb(41 151 255 / 0.32), rgb(41 151 255 / 0.1) 70%, transparent);
 }
 
 .phone__thumb::after {
@@ -1047,7 +1053,7 @@ textarea {
   position: absolute;
   top: 18%;
   left: 22%;
-  color: var(--hivis);
+  color: var(--accent-bright);
   font: 600 3cqw var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1089,7 +1095,7 @@ textarea {
   height: 32px;
   border-radius: 9px;
   background: var(--ink);
-  color: var(--hivis);
+  color: var(--accent-bright);
   flex: none;
 }
 
@@ -1135,36 +1141,18 @@ textarea {
   left: -10%;
   width: 120%;
   padding-block: clamp(12px, 1.5vw, 20px);
-  box-shadow: 0 16px 40px -18px rgb(10 11 15 / 0.55);
+  box-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.55);
 }
 
-.tape::before,
-.tape::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  left: 0;
-  height: 8px;
-  background: repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--hivis) 10px 20px);
-}
-
-.tape::before {
-  top: 0;
-}
-
-.tape::after {
-  bottom: 0;
-}
-
-.tape--lime {
-  background: var(--hivis);
-  color: var(--ink);
+.tape--accent {
+  background: var(--accent);
+  color: var(--on-accent);
   transform: translateY(-85%) rotate(-5deg);
 }
 
 .tape--ink {
   background: var(--ink);
-  color: var(--hivis);
+  color: var(--accent-bright);
   transform: translateY(-5%) rotate(3.5deg);
 }
 
@@ -1217,10 +1205,10 @@ textarea {
   margin: 0 -0.06em;
   padding: 0 0.12em;
   border-radius: 0.08em;
-  background-image: linear-gradient(var(--hivis), var(--hivis));
+  background-image: linear-gradient(var(--accent), var(--accent));
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  color: var(--ink);
+  color: var(--on-accent);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
@@ -1286,7 +1274,7 @@ textarea {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #eceef1;
+  background: #e8e8ed;
 }
 
 .search__row > span {
@@ -1299,7 +1287,7 @@ textarea {
   display: block;
   height: 10px;
   border-radius: 5px;
-  background: #e5e7eb;
+  background: #d2d2d7;
 }
 
 .search__row b {
@@ -1312,11 +1300,12 @@ textarea {
 }
 
 .search__row--you {
-  background: var(--hivis);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .search__row--you i {
-  background: var(--ink);
+  background: var(--on-accent);
 }
 
 .search__row strong {
@@ -1333,11 +1322,15 @@ textarea {
   white-space: nowrap;
 }
 
+.search__row--you small {
+  color: var(--on-accent);
+}
+
 .search__badge {
   padding: 4px 9px;
   border-radius: 999px;
   background: var(--ink);
-  color: var(--hivis);
+  color: var(--accent-bright);
   font: 600 10px var(--mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1390,7 +1383,7 @@ textarea {
 
 .concept__count {
   margin: 0;
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .concept__name {
@@ -1431,9 +1424,9 @@ textarea {
   display: inline-block;
   margin: 20px 0 0;
   padding: 6px 12px;
-  border: 2px solid var(--hivis);
+  border: 2px solid var(--accent-bright);
   border-radius: 6px;
-  color: var(--hivis);
+  color: var(--accent-bright);
   font: 700 11px var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1445,7 +1438,7 @@ textarea {
   max-width: 44ch;
   margin: 16px 0 0;
   padding-left: 14px;
-  border-left: 3px solid var(--hivis);
+  border-left: 3px solid var(--accent-bright);
   color: var(--paper);
   font-weight: 600;
 }
@@ -1499,7 +1492,7 @@ textarea {
 .work__bar i {
   flex: 1;
   height: 3px;
-  background: var(--hivis);
+  background: var(--accent-bright);
   transform-origin: 0 50%;
   box-shadow: 0 0 0 0.5px var(--line);
 }
@@ -1549,7 +1542,7 @@ textarea {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--hivis);
+  background: var(--accent);
   box-shadow: 0 0 0 2px var(--ink);
 }
 
@@ -1620,7 +1613,7 @@ textarea {
   max-width: 100%;
   padding: 10px;
   border-radius: 52px;
-  background: linear-gradient(160deg, #2b2e37, #121419 60%);
+  background: linear-gradient(160deg, #2d2d2f, #161617 60%);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.14),
     0 50px 100px -40px rgb(0 0 0 / 0.9);
@@ -1721,7 +1714,7 @@ textarea {
   --status-bg: #0e1015;
 }
 
-/* Process: blueprint sheet with a hi-vis tape timeline */
+/* Process: a light sheet with a blue tape timeline */
 .process {
   isolation: isolate;
   color: var(--ink);
@@ -1737,38 +1730,14 @@ textarea {
 .process__sheet,
 .order {
   background-color: var(--paper);
-  background-image:
-    linear-gradient(rgb(10 11 15 / 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(10 11 15 / 0.07) 1px, transparent 1px),
-    linear-gradient(rgb(10 11 15 / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(10 11 15 / 0.035) 1px, transparent 1px);
-  background-size:
-    96px 96px,
-    96px 96px,
-    24px 24px,
-    24px 24px;
 }
 
 .tapes {
   background-color: var(--paper);
-  background-image:
-    linear-gradient(rgb(10 11 15 / 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(10 11 15 / 0.07) 1px, transparent 1px);
-  background-size: 96px 96px;
 }
 
 .motion .hero__paper {
   background-color: var(--paper);
-  background-image:
-    linear-gradient(rgb(10 11 15 / 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(10 11 15 / 0.07) 1px, transparent 1px),
-    linear-gradient(rgb(10 11 15 / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(10 11 15 / 0.035) 1px, transparent 1px);
-  background-size:
-    96px 96px,
-    96px 96px,
-    24px 24px,
-    24px 24px;
   color: var(--ink);
 }
 
@@ -1778,7 +1747,7 @@ textarea {
 }
 
 .process .eyebrow::before {
-  background: repeating-linear-gradient(-45deg, var(--ink) 0 3px, transparent 3px 6px);
+  background: var(--accent);
 }
 
 .process__head {
@@ -1806,17 +1775,17 @@ textarea {
   width: 30px;
   overflow: hidden;
   border-radius: 4px;
-  background: rgb(10 11 15 / 0.06);
+  background: rgb(0 0 0 / 0.06);
 }
 
 .tl__fill {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, var(--ink) 1px, transparent 1px) 0 0 / 30px 10px repeat-y,
-    linear-gradient(var(--ink) 1px, transparent 1px) 0 0 / 10px 10px repeat-y,
-    linear-gradient(var(--ink) 1px, transparent 1px) 0 0 / 18px 50px repeat-y,
-    var(--hivis);
+    linear-gradient(90deg, var(--on-accent) 1px, transparent 1px) 0 0 / 30px 10px repeat-y,
+    linear-gradient(var(--on-accent) 1px, transparent 1px) 0 0 / 10px 10px repeat-y,
+    linear-gradient(var(--on-accent) 1px, transparent 1px) 0 0 / 18px 50px repeat-y,
+    var(--accent);
   transform-origin: 50% 0;
 }
 
@@ -1905,9 +1874,9 @@ textarea {
 
   .tl__fill {
     background:
-      linear-gradient(90deg, var(--ink) 1px, transparent 1px) 0 0 / 10px 10px repeat-x,
-      linear-gradient(90deg, var(--ink) 1px, transparent 1px) 0 0 / 50px 18px repeat-x,
-      var(--hivis);
+      linear-gradient(90deg, var(--on-accent) 1px, transparent 1px) 0 0 / 10px 10px repeat-x,
+      linear-gradient(90deg, var(--on-accent) 1px, transparent 1px) 0 0 / 50px 18px repeat-x,
+      var(--accent);
     transform-origin: 0 50%;
   }
 
@@ -1964,7 +1933,7 @@ textarea {
   letter-spacing: -0.04em;
   pointer-events: none;
   user-select: none;
-  -webkit-text-stroke: 1.5px rgb(10 11 15 / 0.2);
+  -webkit-text-stroke: 1.5px rgb(0 0 0 / 0.2);
 }
 
 .tl__live {
@@ -1988,8 +1957,8 @@ textarea {
 .tl__live-pill {
   padding: 3px 6px;
   border-radius: 999px;
-  background: var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font: 700 8px/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2011,7 +1980,7 @@ textarea {
   width: 18px;
   height: 3px;
   border-radius: 3px;
-  background: var(--hivis);
+  background: var(--accent);
   box-shadow: 0 0 0 1px var(--ink);
   transform-origin: 0 50%;
 }
@@ -2024,7 +1993,7 @@ textarea {
 }
 
 .van__body {
-  fill: var(--hivis);
+  fill: var(--accent);
   stroke: var(--ink);
   stroke-linejoin: round;
   stroke-width: 2.2;
@@ -2059,7 +2028,7 @@ textarea {
   padding: 0 8px;
   border-radius: 4px;
   background: var(--ink);
-  color: var(--hivis);
+  color: var(--accent-bright);
   font: 600 10px/1.5 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2091,8 +2060,8 @@ textarea {
   padding: 6px 10px;
   border: 3px solid var(--ink);
   border-radius: 8px;
-  background: var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font: 800 12px var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2210,7 +2179,7 @@ textarea {
     left: -50vw;
     display: block;
     height: 34px;
-    background: var(--hivis);
+    background: var(--accent);
     mix-blend-mode: multiply;
     pointer-events: none;
   }
@@ -2226,7 +2195,7 @@ textarea {
     background:
       linear-gradient(90deg, var(--ink) 1px, transparent 1px) 0 0 / 10px 10px repeat-x,
       linear-gradient(90deg, var(--ink) 1px, transparent 1px) 0 0 / 50px 18px repeat-x,
-      rgb(10 11 15 / 0.06);
+      rgb(0 0 0 / 0.06);
   }
 
   .motion .pboard .tl__fill {
@@ -2348,7 +2317,7 @@ textarea {
   height: 0;
   margin: 0 calc(-1 * var(--tp)) 20px;
   border: 0;
-  border-top: 2px dashed rgb(10 11 15 / 0.28);
+  border-top: 2px dashed rgb(0 0 0 / 0.28);
 }
 
 .ticket__includes {
@@ -2415,14 +2384,14 @@ textarea {
   opacity: 0.85;
 }
 
-.ticket--lime .ticket__stamp {
+.ticket--featured .ticket__stamp {
   border-color: var(--ink);
   background: var(--paper);
   opacity: 1;
 }
 
 .tickets .ticket :focus-visible {
-  outline-color: var(--ink);
+  outline-color: var(--accent);
 }
 
 .pricing__note {
@@ -2558,7 +2527,7 @@ textarea {
   text-transform: uppercase;
   white-space: nowrap;
   opacity: 0;
-  -webkit-text-stroke: 2px rgb(184 242 61 / 0.35);
+  -webkit-text-stroke: 2px rgb(41 151 255 / 0.35);
 }
 
 /* Above the row, so it never sits on a card. */
@@ -2571,7 +2540,7 @@ textarea {
   height: 1.4em;
   margin: 0 0 24px;
   overflow: hidden;
-  color: var(--hivis);
+  color: var(--accent-bright);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -2673,8 +2642,8 @@ textarea {
   margin: calc(-1 * var(--tp)) calc(-1 * var(--tp)) 16px;
   padding: 7px 0;
   overflow: hidden;
-  background: repeating-linear-gradient(-45deg, var(--ink) 0 12px, #23262e 12px 24px);
-  color: var(--hivis);
+  background: repeating-linear-gradient(-45deg, var(--ink) 0 12px, #1d1d1f 12px 24px);
+  color: var(--accent-bright);
   font: 800 11px/1 var(--mono);
   letter-spacing: 0.16em;
   text-align: center;
@@ -2696,7 +2665,7 @@ textarea {
     90deg,
     transparent calc(50% - 3px),
     var(--ink) calc(50% - 3px) calc(50% - 2px),
-    var(--hivis) calc(50% - 2px) calc(50% + 2px),
+    var(--accent) calc(50% - 2px) calc(50% + 2px),
     var(--ink) calc(50% + 2px) calc(50% + 3px),
     transparent calc(50% + 3px)
   );
@@ -2753,23 +2722,24 @@ textarea {
 }
 
 /* Online shops: the same price tickets and scene as website pricing (see PlanScene), with the total first and its
-   split underneath. The most popular tier gets a lime ring and flag rather than a full lime fill, so it stands out
-   lightly. The ring is inset, because the ticket's notch mask hides anything drawn outside the card. */
+   split underneath. The most popular tier (and the featured website plan) gets a blue ring and flag rather than a
+   fill, so it stands out lightly. The ring is inset, because the ticket's notch mask hides anything drawn outside the card. */
 .shops {
   overflow-x: clip; /* the bands run off both edges and the stamps start scaled up; clip keeps the page width */
 }
 
+.tickets .ticket.ticket--featured,
 .tickets .ticket.shop--popular {
   box-shadow:
-    inset 0 0 0 4px var(--hivis),
+    inset 0 0 0 4px var(--accent),
     var(--spotlight-card-shadow);
 }
 
 .shop__flag {
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--hivis);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -2869,11 +2839,11 @@ textarea {
   color: var(--paper);
 }
 
-.shops__shopify {
+.shops__fees {
   font-size: 14px;
 }
 
-/* How your online shop works: four outlined steps with lime numbers. */
+/* How your online shop works: four outlined steps with blue numbers. */
 .shop-steps {
   margin-top: clamp(72px, 9vw, 120px);
 }
@@ -2914,7 +2884,7 @@ textarea {
 
 .shop-step__n {
   display: block;
-  color: var(--hivis);
+  color: var(--accent-bright);
   font-size: 13px;
   font-weight: 700;
 }
@@ -2975,7 +2945,7 @@ textarea {
 }
 
 .quote__points svg {
-  color: var(--hivis);
+  color: var(--accent-bright);
 }
 
 .order {
@@ -3111,11 +3081,11 @@ textarea {
 }
 
 .more > summary:hover .more__sign {
-  background: var(--hivis);
+  background: var(--accent-tint);
 }
 
 .more > summary:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
 
@@ -3143,7 +3113,7 @@ textarea {
   font-weight: 700;
 }
 
-/* Choice chips: radio and checkbox options drawn as pills; checked ones turn hi-vis. */
+/* Choice chips: radio and checkbox options drawn as pills; checked ones turn blue. */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -3182,12 +3152,14 @@ textarea {
 }
 
 .chip input:checked + .chip__label {
-  background: var(--hivis);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
   box-shadow: 3px 3px 0 var(--ink);
 }
 
 .chip input:focus-visible + .chip__label {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -3201,11 +3173,11 @@ textarea {
 
 @media (hover: hover) and (pointer: fine) {
   .chip:hover .chip__label {
-    background: rgb(184 242 61 / 0.35);
+    background: var(--accent-tint);
   }
 
   .chip:hover input:checked + .chip__label {
-    background: var(--hivis);
+    background: var(--accent);
   }
 }
 
@@ -3241,7 +3213,7 @@ textarea {
 }
 
 .chip input:checked + .chip__label .chip__sub {
-  color: var(--ink);
+  color: var(--on-accent);
 }
 
 /* Spam trap: off screen, out of the tab order, hidden from screen readers. */
@@ -3299,7 +3271,7 @@ textarea {
 .field select {
   appearance: none;
   padding-right: 40px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0b0f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right 6px center;
   background-repeat: no-repeat;
   background-size: 20px;
@@ -3311,12 +3283,12 @@ textarea {
 }
 
 .field ::placeholder {
-  color: rgb(10 11 15 / 0.5);
+  color: rgb(0 0 0 / 0.5);
 }
 
 .field :is(input, select, textarea):focus {
   outline: none;
-  background-color: rgb(184 242 61 / 0.28);
+  background-color: var(--accent-tint);
 }
 
 /* A thick ink bar draws under the field that has focus. */
@@ -3364,7 +3336,7 @@ textarea {
 .form-alert {
   padding: 14px 16px;
   border-radius: 12px;
-  background: rgb(180 35 24 / 0.08);
+  background: rgb(215 0 21 / 0.08);
 }
 
 .form-actions {
@@ -3374,12 +3346,8 @@ textarea {
   gap: 16px 24px;
 }
 
-.order .btn--lime {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-
 .order :focus-visible {
-  outline-color: var(--ink);
+  outline-color: var(--accent);
 }
 
 .form-note {
@@ -3402,7 +3370,8 @@ textarea {
   padding: 8px 14px;
   border: 4px solid var(--ink);
   border-radius: 10px;
-  background: var(--hivis);
+  background: var(--accent);
+  color: var(--on-accent);
   font: 800 16px var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -3457,7 +3426,7 @@ textarea {
   contain: size layout;
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
-  color: var(--hivis);
+  color: var(--paper);
 }
 
 .footer__mark .text-pressure-title {
@@ -3604,7 +3573,7 @@ textarea {
   }
 }
 
-/* Target reticle cursor (src/bits/TargetCursor): hi-vis lime with an ink edge, so it reads on ink, white and lime. */
+/* Target reticle cursor (src/bits/TargetCursor): Apple blue with an ink edge, so it reads on black and on the light sections. */
 .target-cursor__corner {
   filter: drop-shadow(0 0 1.2px var(--ink));
 }

@@ -16,7 +16,7 @@ export default function Statement() {
       const split = SplitText.create(text, { type: 'words', aria: 'none' });
       const read = { trigger: text, start: 'top 85%', end: 'bottom 55%', scrub: true };
 
-      // Words light up as you read down; the two searches get a lime highlighter stroke.
+      // Words light up as you read down; the two searches get a blue highlighter stroke.
       gsap.fromTo(
         split.words,
         { opacity: 0.12, yPercent: 35 },
@@ -24,10 +24,9 @@ export default function Statement() {
       );
       gsap.fromTo(
         '.statement .mark',
-        { backgroundSize: '0% 100%', color: '#ffffff' },
+        { backgroundSize: '0% 100%' },
         {
           backgroundSize: '100% 100%',
-          color: '#0a0b0f',
           ease: 'none',
           stagger: 0.6,
           scrollTrigger: { ...read, end: 'center 50%' }
