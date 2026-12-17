@@ -1336,10 +1336,6 @@ textarea {
   color: var(--ink-muted);
 }
 
-.process .eyebrow::before {
-  background: var(--accent);
-}
-
 .process__head {
   max-width: 1000px;
 }
@@ -1355,34 +1351,33 @@ textarea {
   margin-top: clamp(48px, 7vw, 96px);
 }
 
-.tl__tape {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 6px;
-  width: 30px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: rgb(0 0 0 / 0.06);
-}
-
-.tl__fill {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, var(--on-accent) 1px, transparent 1px) 0 0 / 30px 10px repeat-y,
-    linear-gradient(var(--on-accent) 1px, transparent 1px) 0 0 / 10px 10px repeat-y,
-    linear-gradient(var(--on-accent) 1px, transparent 1px) 0 0 / 18px 50px repeat-y,
-    var(--accent);
-  transform-origin: 50% 0;
-}
-
+/* A thin line runs through the steps: a grey track with a blue fill (--fill, 0 to 1; full without motion). */
 .tl__steps {
+  --fill: 1;
+  position: relative;
   display: grid;
-  gap: 28px;
+  gap: 20px;
   margin: 0;
-  padding: 0 0 0 64px;
+  padding: 0 0 0 36px;
   list-style: none;
+}
+
+.tl__steps::before,
+.tl__steps::after {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 28px;
+  left: 5px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ink-line);
+}
+
+.tl__steps::after {
+  background: var(--accent);
+  transform: scaleY(var(--fill));
+  transform-origin: 50% 0;
 }
 
 .tl__step {
@@ -1391,55 +1386,58 @@ textarea {
 
 .tl__pin {
   position: absolute;
-  top: 18px;
-  left: -64px;
-  width: 42px;
-  height: 18px;
-  background: var(--ink);
-  clip-path: polygon(0 0, 70% 0, 100% 50%, 70% 100%, 0 100%);
+  z-index: 1;
+  top: 23px;
+  left: -36px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--paper);
 }
 
 .tl__card {
-  padding: 22px;
-  border: 1.5px solid var(--ink);
-  border-radius: 18px;
-  background: var(--paper);
-  box-shadow: 6px 6px 0 var(--ink);
+  position: relative;
+  padding: clamp(24px, 2.4vw, 32px);
+  border-radius: 28px;
+  background: #fff;
 }
 
 .tick {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-bottom: 16px;
-  border: 2px solid var(--ink);
-  border-radius: 7px;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ink-line);
 }
 
 .tick svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 
 .tick path {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--accent);
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 3;
+  stroke-width: 2.5;
 }
 
 .tl__time {
   margin: 0 0 8px;
   color: var(--ink-muted);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .tl__title {
   margin: 0 0 10px;
-  font: 600 clamp(26px, 2.4vw, 36px) / 1.07 var(--font);
+  font: 600 clamp(24px, 2.2vw, 32px) / 1.1 var(--font);
   letter-spacing: -0.015em;
 }
 
@@ -1448,42 +1446,37 @@ textarea {
   color: var(--ink-muted);
 }
 
+/* Wide, without motion: four columns, with the line running above them from the first dot to the last. */
 @media (min-width: 1000px) {
-  .tl__tape {
-    top: 0;
-    right: 0;
-    bottom: auto;
-    left: 0;
-    width: auto;
-    height: 34px;
+  .tl__steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 40px 0 0;
   }
 
-  .tl__fill {
-    background:
-      linear-gradient(90deg, var(--on-accent) 1px, transparent 1px) 0 0 / 10px 10px repeat-x,
-      linear-gradient(90deg, var(--on-accent) 1px, transparent 1px) 0 0 / 50px 18px repeat-x,
-      var(--accent);
+  .tl__steps::before,
+  .tl__steps::after {
+    top: 5px;
+    right: calc((100% - 60px) / 8);
+    bottom: auto;
+    left: calc((100% - 60px) / 8);
+    width: auto;
+    height: 2px;
+  }
+
+  .tl__steps::after {
+    transform: scaleX(var(--fill));
     transform-origin: 0 50%;
   }
 
-  .tl__steps {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
-    padding: 72px 0 0;
-  }
-
   .tl__pin {
-    top: -46px;
-    left: 0;
-    width: 18px;
-    height: 40px;
-    clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+    top: -40px;
+    left: calc(50% - 6px);
   }
 }
 
 /* Process scene. The sheet and padding live on the stage so they cover it whether or not it holds. */
 .process.section {
-  overflow-x: clip; /* stamps start big and sparks fly; clip (not hidden) so the sticky stage still holds */
+  overflow-x: clip; /* the strip runs off both edges; clip (not hidden) so the sticky stage still holds */
   padding-block: 0;
 }
 
@@ -1496,202 +1489,23 @@ textarea {
   position: relative;
 }
 
-.pboard__van,
-.pboard__fill,
-.tl__stamp,
-.tl__spark {
-  display: none;
+/* Motion start states: the line and dots start empty, and on narrow screens the cards wait below. */
+.motion .tl__steps {
+  --fill: 0;
 }
 
-.tl__card {
-  position: relative;
-  z-index: 1;
+.motion .tl__pin {
+  background: var(--ink-line);
 }
 
-.tl__num {
-  position: absolute;
-  z-index: 0;
-  top: -0.42em;
-  right: -0.04em;
-  color: transparent;
-  font: 600 clamp(96px, 11vw, 190px) / 1 var(--font);
-  letter-spacing: -0.015em;
-  pointer-events: none;
-  user-select: none;
-  -webkit-text-stroke: 1.5px rgb(0 0 0 / 0.2);
-}
-
-.tl__live {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 40px;
-  height: 68px;
-}
-
-.tl__live-phone {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--ink);
-}
-
-.tl__live-pill {
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 600 8px/1 var(--font);
-}
-
-.tl__spark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  transform: rotate(var(--a));
-}
-
-.tl__spark i {
-  position: absolute;
-  top: -1.5px;
-  left: 30px;
-  width: 18px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--accent);
-  box-shadow: 0 0 0 1px var(--ink);
-  transform-origin: 0 50%;
-}
-
-.van {
-  display: block;
-  width: 72px;
-  height: 40px;
-  overflow: visible;
-}
-
-.van__body {
-  fill: var(--accent);
-  stroke: var(--ink);
-  stroke-linejoin: round;
-  stroke-width: 2.2;
-}
-
-.van__glass,
-.van__tyre {
-  fill: var(--ink);
-}
-
-.van__stripe,
-.van__ladder {
-  fill: none;
-  stroke: var(--ink);
-  stroke-linecap: round;
-  stroke-width: 2;
-}
-
-.van__hub {
-  fill: var(--paper);
-}
-
-.van__spoke {
-  stroke: var(--paper);
-  stroke-width: 1.4;
-}
-
-.pboard__day {
-  height: 1.5em;
-  margin: 0;
-  overflow: hidden;
-  padding: 0 8px;
-  border-radius: 4px;
-  background: var(--ink);
-  color: var(--accent-bright);
-  font: 600 10px/1.5 var(--font);
-}
-
-.pboard__days,
-.pboard__days > span {
-  display: block;
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* Motion start states: cards lie back on the tape, stamps and LIVE wait off. Timelines only tween *to* these. */
-.motion .tl__step {
-  perspective: 1000px;
-}
-
-.motion .tl__card {
-  opacity: 0.35;
-  transform: rotateX(70deg);
-  transform-origin: 50% 100%;
-}
-
-.motion .tl__stamp {
-  position: absolute;
-  top: 18px;
-  right: 16px;
-  display: block;
-  padding: 6px 10px;
-  border: 3px solid var(--ink);
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 600 12px var(--font);
-  opacity: 0;
-  visibility: hidden;
-  transform: scale(2.2) rotate(-30deg);
-}
-
-.motion .tl__live {
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(12px);
-}
-
-.motion .tl__live-pill {
-  transform: scale(0);
-}
-
-.motion .tl__spark {
-  display: block;
-}
-
-.motion .tl__spark i {
-  transform: scaleX(0);
-}
-
-/* Phones: the van rides down the vertical tape, nose first. */
 @media (max-width: 999px) {
-  .motion .pboard__van {
-    position: absolute;
-    z-index: 3;
-    top: 0;
-    left: 1px;
-    display: block;
-    width: 40px;
-    height: 72px;
-  }
-
-  .motion .pboard__van .van {
-    position: absolute;
-    top: 16px;
-    left: -16px;
-    transform: rotate(90deg);
-  }
-
-  .pboard__day {
-    display: none;
+  .motion .tl__card {
+    opacity: 0;
+    transform: translateY(40px);
   }
 }
 
-/* Wide: the stage holds while the strip of steps travels under the van. */
+/* Wide: the stage holds while the strip brings each step to the centre, where it lights up. */
 @media (min-width: 1000px) {
   .motion .process__track {
     height: 400svh;
@@ -1730,61 +1544,25 @@ textarea {
 
   .motion .pboard {
     --card: min(440px, 30vw);
-    --gap: 64px;
-    --van: 60px;
+    --gap: 48px;
     margin-block: auto; /* centre the board in the room the heading leaves */
-  }
-
-  .motion .pboard__van {
-    position: absolute;
-    z-index: 3;
-    top: 0;
-    left: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px;
-    width: 120px;
-    height: var(--van);
-    margin-left: -60px;
-  }
-
-  .motion .pboard__fill {
-    position: absolute;
-    z-index: 2;
-    top: var(--van);
-    right: 50%;
-    left: -50vw;
-    display: block;
-    height: 34px;
-    background: var(--accent);
-    mix-blend-mode: multiply;
-    pointer-events: none;
   }
 
   .motion .pboard__strip {
     width: max-content;
-    padding: var(--van) calc(50% - var(--card) / 2) 0;
+    padding-inline: calc(50% - var(--card) / 2);
     will-change: transform;
-  }
-
-  .motion .pboard .tl__tape {
-    top: var(--van);
-    background:
-      linear-gradient(90deg, var(--ink) 1px, transparent 1px) 0 0 / 10px 10px repeat-x,
-      linear-gradient(90deg, var(--ink) 1px, transparent 1px) 0 0 / 50px 18px repeat-x,
-      rgb(0 0 0 / 0.06);
-  }
-
-  .motion .pboard .tl__fill {
-    display: none;
   }
 
   .motion .tl__steps {
     display: flex;
     gap: var(--gap);
-    padding: 76px 0 0;
+  }
+
+  .motion .tl__steps::before,
+  .motion .tl__steps::after {
+    right: calc(var(--card) / 2);
+    left: calc(var(--card) / 2);
   }
 
   .motion .tl__step {
@@ -1792,13 +1570,12 @@ textarea {
     width: var(--card);
   }
 
-  .motion .tl__step:first-child .tl__card {
-    opacity: 1;
-    transform: none;
+  .motion .tl__card {
+    opacity: 0.4;
   }
 
-  .motion .tl__text {
-    font-size: 15px;
+  .motion .tl__step:first-child .tl__card {
+    opacity: 1;
   }
 }
 
@@ -3081,19 +2858,11 @@ textarea {
   transform: scaleX(0);
 }
 
-.motion .tl__fill {
-  transform: scaleY(0);
-}
-
 .motion .tick path {
   stroke-dashoffset: 1;
 }
 
 @media (min-width: 1000px) {
-  .motion .tl__fill {
-    transform: scaleX(0);
-  }
-
   .motion .work__title {
     font-size: clamp(36px, 4.4vw, 76px);
   }
