@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { gsap, reduceMotion, useGSAP } from '../motion.js';
+import { gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
 import { SAMPLE_PAGE } from './Header.jsx';
 import { DrosiaDemo, KymaBar, KymaPage, PetrinoBar, PetrinoPage, Phone } from './Concepts.jsx';
 
@@ -46,6 +46,7 @@ export default function Work() {
   useGSAP(
     () => {
       if (reduceMotion) return;
+      riseTitle('.work__title', 'top 82%');
       // Built per breakpoint: below 1000px the call-outs are display: none, and GSAP forces a page layout for every
       // hidden element it touches.
       gsap

@@ -29,13 +29,48 @@ if (!intro.plays) finish();
 
 export { gsap, ScrollTrigger, SplitText, useGSAP };
 
-// A section title that fades up as a whole as it scrolls in, the way Apple's pages bring in their headlines.
-// Call inside useGSAP.
-export const riseTitle = (selector, start) =>
-  gsap.from(selector, {
-    autoAlpha: 0,
-    y: 40,
-    duration: 1.1,
-    ease: 'power3.out',
-    scrollTrigger: { trigger: selector, start, once: true }
-  });
+// Home arrivals come into focus: faded, a touch small and blurred, then sharp and in place, like a precise mechanism.
+// The blur clears 0.1 s behind the move, and is half as strong below 1000px, where every blurred pixel costs more.
+const home = !document.body.dataset.page;
+const wide = () => window.matchMedia('(min-width: 1000px)').matches;
+export const focusFrom = () => ({ autoAlpha: 0, scale: 0.97, filter: `blur(${wide() ? 12 : 6}px)` });
+export const focusIn = (targets, { stagger = 0, ...vars } = {}) => {
+  const { filter, ...from } = focusFrom();
+  return gsap
+    .timeline(vars)
+    .fromTo(targets, from, { autoAlpha: 1, scale: 1, duration: 0.7, ease: 'power4.out', stagger }, 0)
+    .fromTo(
+      targets,
+      { filter },
+      { filter: 'blur(0px)', duration: 0.8, ease: 'power4.out', stagger, clearProps: 'transform,filter' },
+      0
+    );
+};
+
+// A home headline settles letter by letter on wide screens, word by word below 1000px. The pieces are plain inline
+// spans: inline blocks (and, in Chrome, inline divs) break the font's kerning and shift the letters, and undoing the
+// split afterwards makes the line twitch.
+export const settleTitle = (selector, vars) => {
+  const chars = wide();
+  const split = SplitText.create(selector, { type: chars ? 'words,chars' : 'words', tag: 'span' });
+  const pieces = chars ? split.chars : split.words;
+  gsap.set([...split.words, ...split.chars], { display: 'inline' });
+  const stagger = chars ? Math.min(0.03, 0.6 / pieces.length) : 0.06;
+  return focusIn(pieces, { stagger, ...vars });
+};
+
+// A section title arriving as it scrolls in: in focus on home, a plain fade-up on the quote page. Call inside useGSAP.
+// On home a plain trigger plays the paused settle: a one-shot trigger on a timeline is measured late, and on a page
+// that opens scrolled past it, it removes itself while GSAP is still measuring the others, which breaks the page.
+export const riseTitle = (selector, start) => {
+  if (!home)
+    return gsap.from(selector, {
+      autoAlpha: 0,
+      y: 40,
+      duration: 1.1,
+      ease: 'power3.out',
+      scrollTrigger: { trigger: selector, start, once: true }
+    });
+  const settle = settleTitle(selector, { paused: true });
+  ScrollTrigger.create({ trigger: selector, start, once: true, onEnter: () => settle.play() });
+};

@@ -1,6 +1,6 @@
 import { ReactLenis, useLenis } from 'lenis/react';
 import { useEffect, useRef } from 'react';
-import { gsap, reduceMotion, ScrollTrigger, useGSAP } from './motion.js';
+import { focusFrom, focusIn, gsap, reduceMotion, ScrollTrigger, useGSAP } from './motion.js';
 import Header from './components/Header.jsx';
 import Hero from './components/Hero.jsx';
 import Statement from './components/Statement.jsx';
@@ -45,17 +45,21 @@ function Page({ home }) {
     else if (reduceMotion) target.scrollIntoView();
   }, [lenis]);
 
-  // Blocks marked data-reveal rise in once as they enter, in small staggered batches.
+  // Blocks marked data-reveal arrive once as they enter, in small staggered batches: into focus on home, rising on the
+  // quote page.
   useGSAP(() => {
     if (reduceMotion) return;
     // Skip blocks that are display: none at this size: GSAP forces a page layout for each, and leaving them alone means
     // they simply show if a resize brings them in.
     const blocks = gsap.utils.toArray('[data-reveal]').filter(el => el.checkVisibility?.() ?? true);
-    gsap.set(blocks, { autoAlpha: 0, y: 48 });
+    gsap.set(blocks, home ? focusFrom() : { autoAlpha: 0, y: 48 });
     ScrollTrigger.batch(blocks, {
       start: 'top 88%',
       once: true,
-      onEnter: batch => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.09 })
+      onEnter: batch =>
+        home
+          ? focusIn(batch, { stagger: 0.06 })
+          : gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.09 })
     });
     // Fonts change line lengths, so measure again once they're in.
     document.fonts?.ready.then(() => ScrollTrigger.refresh());

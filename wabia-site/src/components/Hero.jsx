@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { QUOTE_PAGE, SAMPLE_PAGE } from './Header.jsx';
-import { gsap, intro, reduceMotion, useGSAP } from '../motion.js';
+import { focusIn, gsap, intro, reduceMotion, settleTitle, useGSAP } from '../motion.js';
 import { Arrow, LogoMark, Phone, Chat, Doc } from './icons.jsx';
 
 const PINGS = [
@@ -36,16 +36,12 @@ export default function Hero() {
   useGSAP(
     () => {
       if (reduceMotion) return;
-      // Entrance: the headline, the offer and the buttons fade up in turn, once the opening ring has become the logo.
-      const enter = gsap.from('.hero__title, .hero__sub, .hero__ctas', {
-        autoAlpha: 0,
-        y: 24,
-        duration: 1.1,
-        ease: 'power3.out',
-        stagger: 0.1,
-        delay: 0.1,
-        paused: true
-      });
+      // Entrance, once the opening ring has become the logo: the headline comes into focus letter by letter, then the
+      // offer and the buttons.
+      const enter = gsap
+        .timeline({ paused: true })
+        .add(settleTitle('.hero__title'))
+        .add(focusIn('.hero__sub, .hero__ctas', { stagger: 0.08 }), 0.3);
       intro.done.then(() => enter.play());
 
       // Scroll: the page zooms out into a phone screen on a light panel, then the phone rings.
