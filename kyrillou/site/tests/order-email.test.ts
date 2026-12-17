@@ -35,6 +35,7 @@ test("the shop's order email carries the order reference", () => {
 
 test('the shop is told when the customer got no confirmation email, so a printed copy goes with the frames', () => {
   for (const status of ['skipped', 'refused'] as const) assert.match(orderEmail(greek as never, order, status).text, /printed copy/, status)
+  assert.match(orderEmail(greek as never, order, 'skipped').text, /gave no email address/)
   assert.doesNotMatch(orderEmail(greek as never, order, 'sent').text, /printed copy/)
 })
 
@@ -65,7 +66,7 @@ test('a frame that sold out before the payment arrived is flagged to the custome
   assert.ok(text.includes(LEGAL.el.email.soldOut))
 })
 
-test("the customer email waits for the shop's own sender, gives up on a refused address, and asks Stripe to try again when Resend is down", async () => {
+test("the customer email comes from the shop's own address, gives up on a refused address, and asks Stripe to try again when Resend is down", async () => {
   const realFetch = globalThis.fetch
   const env = { ...process.env }
   const sent: { to: string[]; reply_to?: string; from: string }[] = []
@@ -77,11 +78,11 @@ test("the customer email waits for the shop's own sender, gives up on a refused 
   try {
     process.env.RESEND_API_KEY = 're_test'
     delete process.env.ORDER_EMAIL_FROM
-    assert.equal(await sendCustomerEmail(greek as never, order), 'skipped', "Resend's test sender can't reach customers")
-    assert.equal(sent.length, 0)
-    process.env.ORDER_EMAIL_FROM = 'Kyrillou Eyecare <orders@kyrilloueyecare.com>'
+    assert.equal(await sendCustomerEmail(greek as never, order), 'sent', "the shop's verified domain sends unless a setting names another sender")
+    assert.deepEqual([sent.at(-1)?.to, sent.at(-1)?.reply_to, sent.at(-1)?.from], [['maria@example.com'], 'kirilloueyecare@gmail.com', 'Kyrillou Eyecare <orders@kyrilloueyecare.com>'])
+    process.env.ORDER_EMAIL_FROM = 'Kyrillou Eyecare <shop@kyrilloueyecare.com>'
     assert.equal(await sendCustomerEmail(greek as never, order), 'sent')
-    assert.deepEqual([sent.at(-1)?.to, sent.at(-1)?.reply_to, sent.at(-1)?.from], [['maria@example.com'], 'kirilloueyecare@gmail.com', process.env.ORDER_EMAIL_FROM])
+    assert.equal(sent.at(-1)?.from, 'Kyrillou Eyecare <shop@kyrilloueyecare.com>')
     status = 422
     assert.equal(await sendCustomerEmail(greek as never, order), 'refused')
     for (status of [500, 429]) await assert.rejects(sendCustomerEmail(greek as never, order), /Resend answered/, String(status))

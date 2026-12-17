@@ -40,10 +40,9 @@ function sent(w: Withdrawal) {
   return [`${x.to}: ${[SHOP.name, ui.address, SHOP.email].filter(Boolean).join(', ')}`, '', statementOf(x, w.frames), '', `${x.orderLabel}: ${w.order}`, `${x.nameLabel}: ${w.name}`, `${x.emailLabel}: ${w.email}`]
 }
 
-/** The acknowledgement, in the customer's language. Only from the shop's own address (ORDER_EMAIL_FROM): Resend's test
- * sender reaches no one but the account owner. True when Resend took it. */
+/** The acknowledgement, in the customer's language. True when Resend took it. */
 async function acknowledge(id: string, at: string, w: Withdrawal) {
-  if (!process.env.RESEND_API_KEY || !process.env.ORDER_EMAIL_FROM) return false
+  if (!process.env.RESEND_API_KEY) return false
   const x = LEGAL[w.locale].withdraw
   const { date, time } = cyprusTime(w.locale, at)
   const text = [x.ackIntro.replace('{date}', date).replace('{time}', time), '', ...sent(w), '', x.ackNotYou, '', '————', '', contactText(w.locale)].join('\n')

@@ -15,7 +15,6 @@ const PORT = 4796
 const KEYS = {
   SUPABASE_SECRET_KEY: 'sb_secret_test-only', STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_WEBHOOK_SECRET: 'whsec_fixture',
   STRIPE_API_BASE: 'http://127.0.0.1:12111', RESEND_API_KEY: 're_test_fixture', RESEND_API_URL: 'http://127.0.0.1:12112', ORDER_EMAIL_TO: 'orders@example.com',
-  ORDER_EMAIL_FROM: 'Kyrillou Eyecare <orders@kyrilloueyecare.com>',
 }
 let db, apiDb, api, stripe, resend, site, browser
 const signer = new Stripe('sk_test_signer')
@@ -154,7 +153,7 @@ test('paid: the sales become paid, the customer gets their confirmation and the 
   assert.equal(e.idempotencyKey, `order-${s.id}`)
   const c = toCustomer()[0]
   assert.deepEqual(c.to, ['maria@example.com'])
-  assert.equal(c.from, KEYS.ORDER_EMAIL_FROM)
+  assert.equal(c.from, 'Kyrillou Eyecare <orders@kyrilloueyecare.com>', "the shop's own address, with no setting needed")
   assert.equal(c.reply_to, 'kirilloueyecare@gmail.com')
   assert.equal(c.idempotencyKey, `customer-${s.id}`)
   assert.match(c.subject, new RegExp(`${ref}`))

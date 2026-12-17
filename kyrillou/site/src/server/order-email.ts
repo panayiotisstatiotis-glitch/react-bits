@@ -55,7 +55,7 @@ export function orderEmail(session: Stripe.Checkout.Session, order: Order, custo
     ...order.oversold.map((o) => `${o.brand} ${o.model} ${o.color_code} was paid for after its hold had ended, and none is left. Refund it in Stripe, or find one for the customer.`),
     ...(order.lines.length ? [] : ['This payment matches no order on the website. Look it up in Stripe before sending anything.']),
     ...(order.lines.length && customer && customer !== 'sent'
-      ? [`The customer was not emailed an order confirmation (${customer === 'refused' ? 'Resend refused their address' : "the shop's own email address isn't set up in Resend yet"}). Put a printed copy of the website's Delivery and returns page, with the cancellation form, in the parcel, or hand it over at pick-up.`]
+      ? [`The customer was not emailed an order confirmation (${customer === 'refused' ? 'Resend refused their address' : 'they gave no email address'}). Put a printed copy of the website's Delivery and returns page, with the cancellation form, in the parcel, or hand it over at pick-up.`]
       : []),
   ]
   const subject = [
@@ -133,17 +133,16 @@ export function sendEmail(email: { to: string; subject: string; text: string; re
   return fetch(`${process.env.RESEND_API_URL ?? 'https://api.resend.com'}/emails`, {
     method: 'POST',
     headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
-    // onboarding@resend.dev works until the shop's domain is verified in Resend; it delivers only to the Resend account's own address.
-    body: JSON.stringify({ from: process.env.ORDER_EMAIL_FROM ?? 'Kyrillou Eyecare <onboarding@resend.dev>', ...email, to: [email.to] }),
+    // The shop's domain is verified in its Resend account (December 2026); ORDER_EMAIL_FROM can name another sender.
+    body: JSON.stringify({ from: process.env.ORDER_EMAIL_FROM ?? 'Kyrillou Eyecare <orders@kyrilloueyecare.com>', ...email, to: [email.to] }),
   })
 }
 
-/** Sends the customer's confirmation, only from the shop's own address (ORDER_EMAIL_FROM): Resend's test sender reaches
- * no one but the account owner. An address Resend refuses is given up on, and the shop is told; Resend being down
+/** Sends the customer's confirmation. An address Resend refuses is given up on, and the shop is told; Resend being down
  * throws, so Stripe tries again. */
 export async function sendCustomerEmail(session: Stripe.Checkout.Session, order: Order): Promise<CustomerEmail> {
   const to = session.customer_details?.email
-  if (!process.env.RESEND_API_KEY || !process.env.ORDER_EMAIL_FROM || !to || !order.lines.length) return 'skipped'
+  if (!process.env.RESEND_API_KEY || !to || !order.lines.length) return 'skipped'
   const r = await sendEmail({ to, ...customerEmail(session, order), ...(SHOP.email ? { reply_to: SHOP.email } : {}) }, `customer-${session.id}`)
   if (r.ok) return 'sent'
   const why = `Resend answered ${r.status}: ${await r.text()}`
