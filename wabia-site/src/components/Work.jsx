@@ -114,7 +114,7 @@ export default function Work() {
           {CONCEPTS.map(({ name, trade, town, build, note, features, tone, Page, Bar, Demo, tryIt }, i) => (
             <div key={name} className="concept">
               <div className="concept__info">
-                <p className="concept__count mono">Concept 0{i + 1} / 03</p>
+                <p className="concept__count">Concept 0{i + 1} / 03</p>
                 <h3 className="concept__name">{name}</h3>
                 <dl className="concept__spec">
                   <div>
@@ -136,7 +136,7 @@ export default function Work() {
                     {tryIt} <a href={SAMPLE_PAGE}>Open the full sample site</a>
                   </p>
                 )}
-                <p className="stamp">Concept · fictional business</p>
+                <p className="concept__fiction">Concept · fictional business</p>
               </div>
               <div className="concept__device">
                 {Demo ? (

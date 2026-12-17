@@ -16,22 +16,8 @@ export default function Statement() {
       const split = SplitText.create(text, { type: 'words', aria: 'none' });
       const read = { trigger: text, start: 'top 85%', end: 'bottom 55%', scrub: true };
 
-      // Words light up as you read down; the two searches get a blue highlighter stroke.
-      gsap.fromTo(
-        split.words,
-        { opacity: 0.12, yPercent: 35 },
-        { opacity: 1, yPercent: 0, ease: 'none', stagger: 0.08, scrollTrigger: read }
-      );
-      gsap.fromTo(
-        '.statement .mark',
-        { backgroundSize: '0% 100%' },
-        {
-          backgroundSize: '100% 100%',
-          ease: 'none',
-          stagger: 0.6,
-          scrollTrigger: { ...read, end: 'center 50%' }
-        }
-      );
+      // Words light up as you read down.
+      gsap.fromTo(split.words, { opacity: 0.25 }, { opacity: 1, ease: 'none', stagger: 0.08, scrollTrigger: read });
 
       // The search box types the query as you scroll, then "your business" climbs to the top result.
       const card = rootRef.current.querySelector('.search');
@@ -42,7 +28,7 @@ export default function Statement() {
         .from('.search__row', { autoAlpha: 0, y: 24, stagger: 0.08, duration: 0.2, ease: 'power2.out' })
         .to('.search__row--you', { yPercent: -200, duration: 0.4, ease: 'power3.inOut' }, '+=0.1')
         .to('.search__row--other', { yPercent: 100, duration: 0.4, ease: 'power3.inOut' }, '<')
-        .from('.search__badge', { autoAlpha: 0, scale: 0.6, duration: 0.15, ease: 'back.out(2.4)' });
+        .from('.search__badge', { autoAlpha: 0, scale: 0.9, duration: 0.15, ease: 'power2.out' });
     },
     { scope: rootRef }
   );
