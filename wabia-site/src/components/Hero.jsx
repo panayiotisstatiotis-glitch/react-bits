@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { QUOTE_PAGE, SAMPLE_PAGE } from './Header.jsx';
-import { gsap, reduceMotion, useGSAP } from '../motion.js';
+import { gsap, intro, reduceMotion, useGSAP } from '../motion.js';
 import { Arrow, LogoMark, Phone, Chat, Doc } from './icons.jsx';
 
 const PINGS = [
@@ -36,15 +36,17 @@ export default function Hero() {
   useGSAP(
     () => {
       if (reduceMotion) return;
-      // Entrance: the headline, the offer and the buttons fade up in turn.
-      gsap.from('.hero__title, .hero__sub, .hero__ctas', {
+      // Entrance: the headline, the offer and the buttons fade up in turn, once the opening ring has become the logo.
+      const enter = gsap.from('.hero__title, .hero__sub, .hero__ctas', {
         autoAlpha: 0,
         y: 24,
         duration: 1.1,
         ease: 'power3.out',
         stagger: 0.1,
-        delay: 0.1
+        delay: 0.1,
+        paused: true
       });
+      intro.done.then(() => enter.play());
 
       // Scroll: the page zooms out into a phone screen on a light panel, then the phone rings.
       // Every layer's starting state lives in CSS (.motion …) and is only tweened *to* here, so a ScrollTrigger refresh

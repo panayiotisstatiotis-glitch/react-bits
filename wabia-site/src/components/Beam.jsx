@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { beamPath, progressAt, spreadAt, tEnter } from '../beam.js';
-import { gsap, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js';
+import { gsap, intro, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js';
 
 // The home page's line of blue light. It leaves the logo, runs down the page as you scroll, its tip trailing about
 // two-thirds down the screen, passes behind each section's key element (which lights up as the light reaches it), and
@@ -143,6 +143,7 @@ export default function Beam() {
             lit([board]);
             scene(pStage, van, road, sceneAt(process, 0.9));
             scene(pStage, laneR, road, process.end);
+            on(pTrack, laneR, pTrack.offsetHeight + 40); // then straight back down to the tip's line
           } else lit([board]);
           // Price stages: right to left across the pricing cards, left to right across the shop cards.
           for (const [sel, key, id, from, to] of [
@@ -251,11 +252,15 @@ export default function Beam() {
           scrollTrigger: { start: 0, end: 'max', scrub: 0.5, invalidateOnRefresh: true }
         });
 
+      // After the opening ring lands, the line drops from the logo to where the scroll has it (draw 0 → 1).
+      const draw = { v: intro.plays ? 0 : 1 };
+
       const frame = () => {
         if (!route) return;
         rects = new Map();
         const { nodes, ats, lits, holes } = route;
-        const { k, f } = progressAt(ats, reduceMotion ? Infinity : lag.s);
+        const s = reduceMotion ? Infinity : draw.v ? ats[0] + (lag.s - ats[0]) * draw.v : -Infinity;
+        const { k, f } = progressAt(ats, s);
         const pts = nodes.slice(0, Math.min(k + 2, nodes.length)).map(n => n.p());
         // Read everything first, then write.
         const lit = lits.map(({ els, i }) => k > i || (k === i && f >= tEnter(pts[i], pts[i + 1], rect(els[0]))));
@@ -298,6 +303,59 @@ export default function Beam() {
         if (progress !== route.progress) el.dataset.progress = route.progress = progress;
       };
 
+      // The opening: a ring draws itself and spins on a black screen, flies into the header logo, which comes into
+      // focus as the ring dissolves; then the line drops from it. Any scroll, tap or key skips straight to the end.
+      if (intro.plays) {
+        try {
+          sessionStorage.setItem('wabia:intro', '1');
+        } catch {
+          // no storage: intro.plays was false, so this never runs
+        }
+        const cover = document.querySelector('.beam-intro');
+        const ring = cover.querySelector('.beam__ring');
+        const logo = document.querySelector('.logo__mark');
+        const to = logo.getBoundingClientRect();
+        const from = ring.getBoundingClientRect();
+        const tl = gsap
+          .timeline()
+          .fromTo(
+            ring.querySelectorAll('circle'),
+            { strokeDashoffset: 1 },
+            { strokeDashoffset: 0, duration: 0.8, ease: 'power2.inOut' },
+            0
+          )
+          .fromTo(ring, { rotation: -90 }, { rotation: 300, duration: 1.4, ease: 'power1.inOut' }, 0)
+          .to(
+            ring,
+            {
+              x: to.left + to.width / 2 - (from.left + from.width / 2),
+              y: to.top + to.height / 2 - (from.top + from.height / 2),
+              scale: to.width / from.width,
+              duration: 0.55,
+              ease: 'power3.inOut'
+            },
+            0.75
+          )
+          .to(cover, { backgroundColor: 'rgba(0, 0, 0, 0)', duration: 0.5, ease: 'power2.out' }, 0.85)
+          // The ring dissolves only once it sits on the mark (98% of the way there), as the mark sharpens under it.
+          .fromTo(
+            logo,
+            { opacity: 0, scale: 0.9, filter: 'blur(8px)' },
+            { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.35, ease: 'power4.out', clearProps: 'all' },
+            1.15
+          )
+          .to(ring, { opacity: 0, filter: 'blur(6px)', duration: 0.25, ease: 'power4.out' }, 1.2)
+          .add(() => {
+            intro.finish();
+            gsap.to(draw, { v: 1, duration: 0.7, ease: 'power4.out' });
+          }, 1.3)
+          .set(cover, { autoAlpha: 0 }, 1.45);
+        const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+        const skip = () => tl.progress(1, false);
+        inputs.forEach(e => addEventListener(e, skip, { passive: true }));
+        tl.eventCallback('onComplete', () => inputs.forEach(e => removeEventListener(e, skip)));
+      }
+
       rebuild();
       ScrollTrigger.addEventListener('refresh', rebuild);
       gsap.ticker.add(frame);
@@ -316,28 +374,38 @@ export default function Beam() {
   );
 
   return (
-    <div ref={root} className="beam" aria-hidden="true">
-      <svg>
-        <defs>
-          <mask id="beam-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="#fff" />
-            <g className="beam__holes" fill="#000" />
-          </mask>
-          <radialGradient id="beam-halo">
-            <stop offset="0" stopColor="#2997ff" stopOpacity="0.6" />
-            <stop offset="1" stopColor="#2997ff" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <g mask="url(#beam-mask)">
-          <path className="beam__glow" />
-          <path className="beam__core" />
-          <path className="beam__hot" />
-          <g className="beam__tip">
-            <circle r="16" fill="url(#beam-halo)" />
-            <circle r="2.5" fill="#fff" />
+    <>
+      <div ref={root} className="beam" aria-hidden="true">
+        <svg>
+          <defs>
+            <mask id="beam-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+              <rect width="100%" height="100%" fill="#fff" />
+              <g className="beam__holes" fill="#000" />
+            </mask>
+            <radialGradient id="beam-halo">
+              <stop offset="0" stopColor="#2997ff" stopOpacity="0.6" />
+              <stop offset="1" stopColor="#2997ff" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <g mask="url(#beam-mask)">
+            <path className="beam__glow" />
+            <path className="beam__core" />
+            <path className="beam__hot" />
+            <g className="beam__tip">
+              <circle r="16" fill="url(#beam-halo)" />
+              <circle r="2.5" fill="#fff" />
+            </g>
           </g>
-        </g>
-      </svg>
-    </div>
+        </svg>
+      </div>
+      {intro.plays && (
+        <div className="beam-intro" aria-hidden="true">
+          <svg className="beam__ring" viewBox="0 0 48 48">
+            <circle className="beam__ring-glow" cx="24" cy="24" r="20" pathLength="1" />
+            <circle cx="24" cy="24" r="20" pathLength="1" />
+          </svg>
+        </div>
+      )}
+    </>
   );
 }

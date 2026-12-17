@@ -2665,3 +2665,34 @@ textarea {
 .footer__cta .btn.is-lit {
   box-shadow: 0 0 40px -4px rgb(41 151 255 / 0.65);
 }
+
+/* The opening (first visit in a session, Beam.jsx): a ring draws itself on a black screen, then flies into the logo. */
+.beam-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #000;
+  pointer-events: none;
+}
+
+.beam__ring {
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+}
+
+.beam__ring circle {
+  fill: none;
+  stroke: var(--accent-bright);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.beam__ring .beam__ring-glow {
+  stroke-width: 8;
+  stroke-opacity: 0.22;
+}
