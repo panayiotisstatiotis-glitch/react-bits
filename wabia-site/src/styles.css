@@ -2654,10 +2654,11 @@ textarea {
     0 50px 100px -40px rgb(0 0 0 / 0.9);
 }
 
+/* The popular card keeps its brand-blue ring; the light adds the glow. */
 .ticket--featured.is-lit,
 .shop--popular.is-lit {
   box-shadow:
-    inset 0 0 0 2px var(--accent-bright),
+    inset 0 0 0 2px var(--accent),
     0 0 64px -8px rgb(41 151 255 / 0.45);
 }
 
