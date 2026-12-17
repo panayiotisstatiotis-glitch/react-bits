@@ -60,6 +60,7 @@ export default function Work() {
           const tl = gsap.timeline({
             defaults: { ease: 'none' },
             scrollTrigger: {
+              id: 'work',
               trigger: '.work__track',
               start: 'top top',
               end: 'bottom bottom',

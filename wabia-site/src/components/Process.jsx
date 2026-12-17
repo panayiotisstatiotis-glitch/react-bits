@@ -78,6 +78,7 @@ export default function Process() {
             const tl = gsap.timeline({
               defaults: { ease: 'none' },
               scrollTrigger: {
+                id: 'process',
                 trigger: '.process__track',
                 start: 'top top',
                 end: 'bottom bottom',

@@ -55,6 +55,7 @@ export default function PlanScene({ names, label, media = MEDIA, children }) {
             const tl = gsap.timeline({
               defaults: { ease: 'none' },
               scrollTrigger: {
+                id: `${label.toLowerCase()}-hold`,
                 trigger: rootRef.current,
                 start: () => `top ${headerH()}px`,
                 end: 'bottom bottom',

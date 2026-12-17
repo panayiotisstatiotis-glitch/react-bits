@@ -57,7 +57,7 @@ export default function Hero() {
           const tl = gsap
             .timeline({
               defaults: { ease: 'none' },
-              scrollTrigger: { trigger: '.hero__track', start: 'top top', end: 'bottom bottom', scrub: 0.5 }
+              scrollTrigger: { id: 'hero', trigger: '.hero__track', start: 'top top', end: 'bottom bottom', scrub: 0.5 }
             })
             .to('.hero__text', { scale: 0.8, opacity: 0, duration: 0.3 }, 0)
             .to('.hero__lower', { autoAlpha: 0, duration: 0.15 }, 0)

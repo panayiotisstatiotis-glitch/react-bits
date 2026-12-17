@@ -2588,3 +2588,79 @@ textarea {
     font-size: clamp(36px, 4.4vw, 76px);
   }
 }
+
+/* ---------- The line of light (home page, Beam.jsx) ---------- */
+/* Fixed over the page, under the header, never takes a tap. */
+.beam {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.beam svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.beam path {
+  fill: none;
+  stroke: var(--accent-bright);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.beam__glow {
+  stroke-width: 7;
+  stroke-opacity: 0.22;
+}
+
+.beam__core {
+  stroke-width: 1.5;
+}
+
+/* The stretch just behind the tip burns brighter. */
+.beam__hot {
+  stroke: #5cb0ff;
+  stroke-width: 2.5;
+}
+
+/* Lit: once the light reaches a key element it keeps a thin blue rim and a soft glow. */
+.motion .hero__phone,
+.search,
+.concept__device .phone,
+.ticket {
+  transition: box-shadow 600ms var(--ease-out);
+}
+
+.motion .hero__phone.is-lit {
+  box-shadow:
+    inset 0 0 0 1px rgb(41 151 255 / 0.7),
+    0 0 64px -8px rgb(41 151 255 / 0.5),
+    0 60px 120px -40px rgb(0 0 0 / 0.65);
+}
+
+.search.is-lit {
+  box-shadow:
+    inset 0 0 0 1px rgb(41 151 255 / 0.7),
+    0 0 64px -8px rgb(41 151 255 / 0.45);
+}
+
+.concept__device .phone.is-lit {
+  box-shadow:
+    inset 0 0 0 1px rgb(41 151 255 / 0.7),
+    0 0 64px -8px rgb(41 151 255 / 0.5),
+    0 50px 100px -40px rgb(0 0 0 / 0.9);
+}
+
+.ticket--featured.is-lit,
+.shop--popular.is-lit {
+  box-shadow:
+    inset 0 0 0 2px var(--accent-bright),
+    0 0 64px -8px rgb(41 151 255 / 0.45);
+}
+
+.footer__cta .btn.is-lit {
+  box-shadow: 0 0 40px -4px rgb(41 151 255 / 0.65);
+}

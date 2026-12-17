@@ -10,6 +10,7 @@ import Pricing from './components/Pricing.jsx';
 import Shops from './components/Shops.jsx';
 import Quote from './components/Quote.jsx';
 import Footer from './components/Footer.jsx';
+import Beam from './components/Beam.jsx';
 
 const easeOutExpo = t => (t === 1 ? 1 : 1 - 2 ** (-10 * t));
 
@@ -81,6 +82,7 @@ function Page({ home }) {
         )}
       </main>
       <Footer home={home} />
+      {home && <Beam />}
     </>
   );
 }
