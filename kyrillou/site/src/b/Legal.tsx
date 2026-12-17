@@ -53,6 +53,8 @@ export default function Legal({ locale, page }: { locale: Locale; page: LegalKey
               )}
               <dt className="text-taupe">{ui.vat}</dt>
               <dd className="font-semibold">{SHOP.vat}</dd>
+              <dt className="text-taupe">{ui.registration}</dt>
+              <dd className="font-semibold">{SHOP.registration}</dd>
             </dl>
           </section>
           <p className="mt-8 text-sm text-taupe">{ui.updated.replace('{date}', updated)}</p>

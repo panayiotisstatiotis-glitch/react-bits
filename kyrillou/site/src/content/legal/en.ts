@@ -15,6 +15,7 @@ const en: Legal = {
     phone: 'Phone',
     email: 'Email',
     vat: 'VAT number',
+    registration: 'Registration number',
     updated: 'Last updated {date}',
     agree: 'By paying, you accept our terms of sale. You have 14 days to change your mind. Read more:',
   },

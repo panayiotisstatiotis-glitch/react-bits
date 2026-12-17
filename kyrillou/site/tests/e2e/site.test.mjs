@@ -952,7 +952,7 @@ test('B: the legal pages in every language, with the shop\'s details, at 320px, 
       assert.equal(await page.locator('h1').innerText(), titles[l][i], p)
       assert.equal(await page.title(), `${titles[l][i]} · Kyrillou Eyecare`, p)
       const contact = await page.locator('#legal-contact').innerText()
-      for (const s of ['Kyrillou Eyecare', '24–28', '8046', 'CY10103800Q']) assert.ok(contact.includes(s), `${p}: ${s}`)
+      for (const s of ['Kyrillou Eyecare', '24–28', '8046', 'CY10103800Q', '927600/6/4778']) assert.ok(contact.includes(s), `${p}: ${s}`)
       assert.equal(await page.locator(`#legal-contact a[href="${SHOP.phoneHref}"]`).count(), 1, `${p}: phone`)
       assert.equal(await page.locator(`header a[hreflang="${l === 'en' ? 'ru' : 'en'}"]`).getAttribute('href'), `/b/${l === 'en' ? 'ru' : 'en'}/${slug}/`, `${p}: same page in another language`)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320), `${p}: no sideways scroll`)
