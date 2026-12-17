@@ -3,7 +3,6 @@
    on Apple devices): semibold headlines with tight tracking, sentence case throughout. */
 :root {
   --ink: #000000;
-  --ink-3: #2d2d2f;
   --paper: #f5f5f7;
   /* Cards and panels on black. */
   --surface: #1d1d1f;
@@ -212,11 +211,6 @@ textarea {
   box-shadow: inset 0 0 0 1px var(--accent-bright);
 }
 
-.btn--ink {
-  background: var(--ink);
-  color: var(--paper);
-}
-
 .btn[aria-disabled='true'] {
   cursor: progress;
   opacity: 0.75;
@@ -229,10 +223,6 @@ textarea {
 
   .btn--ghost:hover {
     background: rgb(41 151 255 / 0.12);
-  }
-
-  .btn--ink:hover {
-    background: var(--ink-3);
   }
 }
 
@@ -2028,11 +2018,7 @@ textarea {
   line-height: 1.5;
 }
 
-/* Quote: the work order. clip (not hidden) keeps the sticky intro working while the tilted sheet animates in. */
-.quote {
-  overflow-x: clip;
-}
-
+/* Quote: the intro beside an off-white form sheet. */
 .quote__layout {
   display: grid;
   gap: 56px;
@@ -2071,25 +2057,14 @@ textarea {
 }
 
 .quote__points svg {
-  color: var(--accent-bright);
+  color: var(--muted);
 }
 
 .order {
-  position: relative;
-  padding: clamp(22px, 4vw, 48px);
-  border-radius: 26px;
-  box-shadow: 0 50px 100px -40px rgb(0 0 0 / 0.85);
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 28px;
   color: var(--ink);
   color-scheme: light;
-}
-
-.order__head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 28px;
-  padding-bottom: 14px;
-  border-bottom: 2px solid var(--ink);
 }
 
 .order__form {
@@ -2122,32 +2097,28 @@ textarea {
   font-weight: 600;
 }
 
-.field__n {
-  color: var(--ink-muted);
-}
-
 .field__opt {
   margin-left: auto;
   color: var(--ink-muted);
-  font: 500 11px var(--font);
+  font: 400 13px var(--font);
 }
 
-/* The quote form's optional extras: one closed group under a dashed rule. */
+/* The quote form's optional extras: one closed group beside a hairline. */
 .form-group {
   display: flex;
   align-items: center;
   gap: 12px;
   margin: 12px 0 -8px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .form-group::after {
   content: '';
   flex: 1;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 10px);
+  height: 1px;
+  background: var(--ink-line);
 }
 
 .more > summary {
@@ -2177,7 +2148,7 @@ textarea {
   flex: none;
   width: 28px;
   height: 28px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--ink-muted);
   border-radius: 50%;
   transition: background-color 160ms ease;
 }
@@ -2262,9 +2233,9 @@ textarea {
   justify-content: center;
   min-height: 46px;
   padding: 10px 16px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--ink-muted);
   border-radius: 999px;
-  background: var(--paper);
+  background: #fff;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
@@ -2277,7 +2248,6 @@ textarea {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
-  box-shadow: 3px 3px 0 var(--ink);
 }
 
 .chip input:focus-visible + .chip__label {
@@ -2319,7 +2289,7 @@ textarea {
   align-items: flex-start;
   min-height: 74px;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: 12px;
   font: 600 18px/1 var(--font);
 }
 
@@ -2350,21 +2320,18 @@ textarea {
   font-size: 14px;
 }
 
-.field__control {
-  position: relative;
+.field :is(input, select, textarea) {
+  width: 100%;
+  border: 1px solid var(--ink-muted);
+  border-radius: 12px;
+  background-color: #fff;
+  color: var(--ink);
+  font-size: 17px; /* 16px+ stops iOS zooming into the field */
 }
 
 .field :is(input, select) {
-  width: 100%;
-  min-height: 54px;
-  padding: 12px 4px;
-  border: 0;
-  border-bottom: 2px solid var(--ink);
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 18px; /* 16px+ stops iOS zooming into the field */
-  transition: background-color 200ms ease;
+  min-height: 52px;
+  padding: 12px 16px;
 }
 
 /* lenis.css gives data-lenis-prevent elements overscroll-behavior: contain, which would stop a phone swipe that starts
@@ -2374,15 +2341,9 @@ textarea {
 }
 
 .field textarea {
-  width: 100%;
   min-height: 150px;
   padding: 14px 16px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.7);
-  color: var(--ink);
-  font-size: 18px;
-  line-height: 1.45;
+  line-height: 1.47;
   resize: vertical;
   field-sizing: content;
 }
@@ -2391,7 +2352,7 @@ textarea {
   appearance: none;
   padding-right: 40px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-position: right 6px center;
+  background-position: right 14px center;
   background-repeat: no-repeat;
   background-size: 20px;
   cursor: pointer;
@@ -2402,34 +2363,16 @@ textarea {
 }
 
 .field ::placeholder {
-  color: rgb(0 0 0 / 0.5);
+  color: var(--ink-muted);
 }
 
+/* Focus: a crisp blue edge with a soft halo. */
 .field :is(input, select, textarea):focus {
+  border-color: var(--accent);
   outline: none;
-  background-color: var(--accent-tint);
-}
-
-/* A thick ink bar draws under the field that has focus. */
-.field__line {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 4px;
-  background: var(--ink);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 300ms var(--ease-out);
-  pointer-events: none;
-}
-
-.field__control:focus-within .field__line {
-  transform: scaleX(1);
-}
-
-.field textarea + .field__line {
-  border-radius: 0 0 12px 12px;
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 0 5px rgb(0 113 227 / 0.25);
 }
 
 .field [aria-invalid='true'] {
@@ -2476,23 +2419,9 @@ textarea {
 }
 
 .form-done {
-  position: relative;
   display: grid;
   gap: 14px;
   padding: 24px 0 8px;
-}
-
-.form-done__stamp {
-  position: absolute;
-  top: 8px;
-  right: 0;
-  padding: 8px 14px;
-  border: 4px solid var(--ink);
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 600 16px var(--font);
-  transform: rotate(-10deg);
 }
 
 .form-done h2 {

@@ -44,26 +44,16 @@ function FieldError({ id, children }) {
   );
 }
 
-function Field({ id, n, label, hint, error, children }) {
+function Field({ id, label, hint, error, children }) {
   return (
     <div className="field">
-      <label htmlFor={id}>
-        {n && (
-          <span className="field__n mono" aria-hidden="true">
-            {String(n).padStart(2, '0')}
-          </span>
-        )}
-        {label}
-      </label>
+      <label htmlFor={id}>{label}</label>
       {hint && (
         <p id={`${id}-hint`} className="field__hint">
           {hint}
         </p>
       )}
-      <div className="field__control">
-        {children}
-        <span className="field__line" aria-hidden="true" />
-      </div>
+      <div className="field__control">{children}</div>
       <FieldError id={id}>{error}</FieldError>
     </div>
   );
@@ -128,21 +118,18 @@ export default function Quote() {
   useEffect(() => {
     if (status !== 'sent') return;
     doneRef.current?.focus();
-    if (!reduceMotion)
-      gsap.from('.form-done__stamp', { autoAlpha: 0, scale: 2.4, rotate: -30, duration: 0.6, ease: 'back.out(2)' });
   }, [status]);
 
   useGSAP(
     () => {
       if (reduceMotion) return;
       riseTitle('.quote__title', 'top 82%');
-      // The work order slides up and settles at a slight angle, like a sheet dropped on a desk.
+      // The form sheet fades up into place.
       gsap.from('.order', {
-        y: 120,
-        rotate: 3,
+        y: 40,
         autoAlpha: 0,
-        duration: 1.2,
-        ease: 'expo.out',
+        duration: 0.9,
+        ease: 'power3.out',
         scrollTrigger: { trigger: '.order', start: 'top 85%', once: true }
       });
     },
@@ -233,15 +220,8 @@ export default function Quote() {
         </div>
 
         <div className="order">
-          <div className="order__head mono" aria-hidden="true">
-            <span>Project request</span>
-            <span>Wabia · Cyprus</span>
-          </div>
           {status === 'sent' ? (
             <div ref={doneRef} className="form-done" role="status" tabIndex={-1}>
-              <span className="form-done__stamp" aria-hidden="true">
-                Received
-              </span>
               <h2>Request sent</h2>
               <p>
                 Thanks, {values.name.trim().split(/\s+/)[0]}. We’ve received your request and will reply
@@ -258,23 +238,18 @@ export default function Quote() {
                 )}{' '}
                 within one working day.
               </p>
-              <a className="btn btn--ink" href="./">
+              <a className="btn btn--accent" href="./">
                 Back to the home page
               </a>
             </div>
           ) : (
             <form ref={formRef} className="order__form" noValidate onSubmit={onSubmit} aria-labelledby="quote-title">
-              <Field id="q-name" n={1} label="Your name" error={errors.name}>
+              <Field id="q-name" label="Your name" error={errors.name}>
                 <input {...fieldProps('name')} type="text" autoComplete="name" enterKeyHint="next" required />
               </Field>
 
               <fieldset className="field field--choices" aria-describedby="q-reach-hint">
-                <legend>
-                  <span className="field__n mono" aria-hidden="true">
-                    02
-                  </span>
-                  How can we reach you?
-                </legend>
+                <legend>How can we reach you?</legend>
                 <p id="q-reach-hint" className="field__hint">
                   An email or a phone number. One is enough.
                 </p>
@@ -302,7 +277,7 @@ export default function Quote() {
               </fieldset>
 
               <div className="form-grid">
-                <Field id="q-businessType" n={3} label="Type of business" error={errors.businessType}>
+                <Field id="q-businessType" label="Type of business" error={errors.businessType}>
                   <select {...fieldProps('businessType')} required>
                     <option value="" disabled>
                       Choose one…
@@ -314,7 +289,7 @@ export default function Quote() {
                     ))}
                   </select>
                 </Field>
-                <Field id="q-area" n={4} label="Where are you based?" error={errors.area}>
+                <Field id="q-area" label="Where are you based?" error={errors.area}>
                   <input
                     {...fieldProps('area')}
                     type="text"
@@ -328,7 +303,6 @@ export default function Quote() {
 
               <Field
                 id="q-details"
-                n={5}
                 label="What do you need?"
                 hint="A line or two is plenty: what you do and what the site should help with."
                 error={errors.details}
@@ -344,7 +318,7 @@ export default function Quote() {
 
               {/* Everything else helps us quote more exactly, but none of it is needed to send. */}
               <details ref={moreRef} className="more" open={moreOpen} onToggle={e => setMoreOpen(e.currentTarget.open)}>
-                <summary className="form-group mono">
+                <summary className="form-group">
                   Add more detail
                   <span className="field__opt">Optional</span>
                   <span className="more__sign" aria-hidden="true" />
