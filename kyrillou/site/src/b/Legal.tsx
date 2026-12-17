@@ -4,6 +4,7 @@ import { getDict, type Locale } from '../i18n/index.ts'
 import { shopMetadata } from '../lib/meta.ts'
 import { SHOP } from '../lib/shop.ts'
 import Header from './Header.tsx'
+import { btn } from './ui.ts'
 
 const label = 'text-sm text-taupe sm:text-base'
 export const legalLink = 'font-semibold text-accent underline decoration-accent/40 underline-offset-4 transition-colors duration-150 ease-out hover:decoration-accent'
@@ -18,7 +19,8 @@ function Block({ b, locale }: { b: LegalBlock; locale: Locale }) {
   if ('list' in b) return <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed marker:text-taupe">{b.list.map((x) => <li key={x}>{x}</li>)}</ul>
   if ('steps' in b) return <ol className="mt-3 list-decimal space-y-1.5 pl-5 leading-relaxed marker:font-bold marker:text-taupe">{b.steps.map((x) => <li key={x}>{x}</li>)}</ol>
   if ('form' in b) return <div className="mt-4 space-y-2.5 rounded-2xl border border-taupe/40 p-5 leading-relaxed [overflow-wrap:anywhere]">{b.form.map((x) => <p key={x}>{x}</p>)}</div>
-  return <p className="mt-3"><a href={`/b/${locale}/${b.to}/`} className={legalLink}>{LEGAL[locale][b.to].title}</a></p>
+  if ('to' in b) return <p className="mt-3"><a href={`/b/${locale}/${b.to}/`} className={legalLink}>{LEGAL[locale][b.to].title}</a></p>
+  return <p className="mt-4"><a href={`/b/${locale}/withdraw/`} className={btn.secondary}>{LEGAL[locale].withdraw.link}</a></p>
 }
 
 /** One of site B's legal pages: its sections, then the shop's contact details, which the law asks for on each. */

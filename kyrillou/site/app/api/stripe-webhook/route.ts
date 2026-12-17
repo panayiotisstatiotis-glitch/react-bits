@@ -4,7 +4,7 @@
 import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { serverDb, stripeClient } from '../../../src/server/clients.ts'
-import { sendOrderEmail, type Order } from '../../../src/server/order-email.ts'
+import { sendCustomerEmail, sendOrderEmail, type Order } from '../../../src/server/order-email.ts'
 import { UUID } from '../../../src/server/release.ts'
 
 const answer = (status: number, body: object) => NextResponse.json(body, { status })
@@ -41,7 +41,8 @@ export async function POST(req: Request) {
         if (r.error) throw r.error
         order = r.data
       }
-      await sendOrderEmail(session, order)
+      // The customer's first, so the shop's email can say whether they got it; both are idempotent if Stripe retries.
+      await sendOrderEmail(session, order, await sendCustomerEmail(session, order))
     }
     return answer(200, { received: true })
   } catch (e) {

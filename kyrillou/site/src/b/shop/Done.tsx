@@ -8,10 +8,10 @@ import { clearBasket } from './basket.ts'
 import { forgetCheckout, openCheckout } from './checkout.ts'
 import { euro } from './money.ts'
 
-type Order = { status: 'open' | 'complete' | 'expired'; paid: boolean; email: string | null; pickup: boolean; total: number; delivery: number; items: { name: string; quantity: number; amount: number }[] }
+type Order = { status: 'open' | 'complete' | 'expired'; paid: boolean; ref: string | null; email: string | null; pickup: boolean; total: number; delivery: number; items: { name: string; quantity: number; amount: number }[] }
 
 /** Where Stripe brings the customer back to: how the checkout ended, read from Stripe. Paid: thanks, and the basket empties. */
-export default function Done({ locale, latin, t, phone, phoneHref }: { locale: Locale; latin?: string; t: Dict; phone: string; phoneHref: string }) {
+export default function Done({ locale, latin, t, phone, phoneHref, withdraw }: { locale: Locale; latin?: string; t: Dict; phone: string; phoneHref: string; withdraw: { order: string; about: string; link: string } }) {
   const [order, setOrder] = useState<Order | 'unknown'>()
   useEffect(() => {
     const id = new URLSearchParams(location.search).get('session_id') ?? ''
@@ -34,6 +34,7 @@ export default function Done({ locale, latin, t, phone, phoneHref }: { locale: L
         {!order && <p className="mt-8 text-taupe">{t.checkout.checking}</p>}
         {paid && (
           <>
+            {paid.ref && <p className="mt-4 text-taupe">{withdraw.order} <strong className="font-bold text-bone">{paid.ref}</strong></p>}
             <ul className="mt-8 divide-y divide-accent/15 border-y border-accent/15">
               {paid.items.map((i, n) => (
                 <li key={n} className="flex items-baseline justify-between gap-4 py-4 font-bold">
@@ -60,6 +61,9 @@ export default function Done({ locale, latin, t, phone, phoneHref }: { locale: L
               {t.checkout.questions}{' '}
               <a href={phoneHref} className="font-bold whitespace-nowrap text-accent underline-offset-4 hover:underline">{phone}</a>
             </p>
+            {/* The law's online withdrawal, with this order filled in */}
+            <p className="mt-8 leading-relaxed text-taupe">{withdraw.about}</p>
+            <a href={`/b/${locale}/withdraw/${paid.ref ? `?order=${paid.ref}` : ''}`} className={cn(btn.secondary, 'mt-4')}>{withdraw.link}</a>
           </>
         )}
         {order && !paid && (

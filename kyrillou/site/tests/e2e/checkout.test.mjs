@@ -15,6 +15,7 @@ const PORT = 4796
 const KEYS = {
   SUPABASE_SECRET_KEY: 'sb_secret_test-only', STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_WEBHOOK_SECRET: 'whsec_fixture',
   STRIPE_API_BASE: 'http://127.0.0.1:12111', RESEND_API_KEY: 're_test_fixture', RESEND_API_URL: 'http://127.0.0.1:12112', ORDER_EMAIL_TO: 'orders@example.com',
+  ORDER_EMAIL_FROM: 'Kyrillou Eyecare <orders@kyrilloueyecare.com>',
 }
 let db, apiDb, api, stripe, resend, site, browser
 const signer = new Stripe('sk_test_signer')
@@ -28,6 +29,9 @@ const post = (path, body) => fetch(`${site.url}${path}`, { method: 'POST', heade
 const open = (items, { delivery = 'ship', locale = 'en', replaces } = {}) => post('/api/checkout/', { locale, delivery, items, replaces })
 const release = (session) => post('/api/checkout/release/', { session })
 const lastSession = () => [...stripe.sessions.values()].at(-1)
+const toShop = () => resend.emails.filter((e) => e.to[0] === KEYS.ORDER_EMAIL_TO)
+const toCustomer = () => resend.emails.filter((e) => e.to[0] !== KEYS.ORDER_EMAIL_TO)
+const refOf = (s) => `KE-${s.client_reference_id.slice(0, 8).toUpperCase()}`
 let events = 0
 function deliver(type, session, { id = `evt_test_${++events}`, secret = KEYS.STRIPE_WEBHOOK_SECRET } = {}) {
   const payload = JSON.stringify({ id, object: 'event', type, livemode: false, created: Math.floor(Date.now() / 1000), data: { object: session } })
@@ -134,31 +138,41 @@ test('the webhook turns away a call that Stripe did not sign', async () => {
   assert.equal(resend.emails.length, 0)
 })
 
-test('paid: the sales become paid and the owner gets one email with the customer, delivery and frames; the same event again changes nothing', async () => {
-  await open([item('Ray-Ban', 'RB2180', '710/73'), item('Ray-Ban', 'RB2198', '901/56')])
+test('paid: the sales become paid, the customer gets their confirmation and the owner gets one email with the customer, delivery and frames; the same event again changes nothing', async () => {
+  await open([item('Ray-Ban', 'RB2180', '710/73'), item('Ray-Ban', 'RB2198', '901/56')], { locale: 'el' })
   const s = lastSession()
+  const ref = refOf(s)
   const evt = { id: 'evt_paid_once' }
   assert.equal((await deliver('checkout.session.completed', paid(s), evt)).status, 200)
   assert.deepEqual(await statuses(s.client_reference_id), ['paid', 'paid'])
-  assert.equal(resend.emails.length, 1)
-  const e = resend.emails[0]
-  assert.deepEqual(e.to, ['orders@example.com'])
-  assert.match(e.subject, /^\[TEST\] New order/)
-  for (const part of ['Maria Georgiou', 'maria@example.com', '+35799123456', '12 Ledras Street', '1011 Nicosia', 'Ray-Ban RB2180', '710/73', 'Ray-Ban RB2198 Bill', '901/56', 'Delivery: €5', 'Total paid: €389'])
-    assert.ok(e.text.includes(part), `the email has ${part}`)
+  assert.equal(resend.emails.length, 2)
+  const e = toShop()[0]
+  assert.match(e.subject, new RegExp(`^\\[TEST\\] New order ${ref}: 2 frames`))
+  for (const part of [`Order: ${ref}`, 'Maria Georgiou', 'maria@example.com', '+35799123456', '12 Ledras Street', '1011 Nicosia', 'Ray-Ban RB2180', '710/73', 'Ray-Ban RB2198 Bill', '901/56', 'Delivery: €5', 'Total paid: €389'])
+    assert.ok(e.text.includes(part), `the shop's email has ${part}`)
+  assert.ok(!e.text.includes('printed copy'), 'the customer got their confirmation, so no paper copy is needed')
   assert.equal(e.idempotencyKey, `order-${s.id}`)
+  const c = toCustomer()[0]
+  assert.deepEqual(c.to, ['maria@example.com'])
+  assert.equal(c.from, KEYS.ORDER_EMAIL_FROM)
+  assert.equal(c.reply_to, 'kirilloueyecare@gmail.com')
+  assert.equal(c.idempotencyKey, `customer-${s.id}`)
+  assert.match(c.subject, new RegExp(`${ref}`))
+  for (const part of ['Ray-Ban RB2180', '710/73', '12 Ledras Street', 'Κύπρος', `/b/el/withdraw/?order=${ref}`, 'Υπόδειγμα εντύπου υπαναχώρησης', 'CY10103800Q'])
+    assert.ok(c.text.includes(part), `the customer's email has ${part}`)
   assert.equal((await deliver('checkout.session.completed', paid(s), evt)).status, 200)
-  assert.equal(resend.emails.length, 1)
+  assert.equal(resend.emails.length, 2)
   assert.deepEqual(await statuses(s.client_reference_id), ['paid', 'paid'])
 })
 
 test('a pickup order says so in the email', async () => {
-  await open([item('Ray-Ban', 'RB2238', '901/71')], { delivery: 'pickup' })
+  assert.equal((await open([item('Jimmy Choo', 'JC5068U', '5000/87')], { delivery: 'pickup' })).status, 200, 'its own checkout opened')
   const s = lastSession()
   const before = resend.emails.length
   assert.equal((await deliver('checkout.session.completed', paid(s, { collected_information: { shipping_details: null }, shipping_cost: null }))).status, 200)
-  assert.ok(resend.emails.at(-1).text.includes('Pick up in store'))
-  assert.equal(resend.emails.length, before + 1)
+  assert.ok(toShop().at(-1).text.includes('Pick up in store'))
+  assert.ok(toCustomer().at(-1).text.includes('Pick it up at the shop'))
+  assert.equal(resend.emails.length, before + 2)
 })
 
 test('checkout finished but not paid changes nothing', async () => {
@@ -191,8 +205,35 @@ test('when the order email fails, Stripe\'s retry sends it; the sale is paid onc
   assert.equal((await deliver('checkout.session.completed', paid(s), evt)).status, 500, 'Stripe is asked to try again')
   assert.deepEqual(await statuses(s.client_reference_id), ['paid'])
   assert.equal((await deliver('checkout.session.completed', paid(s), evt)).status, 200)
-  assert.equal(resend.emails.length, before + 1)
+  assert.equal(resend.emails.length, before + 2)
   assert.equal(await stock('RB4940', '671/87'), 0)
+})
+
+test('when only the shop\'s email fails, Stripe\'s retry sends it and the customer still gets one confirmation', async () => {
+  assert.equal((await open([item('Versace', 'VE2275', '1000/80')])).status, 200)
+  const s = lastSession()
+  const customerBefore = toCustomer().length, shopBefore = toShop().length
+  let failed = false
+  resend.answer = (e) => (e.to[0] === KEYS.ORDER_EMAIL_TO && !failed ? ((failed = true), 500) : undefined)
+  const evt = { id: 'evt_shop_email_retry' }
+  try {
+    assert.equal((await deliver('checkout.session.completed', paid(s), evt)).status, 500)
+    assert.equal((await deliver('checkout.session.completed', paid(s), evt)).status, 200)
+  } finally { resend.answer = null }
+  assert.equal(toCustomer().length, customerBefore + 1)
+  assert.equal(toShop().length, shopBefore + 1)
+})
+
+test('when Resend refuses the customer\'s address, the order still goes through and the shop is told to hand over the terms on paper', async () => {
+  assert.equal((await open([item('Versace', 'VE2286', '1002/87')])).status, 200)
+  const s = lastSession()
+  const customerBefore = toCustomer().length
+  resend.answer = (e) => (e.to[0] === 'maria@example.com' ? 422 : undefined)
+  try { assert.equal((await deliver('checkout.session.completed', paid(s))).status, 200) } finally { resend.answer = null }
+  assert.deepEqual(await statuses(s.client_reference_id), ['paid'])
+  assert.equal(toCustomer().length, customerBefore)
+  assert.match(toShop().at(-1).subject, /needs attention/i)
+  assert.ok(toShop().at(-1).text.includes('printed copy'))
 })
 
 test('a payment that comes after its hold was let go, with the frame sold meanwhile, tells the shop in the email', async () => {
@@ -201,8 +242,8 @@ test('a payment that comes after its hold was let go, with the frame sold meanwh
   await deliver('checkout.session.expired', { ...s, status: 'expired' })
   await setStock('RB4940', '6832/87', 0) // sold at the counter meanwhile
   assert.equal((await deliver('checkout.session.completed', paid(s))).status, 200)
-  assert.match(resend.emails.at(-1).subject, /needs attention/i)
-  assert.ok(resend.emails.at(-1).text.includes('RB4940 6832/87'))
+  assert.match(toShop().at(-1).subject, /needs attention/i)
+  assert.ok(toShop().at(-1).text.includes('RB4940 6832/87'))
 })
 
 test('the order page reads the session: paid, the customer\'s email, each frame with its price, delivery and the total', async () => {
@@ -211,7 +252,7 @@ test('the order page reads the session: paid, the customer\'s email, each frame 
   stripe.sessions.set(s.id, paid(s, { collected_information: { shipping_details: null }, shipping_cost: null }))
   const r = await fetch(`${site.url}/api/checkout/status/?session_id=${s.id}`).then(json)
   assert.equal(r.status, 200)
-  assert.deepEqual(r.body, { status: 'complete', paid: true, email: 'maria@example.com', pickup: true, total: 157, delivery: 0, items: [{ name: 'Ray-Ban RB4940 Wayfarer Puffer 6834/87', quantity: 1, amount: 157 }] })
+  assert.deepEqual(r.body, { status: 'complete', paid: true, ref: refOf(s), email: 'maria@example.com', pickup: true, total: 157, delivery: 0, items: [{ name: 'Ray-Ban RB4940 Wayfarer Puffer 6834/87', quantity: 1, amount: 157 }] })
   assert.equal((await fetch(`${site.url}/api/checkout/status/?session_id=nonsense`)).status, 400)
 })
 
@@ -338,7 +379,8 @@ test('The order page: thank you, what was bought and the total, and the basket i
   await page.goto(`${site.url}/b/en/checkout/done/?session_id=${s.id}`)
   await page.getByRole('heading', { name: 'Thank you, your order is in' }).waitFor()
   const text = await page.getByRole('main').innerText()
-  for (const bit of ['Jimmy Choo JC4017', '€339', 'Nikodimou Mylona 24–28, Paphos']) assert.ok(text.includes(bit), bit)
+  for (const bit of ['Jimmy Choo JC4017', '€339', 'Nikodimou Mylona 24–28, Paphos', `Order ${refOf(s)}`]) assert.ok(text.includes(bit), bit)
+  assert.equal(await page.getByRole('main').getByRole('link', { name: 'Withdraw from contract here' }).getAttribute('href'), `/b/en/withdraw/?order=${refOf(s)}`, 'the online withdrawal, with the order filled in')
   assert.equal(await page.locator('header a[href="/b/en/basket/"]').getAttribute('aria-label'), 'Basket', 'the basket is empty')
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('kyrillou-basket'), localStorage.getItem('kyrillou-checkout')]), [null, null])
 
@@ -363,5 +405,105 @@ test('The order page lists each frame with its price, and the delivery fee when 
   assert.deepEqual(rows.map((r) => r.replace(/\s+/g, ' ').trim()), ['Versace VE2287 1002/87 €244', '2 × Ray-Ban RB2140 Original Wayfarer 901 €418', 'Delivery in Cyprus €5'])
   assert.ok((await page.getByRole('main').innerText()).includes('€667'), 'the total')
   assert.deepEqual(page.errors, [])
+  await page.context().close()
+})
+
+// Withdrawing from a contract online (the law's "Withdraw from contract here" function): the API, then the page.
+const withdraw = (body) => post('/api/withdraw/', body)
+const withdrawals = async () => (await db.admin.query('select locale, name, email, order_ref, frames from public.withdrawals order by created_at, id')).rows
+const W = { locale: 'el', name: 'Maria Georgiou', email: 'maria@example.com', order: 'KE-1A2B3C4D', frames: '' }
+
+test('withdrawing online records it, emails the customer what they sent and when, and tells the shop', async () => {
+  const before = resend.emails.length
+  const r = await withdraw(W)
+  assert.equal(r.status, 200)
+  assert.ok(!Number.isNaN(Date.parse(r.body.at)), 'answers with the time it was received')
+  assert.equal(r.body.emailed, true)
+  assert.deepEqual((await withdrawals()).at(-1), { locale: 'el', name: 'Maria Georgiou', email: 'maria@example.com', order_ref: 'KE-1A2B3C4D', frames: '' })
+  assert.equal(resend.emails.length, before + 2)
+  const ack = toCustomer().at(-1)
+  assert.deepEqual(ack.to, ['maria@example.com'])
+  assert.equal(ack.subject, 'Λάβαμε την υπαναχώρησή σας από τη σύμβαση', 'a fixed subject: nothing the visitor typed')
+  assert.equal(ack.reply_to, 'kirilloueyecare@gmail.com')
+  for (const part of ['όλη η παραγγελία', 'KE-1A2B3C4D', 'Maria Georgiou', 'Kyrillou Eyecare', 'Αν δεν το στείλατε εσείς'])
+    assert.ok(ack.text.includes(part), `the confirmation has ${part}`)
+  const notice = toShop().at(-1)
+  assert.equal(notice.reply_to, 'maria@example.com')
+  assert.match(notice.subject, /withdrawal/i)
+  for (const part of ['KE-1A2B3C4D', 'Maria Georgiou', 'maria@example.com', 'the whole order'])
+    assert.ok(notice.text.includes(part), `the shop's notice has ${part}`)
+})
+
+test('a withdrawal with a missing name, a bad email, no order or an unknown language is refused, and nothing is recorded or sent', async () => {
+  const rows = (await withdrawals()).length, sent = resend.emails.length
+  for (const bad of [{ name: '' }, { name: '   ' }, { email: 'maria' }, { email: 'maria@example' }, { order: '' }, { locale: 'de' }, { name: 'x'.repeat(201) }, { frames: 'x'.repeat(1001) }, { email: 5 }])
+    assert.equal((await withdraw({ ...W, ...bad })).status, 400, JSON.stringify(bad).slice(0, 60))
+  assert.equal((await fetch(`${site.url}/api/withdraw/`, { method: 'POST', body: 'not json' })).status, 400)
+  assert.equal((await withdrawals()).length, rows)
+  assert.equal(resend.emails.length, sent)
+})
+
+test('one address can withdraw three times a day online; the fourth is told to email, call or come in', async () => {
+  for (let i = 0; i < 3; i++) assert.equal((await withdraw({ ...W, email: 'many@example.com', order: `KE-0000000${i}` })).status, 200)
+  const r = await withdraw({ ...W, email: 'Many@Example.com' })
+  assert.equal(r.status, 429)
+  assert.equal(r.body.error, 'too_many')
+})
+
+test('the withdrawal form: the order number comes from the link, it checks the fields, shows the statement to confirm, then the confirmation; nothing spills over on a 320px phone', async () => {
+  const page = await shopper()
+  await page.setViewportSize({ width: 320, height: 640 })
+  const LONG = 'bartholomew.fitzgerald@northwind-industries-holdings.example.com'
+  await page.goto(`${site.url}/b/en/withdraw/?order=KE-1A2B3C4D`)
+  await page.getByRole('heading', { level: 1, name: 'Withdraw from contract' }).waitFor()
+  assert.equal(await page.getByLabel('Order number').inputValue(), 'KE-1A2B3C4D')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  const name = page.getByLabel('Your name')
+  assert.equal(await name.getAttribute('aria-invalid'), 'true')
+  assert.ok(await name.evaluate((e) => e === document.activeElement), 'the first field to fix has focus')
+  await page.getByText('Fill this in.').first().waitFor()
+  await name.fill('Aleksandra Wiśniewska-Kowalczyk')
+  await page.getByLabel('Your email address').fill('not an email')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByText('Check this email address.').waitFor()
+  await page.getByLabel('Your email address').fill(LONG)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('heading', { name: 'Check what you are sending' }).waitFor()
+  const statement = page.locator('[data-statement]')
+  for (const part of ['the whole order', 'KE-1A2B3C4D', 'Aleksandra Wiśniewska-Kowalczyk', LONG, 'Kyrillou Eyecare'])
+    assert.ok((await statement.innerText()).includes(part), `the statement shows ${part}`)
+  await page.getByRole('button', { name: 'Change' }).click()
+  assert.equal(await page.getByLabel('Your name').inputValue(), 'Aleksandra Wiśniewska-Kowalczyk', 'Change keeps what was typed')
+  await page.getByLabel('Which frames are you returning?').fill('Ray-Ban RB2180 710/73')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  assert.ok((await statement.innerText()).includes('Ray-Ban RB2180 710/73'))
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('[data-statement] *')].every((e) => e.scrollWidth <= e.clientWidth + 1))
+  assert.ok(await fits(), 'the statement fits a 320px phone')
+  await page.getByRole('button', { name: 'Confirm withdrawal' }).click()
+  await page.getByRole('heading', { name: 'Your withdrawal is received' }).waitFor()
+  const done = await page.locator('main').innerText()
+  assert.match(done, /Received on .+ at \d\d:\d\d, Cyprus time\./)
+  assert.ok(done.includes(`We have emailed a confirmation to ${LONG}.`))
+  assert.ok(await fits(), 'the confirmation fits a 320px phone')
+  assert.deepEqual((await withdrawals()).at(-1), { locale: 'en', name: 'Aleksandra Wiśniewska-Kowalczyk', email: LONG, order_ref: 'KE-1A2B3C4D', frames: 'Ray-Ban RB2180 710/73' })
+  assert.deepEqual(page.errors, [])
+  await page.context().close()
+})
+
+test('when the withdrawal can\'t be taken online, the page says what to do instead and keeps the statement to try again', async () => {
+  const page = await shopper()
+  let answer = 429
+  await page.route('**/api/withdraw/', (r) => r.fulfill({ status: answer, contentType: 'application/json', body: JSON.stringify({ error: answer === 429 ? 'too_many' : 'oops' }) }))
+  await page.goto(`${site.url}/b/en/withdraw/`)
+  await page.getByLabel('Your name').fill('Jo')
+  await page.getByLabel('Your email address').fill('jo@example.com')
+  await page.getByLabel('Order number').fill('Bought on 2 December, a Gucci frame')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Confirm withdrawal' }).click()
+  await page.getByText("We can't take more cancellations online today.", { exact: false }).waitFor()
+  answer = 500
+  await page.getByRole('button', { name: 'Confirm withdrawal' }).click()
+  await page.getByText("Your withdrawal didn't go through.", { exact: false }).waitFor()
+  assert.ok(await page.getByRole('button', { name: 'Confirm withdrawal' }).isEnabled(), 'they can try again')
   await page.context().close()
 })

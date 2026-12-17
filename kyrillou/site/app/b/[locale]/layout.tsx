@@ -45,7 +45,7 @@ export default async function Layout({ children, params }: { children: ReactNode
           ]}
           badge={<OpenNow strings={t.openNow} />}
           copyright={`© ${new Date().getFullYear()} ${SHOP.name} · ${t.hero.address}`}
-          legal={{ label: LEGAL[locale].ui.nav, links: LEGAL_PAGES.map((k) => ({ label: LEGAL[locale][k].title, href: `/b/${locale}/${k}/` })) }}
+          legal={{ label: LEGAL[locale].ui.nav, links: [{ label: LEGAL[locale].withdraw.link, href: `/b/${locale}/withdraw/` }, ...LEGAL_PAGES.map((k) => ({ label: LEGAL[locale][k].title, href: `/b/${locale}/${k}/` }))] }}
           backToTopLabel={t.footer.top}
         />
       </body>

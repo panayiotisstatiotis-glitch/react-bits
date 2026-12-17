@@ -1,6 +1,7 @@
 // GET /api/checkout/status/?session_id=cs_… — for the order page after paying: how the checkout ended, and what was bought.
 import { NextResponse } from 'next/server'
 import { stripeClient } from '../../../../src/server/clients.ts'
+import { orderRef } from '../../../../src/server/order-email.ts'
 import { SESSION_ID } from '../../../../src/server/release.ts'
 
 export async function GET(req: Request) {
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       status: s.status,
       paid: s.payment_status === 'paid',
+      ref: orderRef(s.client_reference_id ?? s.metadata?.checkout_id),
       email: s.customer_details?.email ?? null,
       pickup: !s.shipping_address_collection,
       total: (s.amount_total ?? 0) / 100,

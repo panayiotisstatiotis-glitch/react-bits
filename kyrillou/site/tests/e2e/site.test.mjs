@@ -971,7 +971,29 @@ test('B: the legal pages in every language, with the shop\'s details, at 320px, 
   for (const [i, slug] of ['returns', 'terms', 'privacy'].entries()) {
     assert.equal(await page.locator(`footer a[href="/b/el/${slug}/"]`).innerText(), titles.el[i], `footer: ${slug}`)
   }
+  assert.equal(await page.locator('footer a[href="/b/el/withdraw/"]').innerText(), 'Υπαναχώρηση από τη σύμβαση εδώ', 'footer: the online withdrawal')
   await page.close()
+})
+
+test('B: "Withdraw from contract here" in every language: on the returns page, and its own page with the form, at 320px', async () => {
+  const words = {
+    en: ['Withdraw from contract here', 'Withdraw from contract'],
+    el: ['Υπαναχώρηση από τη σύμβαση εδώ', 'Υπαναχώρηση από τη σύμβαση'],
+    ru: ['Отказаться от договора здесь', 'Отказ от договора'],
+  }
+  for (const [l, [link, title]] of Object.entries(words)) {
+    const page = await browser.newPage({ viewport: { width: 320, height: 640 } })
+    await page.goto(`${BASE}/b/${l}/returns/`)
+    assert.equal(await page.locator(`main a[href="/b/${l}/withdraw/"]`).innerText(), link, `${l}: the returns page links to it`)
+    const r = await page.goto(`${BASE}/b/${l}/withdraw/`)
+    assert.equal(r.status(), 200)
+    assert.equal(await page.locator('h1').innerText(), title)
+    assert.equal(await page.title(), `${title} · Kyrillou Eyecare`)
+    assert.equal(await page.locator('main form input').count(), 3, `${l}: name, email and order`)
+    assert.equal(await page.locator(`header a[hreflang="${l === 'en' ? 'ru' : 'en'}"]`).getAttribute('href'), `/b/${l === 'en' ? 'ru' : 'en'}/withdraw/`)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320), `${l}: no sideways scroll`)
+    await page.close()
+  }
 })
 
 test('B: on short screens the footer scrolls with the page, so its last line and the legal links can be reached', async () => {

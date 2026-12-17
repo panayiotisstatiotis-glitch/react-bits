@@ -1,5 +1,6 @@
 // Site B's two button looks, shared by the opening, the phone bar and Find us: polished gold, and a gold outline.
-const pill = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold select-none transition-[scale,background-color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]'
+// A label too long for one line (Russian, on a small phone) wraps centred, clear of the edge.
+const pill = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center font-bold select-none transition-[scale,background-color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]'
 export const btn = {
   primary: `${pill} gloss-gold text-obsidian hover:brightness-110`,
   secondary: `${pill} border-2 border-accent text-accent hover:bg-espresso`,
