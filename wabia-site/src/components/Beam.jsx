@@ -248,8 +248,14 @@ export default function Beam() {
       };
 
       let route = null;
+      // The line rests once nothing that moves it has changed for 3 s (the scroll, its lag, the opening's draw, the
+      // window), so a page left open costs a phone nothing. The elements it passes behind only move with the scroll
+      // (scenes catch up within 0.6 s, arrivals finish within 1.5 s); a re-measure wakes it too.
+      let still = '';
+      let since = 0;
       const rebuild = () => {
         route = build();
+        since = performance.now();
         frame();
       };
 
@@ -267,6 +273,12 @@ export default function Beam() {
 
       const frame = () => {
         if (!route) return;
+        const now = performance.now();
+        const moving = `${lag.s} ${draw.v} ${scrollY} ${innerWidth} ${innerHeight}`;
+        if (moving !== still) {
+          still = moving;
+          since = now;
+        } else if (now - since > 3000) return;
         rects = new Map();
         const { nodes, ats, lits, holes } = route;
         const s = reduceMotion ? Infinity : draw.v ? ats[0] + (lag.s - ats[0]) * draw.v : -Infinity;
