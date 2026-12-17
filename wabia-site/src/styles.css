@@ -1341,7 +1341,8 @@ textarea {
   margin-top: clamp(48px, 7vw, 96px);
 }
 
-/* A thin line runs through the steps: a grey track with a blue fill (--fill, 0 to 1; full without motion). */
+/* A thin line runs through the steps: a grey track with a blue fill, full without motion. With motion the fill stays
+   empty: the light line (Beam.jsx) is drawn along the track instead. */
 .tl__steps {
   --fill: 1;
   position: relative;
@@ -1479,6 +1480,109 @@ textarea {
   position: relative;
 }
 
+/* The van. On narrow screens it rides the line nose first, centred on it (6px in); without motion it waits at the top. */
+.pboard__van {
+  position: absolute;
+  z-index: 2;
+  top: -36px;
+  left: -14px;
+  width: 40px;
+  height: 72px;
+  pointer-events: none;
+}
+
+.van {
+  position: absolute;
+  top: 16px;
+  left: -16px;
+  display: block;
+  width: 72px;
+  height: 40px;
+  overflow: visible;
+  rotate: 90deg;
+}
+
+.van__body {
+  fill: var(--accent);
+}
+
+.van__glass {
+  fill: #fff;
+}
+
+.van__stripe,
+.van__ladder {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.van__stripe {
+  stroke: #fff;
+}
+
+.van__ladder {
+  stroke: var(--ink);
+}
+
+.van__tyre {
+  fill: var(--ink);
+}
+
+.van__hub {
+  fill: var(--paper);
+}
+
+.van__spoke {
+  stroke: var(--paper);
+  stroke-width: 1.4;
+}
+
+/* The day counter rides above the van on wide screens; the strip of times rolls up a row per step. */
+.pboard__day {
+  display: none;
+  height: 18px;
+  margin: 0;
+  overflow: hidden;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 12px / 18px var(--font);
+}
+
+.pboard__days,
+.pboard__days > span {
+  display: block;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.motion .pboard .van {
+  transition: filter 600ms var(--ease-out);
+}
+
+.motion .pboard.is-lit .van {
+  filter: drop-shadow(0 0 10px rgb(41 151 255 / 0.55));
+}
+
+/* Wide, without motion: the van waits over the first dot, its wheels on the line (5px to 7px down the steps). */
+@media (min-width: 1000px) {
+  .pboard__van {
+    top: auto;
+    bottom: calc(100% - 7px);
+    left: calc((100% - 60px) / 8);
+    width: auto;
+    height: auto;
+    translate: -50% 0;
+  }
+
+  .van {
+    position: static;
+    rotate: none;
+  }
+}
+
 /* Motion start states: the line and dots start empty, and on narrow screens the cards wait below. */
 .motion .tl__steps {
   --fill: 0;
@@ -1535,7 +1639,26 @@ textarea {
   .motion .pboard {
     --card: min(440px, 30vw);
     --gap: 48px;
+    --van-room: 58px; /* room above the road for the van and its day counter */
     margin-block: auto; /* centre the board in the room the heading leaves */
+    padding-top: var(--van-room);
+  }
+
+  /* The van parks at the centre, where each step stops, wheels on the road. */
+  .motion .pboard__van {
+    top: 0;
+    bottom: auto;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    height: calc(var(--van-room) + 7px);
+  }
+
+  .motion .pboard__day {
+    display: block;
   }
 
   .motion .pboard__strip {
@@ -1566,6 +1689,17 @@ textarea {
 
   .motion .tl__step:first-child .tl__card {
     opacity: 1;
+  }
+}
+
+/* Short laptop windows: the van alone, so the cards still fit under the heading. */
+@media (min-width: 1000px) and (max-height: 640px) {
+  .motion .pboard {
+    --van-room: 34px;
+  }
+
+  .motion .pboard__day {
+    display: none;
   }
 }
 

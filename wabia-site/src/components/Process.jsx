@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
+import { Van } from './icons.jsx';
 
 const STEPS = [
   {
@@ -55,8 +56,9 @@ export default function Process() {
       );
       riseTitle('.process__title', 'top 80%');
 
-      // Wide: the stage holds while the strip brings each step to the centre, where it lights up, and a thin blue
-      // line fills behind it. Narrow: the cards rise in as they arrive and the line fills down. Start states live in CSS.
+      // Wide: the stage holds while the strip brings each step to the centre, where it lights up; the van waits there,
+      // wheels turning as the road rolls under it, and the blue light (Beam) is the road it has driven. Narrow: the
+      // cards rise in as they arrive and the van rides down the line with the light. Start states live in CSS.
       gsap
         .matchMedia(rootRef.current)
         .add({ wide: '(min-width: 1000px)', narrow: '(max-width: 999px)' }, ({ conditions }) => {
@@ -74,6 +76,7 @@ export default function Process() {
 
           if (conditions.wide) {
             const strip = rootRef.current.querySelector('.pboard__strip');
+            const days = rootRef.current.querySelector('.pboard__days');
             const step = () => steps[1].offsetLeft - steps[0].offsetLeft;
             const tl = gsap.timeline({
               defaults: { ease: 'none' },
@@ -90,9 +93,16 @@ export default function Process() {
             for (let i = 1; i <= last; i++) {
               const at = i - 0.55;
               tl.to(strip, { x: () => -step() * i, duration: 0.55, ease: 'power2.inOut' }, at)
-                .to('.tl__steps', { '--fill': i / last, duration: 0.55, ease: 'power2.inOut' }, at)
+                // SVG groups turn about their top-left by default; spin each wheel about its own hub.
+                .to(
+                  '.van__wheel',
+                  { rotation: 540 * i, transformOrigin: '50% 50%', duration: 0.55, ease: 'power2.inOut' },
+                  at
+                )
+                .to('.van', { y: -1.5, duration: 0.07, yoyo: true, repeat: 5 }, at + 0.1)
                 .to(cards[i - 1], { opacity: 0.4, duration: 0.3 }, at)
-                .to(cards[i], { opacity: 1, duration: 0.3 }, at + 0.25);
+                .to(cards[i], { opacity: 1, duration: 0.3 }, at + 0.25)
+                .to(days, { yPercent: (-100 / STEPS.length) * i, duration: 0.15, ease: 'power2.out' }, at + 0.45);
               reach(tl, i, at + 0.45, 0.15);
             }
             tl.to({}, { duration: 0.4 });
@@ -103,7 +113,17 @@ export default function Process() {
             defaults: { ease: 'none' },
             scrollTrigger: { trigger: '.tl', start: 'top 70%', end: 'bottom 75%', scrub: 0.5 }
           });
-          tl.to('.tl__steps', { '--fill': 1, duration: 1 }, 0);
+          // The van rides down the line, its middle on the light's tip (two-thirds down the screen), lagging like it.
+          const road = rootRef.current.querySelector('.tl__steps');
+          const ride = { trigger: road, start: 'top 66%', end: 'bottom 66%', scrub: 0.5, invalidateOnRefresh: true };
+          gsap.to('.pboard__van', { y: () => road.offsetHeight, ease: 'none', scrollTrigger: ride });
+          // Wheels roll their circumference (about 39px) per 39px of road.
+          gsap.to('.van__wheel', {
+            rotation: () => (road.offsetHeight / 39) * 360,
+            transformOrigin: '50% 50%',
+            ease: 'none',
+            scrollTrigger: { ...ride }
+          });
           steps.forEach((s, i) => {
             reach(tl, i, Math.max(0, i / last - 0.02), 0.06);
             gsap.to(cards[i], {
@@ -134,6 +154,16 @@ export default function Process() {
               </p>
             </div>
             <div className="tl pboard">
+              <div className="pboard__van" aria-hidden="true">
+                <p className="pboard__day">
+                  <span className="pboard__days">
+                    {STEPS.map(({ time }) => (
+                      <span key={time}>{time}</span>
+                    ))}
+                  </span>
+                </p>
+                <Van className="van" />
+              </div>
               <div className="pboard__strip">
                 <ol className="tl__steps">
                   {STEPS.map(({ title, time, text }, i) => (

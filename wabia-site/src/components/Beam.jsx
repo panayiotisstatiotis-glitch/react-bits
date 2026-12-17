@@ -222,7 +222,17 @@ export default function Beam() {
         for (let i = ats.length - 1; i >= 0; i--) ats[i] = Math.min(ats[i], i === ats.length - 1 ? max : ats[i + 1]);
 
         // The elements the line passes behind punch holes in it, as visible as they are.
-        const hiders = [heroPhone, search, ...phones, ...$$('#pricing .ticket'), ...$$('#shops .ticket'), btn];
+        // The van covers the line it rides on phones; on wide screens the line runs under its wheels.
+        const vanHides = innerWidth < WIDE ? [$('.pboard__van .van')] : [];
+        const hiders = [
+          heroPhone,
+          search,
+          ...phones,
+          ...vanHides,
+          ...$$('#pricing .ticket'),
+          ...$$('#shops .ticket'),
+          btn
+        ];
         holesGroup.replaceChildren();
         const holes = hiders.map(h => {
           h.setAttribute('data-beam-hide', '');
