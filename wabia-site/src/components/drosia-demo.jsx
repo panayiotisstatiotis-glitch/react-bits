@@ -84,7 +84,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
           </span>
           <p className="demo__title">Drosia Air-Con</p>
           <p className="demo__sub">Calling…</p>
-          <button type="button" className="m-btn demo__end" onClick={close} data-cursor-label="End">
+          <button type="button" className="m-btn demo__end" onClick={close}>
             End call
           </button>
         </>
@@ -108,7 +108,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
             onChange: v => set('area', v)
           })}
           {error && <p className="demo__error">{error}</p>}
-          <button type="button" className="m-btn m-accent" onClick={next} data-cursor-label="Next">
+          <button type="button" className="m-btn m-accent" onClick={next}>
             Next
           </button>
           <button type="button" className="demo__back" onClick={close}>
@@ -154,7 +154,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
               {error}
             </p>
           )}
-          <button type="submit" className="m-btn m-accent" data-cursor-label="Send">
+          <button type="submit" className="m-btn m-accent">
             Send request
           </button>
           <button type="button" className="demo__back" onClick={() => go('what')}>
@@ -188,13 +188,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
         {children}
       </a>
     ) : (
-      <button
-        type="button"
-        className={className}
-        onClick={e => open(journey, e)}
-        aria-label={`${label} (demo)`}
-        data-cursor-label="Try"
-      >
+      <button type="button" className={className} onClick={e => open(journey, e)} aria-label={`${label} (demo)`}>
         {children}
       </button>
     );

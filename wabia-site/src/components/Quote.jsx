@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Magnet from '../bits/Magnet.jsx';
-import { finePointer, gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
+import { gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
 import {
   BUSINESS_TYPES,
   CONTACT_WAYS,
@@ -442,16 +441,9 @@ export default function Quote() {
               )}
 
               <div className="form-actions">
-                <Magnet disabled={!finePointer || reduceMotion} padding={50} magnetStrength={3}>
-                  <button
-                    type="submit"
-                    className="btn btn--accent btn--lg"
-                    aria-disabled={status === 'sending'}
-                    data-cursor-label="Send"
-                  >
-                    {status === 'sending' ? 'Sending…' : 'Send request'}
-                  </button>
-                </Magnet>
+                <button type="submit" className="btn btn--accent btn--lg" aria-disabled={status === 'sending'}>
+                  {status === 'sending' ? 'Sending…' : 'Send request'}
+                </button>
                 <p className="form-note">We only use your details to reply to this request.</p>
               </div>
             </form>

@@ -157,7 +157,7 @@ export default function Shops() {
                 <p className="shop__care">
                   <span className="mono">Yearly care</span> <strong>€{care}/year</strong>
                 </p>
-                <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${id}`} data-cursor-label="Start">
+                <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${id}`}>
                   Get started<span className="sr-only"> with the {name} shop</span>
                 </a>
                 <span className="ticket__barcode" aria-hidden="true" />
@@ -193,7 +193,7 @@ export default function Shops() {
               </li>
             ))}
           </ol>
-          <a className="btn btn--accent btn--lg" href={QUOTE_PAGE} data-cursor-label="Start">
+          <a className="btn btn--accent btn--lg" href={QUOTE_PAGE}>
             Get started<span className="sr-only"> with your online shop</span>
           </a>
         </div>

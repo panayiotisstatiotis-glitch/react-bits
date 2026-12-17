@@ -450,77 +450,6 @@ textarea {
   }
 }
 
-/* Tape-measure scroll gauge on the right edge */
-.ruler {
-  display: none;
-}
-
-@media (min-width: 1100px) {
-  .ruler {
-    position: fixed;
-    top: var(--header-h);
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    display: block;
-    width: 30px;
-    pointer-events: none;
-  }
-
-  .ruler__clip {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    background: var(--accent);
-    box-shadow: -1px 0 0 rgb(0 0 0 / 0.5);
-  }
-
-  .ruler__tape {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    left: 0;
-    height: 7400px;
-    background:
-      linear-gradient(var(--on-accent) 1px, transparent 1px) 0 0 / 18px 80px repeat-y,
-      linear-gradient(var(--on-accent) 1px, transparent 1px) 0 40px / 12px 80px repeat-y,
-      linear-gradient(var(--on-accent) 1px, transparent 1px) 0 0 / 6px 8px repeat-y;
-  }
-
-  .ruler__tape span {
-    position: absolute;
-    right: 3px;
-    color: var(--on-accent);
-    font: 600 8px var(--font);
-    transform: translateY(-50%);
-  }
-
-  .ruler__read {
-    position: absolute;
-    top: 50%;
-    right: 26px;
-    margin: 0;
-    padding: 4px 8px;
-    border-radius: 999px 0 0 999px;
-    background: var(--ink);
-    color: var(--accent-bright);
-    font: 600 10px var(--font);
-    white-space: nowrap;
-    transform: translateY(-50%);
-    box-shadow: 0 0 0 1px var(--accent-bright);
-  }
-
-  .ruler__read::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 100%;
-    width: 30px;
-    height: 2px;
-    background: var(--ink);
-  }
-}
-
 /* Hero: the page zooms out into a phone (motion), or simply sits there (reduced motion). */
 .hero {
   position: relative;
@@ -1041,59 +970,6 @@ textarea {
   .motion .hero__track {
     height: 250svh;
   }
-}
-
-/* Hazard tapes */
-.tapes {
-  position: relative;
-  height: clamp(200px, 26vw, 340px);
-  overflow: clip;
-}
-
-.tape {
-  position: absolute;
-  top: 50%;
-  left: -10%;
-  width: 120%;
-  padding-block: clamp(12px, 1.5vw, 20px);
-  box-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.55);
-}
-
-.tape--accent {
-  background: var(--accent);
-  color: var(--on-accent);
-  transform: translateY(-85%) rotate(-5deg);
-}
-
-.tape--ink {
-  background: var(--ink);
-  color: var(--accent-bright);
-  transform: translateY(-5%) rotate(3.5deg);
-}
-
-.tape__track {
-  display: flex;
-  width: max-content;
-  margin: 0;
-  padding: 8px 0;
-  list-style: none;
-}
-
-.tape__track li {
-  display: flex;
-  align-items: center;
-  font: 600 clamp(28px, 4.4vw, 70px) / 1 var(--font);
-  letter-spacing: -0.015em;
-  white-space: nowrap;
-}
-
-.tape__track li::after {
-  content: '';
-  width: 0.5em;
-  height: 0.44em;
-  margin-inline: 0.5em;
-  background: currentColor;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 /* Statement */
@@ -1629,10 +1505,6 @@ textarea {
 
 .process__sheet,
 .order {
-  background-color: var(--paper);
-}
-
-.tapes {
   background-color: var(--paper);
 }
 
@@ -3273,24 +3145,13 @@ textarea {
   letter-spacing: -0.015em;
 }
 
-.footer__mark {
-  height: clamp(110px, 22vw, 340px);
-  margin-block: clamp(32px, 5vw, 72px);
-  /* The letters change width every frame; with a fixed box, that relayout stays inside it instead of the whole page. */
-  contain: size layout;
-  padding-left: max(var(--gutter), env(safe-area-inset-left));
-  padding-right: max(var(--gutter), env(safe-area-inset-right));
-  color: var(--paper);
-}
-
-.footer__mark .text-pressure-title {
-  margin: 0;
-}
-
 .footer__grid {
   display: grid;
-  gap: 24px;
+  gap: 16px;
+  margin-top: clamp(64px, 8vw, 112px);
+  padding-top: 24px;
   padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
 }
 
 @media (min-width: 900px) {
@@ -3305,21 +3166,22 @@ textarea {
 }
 
 .footer__about {
-  max-width: 40ch;
+  max-width: 52ch;
   margin: 0;
   color: var(--muted);
-  font-size: 18px;
+  font-size: 14px;
+  line-height: 1.43;
 }
 
 .footer__about strong {
   color: var(--paper);
+  font-weight: 600;
 }
 
 .footer__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
+  margin: -12px -10px 0;
   padding: 0;
   list-style: none;
 }
@@ -3328,23 +3190,23 @@ textarea {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  font: 600 12px var(--font);
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 14px;
   text-decoration: none;
-  transition: background-color 200ms ease;
+  transition: color 200ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .footer__links a:hover {
-    background: var(--ink-3);
+    color: var(--paper);
   }
 }
 
 .footer__legal {
   margin: 0;
   color: var(--muted);
+  font-size: 12px;
 }
 
 /* Start states for the scroll-driven layers (motion only). GSAP only ever tweens these *to* their visible state. */
@@ -3421,20 +3283,4 @@ textarea {
   .motion .work__title {
     font-size: clamp(36px, 4.4vw, 76px);
   }
-}
-
-/* Target reticle cursor (src/bits/TargetCursor): Apple blue with an ink edge, so it reads on black and on the light sections. */
-.target-cursor__corner {
-  filter: drop-shadow(0 0 1.2px var(--ink));
-}
-
-.target-cursor__dot {
-  box-shadow: 0 0 0 1.5px var(--ink);
-}
-
-.target-cursor__label {
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: var(--ink);
-  font: 600 10px/1 var(--font);
 }

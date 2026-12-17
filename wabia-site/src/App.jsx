@@ -1,12 +1,8 @@
 import { ReactLenis, useLenis } from 'lenis/react';
 import { useEffect, useRef } from 'react';
-import { finePointer, gsap, reduceMotion, ScrollTrigger, useGSAP } from './motion.js';
-import ClickSpark from './bits/ClickSpark.jsx';
-import TargetCursor from './bits/TargetCursor.jsx';
+import { gsap, reduceMotion, ScrollTrigger, useGSAP } from './motion.js';
 import Header from './components/Header.jsx';
-import Ruler from './components/Ruler.jsx';
 import Hero from './components/Hero.jsx';
-import Tapes from './components/Tapes.jsx';
 import Statement from './components/Statement.jsx';
 import Work from './components/Work.jsx';
 import Process from './components/Process.jsx';
@@ -65,29 +61,15 @@ function Page({ home }) {
   });
 
   return (
-    <ClickSpark sparkColor="#2997ff" sparkCount={10} sparkRadius={34} sparkSize={12} duration={520}>
-      {finePointer && !reduceMotion && (
-        <TargetCursor
-          targetSelector="a, button, .ticket, [data-cursor-label]"
-          cursorColor="#2997ff"
-          blendMode="normal"
-          size={30}
-          cornerSize={11}
-          thickness={2.5}
-          padding={7}
-          spinDuration={3}
-        />
-      )}
+    <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <Header home={home} />
-      <Ruler />
       <main id="main" tabIndex={-1}>
         {home ? (
           <>
             <Hero />
-            <Tapes />
             <Statement />
             <Work />
             <Process />
@@ -99,7 +81,7 @@ function Page({ home }) {
         )}
       </main>
       <Footer home={home} />
-    </ClickSpark>
+    </>
   );
 }
 

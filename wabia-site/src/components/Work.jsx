@@ -133,10 +133,7 @@ export default function Work() {
                 <p className="concept__note">{note}</p>
                 {tryIt && (
                   <p className="concept__try">
-                    {tryIt}{' '}
-                    <a href={SAMPLE_PAGE} data-cursor-label="Open">
-                      Open the full sample site
-                    </a>
+                    {tryIt} <a href={SAMPLE_PAGE}>Open the full sample site</a>
                   </p>
                 )}
                 <p className="stamp">Concept · fictional business</p>

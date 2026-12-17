@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
-import Magnet from '../bits/Magnet.jsx';
 import { QUOTE_PAGE, SAMPLE_PAGE } from './Header.jsx';
-import { finePointer, gsap, reduceMotion, SplitText, useGSAP } from '../motion.js';
+import { gsap, reduceMotion, SplitText, useGSAP } from '../motion.js';
 import { Arrow, LogoMark, Phone, Chat, Doc } from './icons.jsx';
 
 // Each line of the headline has its own width on Anybody's 50–150 axis, then is sized to fill the column.
@@ -207,12 +206,10 @@ export default function Hero() {
               </div>
               <div className="hero__lower">
                 <div className="hero__ctas">
-                  <Magnet disabled={!finePointer || reduceMotion} padding={60} magnetStrength={3}>
-                    <a className="btn btn--accent btn--lg" href={QUOTE_PAGE} data-cursor-label="Quote">
-                      Request a quote
-                    </a>
-                  </Magnet>
-                  <a className="btn btn--ghost btn--lg" href={SAMPLE_PAGE} data-cursor-label="Try">
+                  <a className="btn btn--accent btn--lg" href={QUOTE_PAGE}>
+                    Request a quote
+                  </a>
+                  <a className="btn btn--ghost btn--lg" href={SAMPLE_PAGE}>
                     Try a sample website
                   </a>
                 </div>

@@ -152,11 +152,7 @@ export default function Pricing() {
                   ))}
                 </ul>
                 <p className="ticket__time mono">{time}</p>
-                <a
-                  className="btn btn--ink btn--block"
-                  href={`${QUOTE_PAGE}?plan=${name.toLowerCase()}`}
-                  data-cursor-label="Pick"
-                >
+                <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${name.toLowerCase()}`}>
                   Request a quote
                 </a>
                 <span className="ticket__barcode" aria-hidden="true" />

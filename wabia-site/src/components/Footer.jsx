@@ -1,6 +1,3 @@
-import Magnet from '../bits/Magnet.jsx';
-import TextPressure from '../bits/TextPressure.jsx';
-import { finePointer, reduceMotion } from '../motion.js';
 import { QUOTE_PAGE } from './Header.jsx';
 
 export default function Footer({ home }) {
@@ -10,26 +7,11 @@ export default function Footer({ home }) {
       {home && (
         <div className="wrap footer__cta" data-reveal>
           <p className="footer__big">Ready when you are.</p>
-          <Magnet disabled={!finePointer || reduceMotion} padding={60} magnetStrength={3}>
-            <a className="btn btn--accent btn--lg" href={QUOTE_PAGE} data-cursor-label="Quote">
-              Request a quote
-            </a>
-          </Magnet>
+          <a className="btn btn--accent btn--lg" href={QUOTE_PAGE}>
+            Request a quote
+          </a>
         </div>
       )}
-      {/* The wordmark bulges wider and heavier near the cursor (or a finger), and ripples on its own when idle. */}
-      <div className="footer__mark">
-        <TextPressure
-          text="WABIA"
-          fontFamily="'Anybody Variable', sans-serif"
-          fontUrl=""
-          italic={false}
-          idle="wave"
-          idleSpeed={0.6}
-          radius={0.45}
-          minFontSize={56}
-        />
-      </div>
       <div className="wrap footer__grid">
         <p className="footer__about">
           <strong>Wabia</strong> builds fixed-price websites and online shops for businesses everywhere. Based in
