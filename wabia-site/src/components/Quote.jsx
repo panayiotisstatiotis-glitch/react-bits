@@ -11,7 +11,7 @@ import {
   TIMELINES,
   validateQuote
 } from '../quote.js';
-import { Alert, Arrow, Check } from './icons.jsx';
+import { Alert, Check } from './icons.jsx';
 
 // A plan chosen on a price ticket (quote.html?plan=business) arrives pre-selected.
 const planFromUrl = () => {
@@ -134,9 +134,9 @@ export default function Quote() {
   }, [status]);
 
   useGSAP(
-    (context, contextSafe) => {
+    () => {
       if (reduceMotion) return;
-      riseTitle('.quote__title', 'top 82%', 0.016, contextSafe);
+      riseTitle('.quote__title', 'top 82%');
       // The work order slides up and settles at a slight angle, like a sheet dropped on a desk.
       gsap.from('.order', {
         y: 120,
@@ -260,7 +260,7 @@ export default function Quote() {
                 within one working day.
               </p>
               <a className="btn btn--ink" href="./">
-                Back to the home page <Arrow className="btn__arrow" />
+                Back to the home page
               </a>
             </div>
           ) : (
@@ -450,7 +450,6 @@ export default function Quote() {
                     data-cursor-label="Send"
                   >
                     {status === 'sending' ? 'Sending…' : 'Send request'}
-                    {status !== 'sending' && <Arrow className="btn__arrow" />}
                   </button>
                 </Magnet>
                 <p className="form-note">We only use your details to reply to this request.</p>

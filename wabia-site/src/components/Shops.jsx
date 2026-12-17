@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import SpotlightCard from '../bits/SpotlightCard.jsx';
 import { QUOTE_PAGE } from './Header.jsx';
 import { reduceMotion, riseTitle, useGSAP } from '../motion.js';
-import { Alert, Arrow, Check } from './icons.jsx';
+import { Alert, Check } from './icons.jsx';
 import Odometer from './Odometer.jsx';
 import PlanScene from './PlanScene.jsx';
 
@@ -76,9 +76,9 @@ export default function Shops() {
   const rootRef = useRef(null);
 
   useGSAP(
-    (context, contextSafe) => {
+    () => {
       if (reduceMotion) return;
-      riseTitle('.shops__title', 'top 82%', 0.016, contextSafe);
+      riseTitle('.shops__title', 'top 82%');
     },
     { scope: rootRef }
   );
@@ -158,7 +158,7 @@ export default function Shops() {
                   <span className="mono">Yearly care</span> <strong>€{care}/year</strong>
                 </p>
                 <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${id}`} data-cursor-label="Start">
-                  Get started<span className="sr-only"> with the {name} shop</span> <Arrow className="btn__arrow" />
+                  Get started<span className="sr-only"> with the {name} shop</span>
                 </a>
                 <span className="ticket__barcode" aria-hidden="true" />
                 <span className="ticket__stamp" aria-hidden="true">
@@ -194,7 +194,7 @@ export default function Shops() {
             ))}
           </ol>
           <a className="btn btn--accent btn--lg" href={QUOTE_PAGE} data-cursor-label="Start">
-            Get started<span className="sr-only"> with your online shop</span> <Arrow className="btn__arrow" />
+            Get started<span className="sr-only"> with your online shop</span>
           </a>
         </div>
       </div>

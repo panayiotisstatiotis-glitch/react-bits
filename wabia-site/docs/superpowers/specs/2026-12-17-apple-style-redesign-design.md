@@ -42,7 +42,7 @@ tilting cards). Its motion tilts, slants and stamps. The owner wants the calm, p
 ## Decisions (builder's calls, stated)
 
 - Font stack: `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Segoe UI',
-  Roboto, Helvetica, Arial, sans-serif`. The Anybody and Martian Mono packages go (two fewer font downloads). The
+Roboto, Helvetica, Arial, sans-serif`. The Anybody and Martian Mono packages go (two fewer font downloads). The
   concept mock-ups and the sample site follow the same font.
 - Cards on black: `#1d1d1f`, 28px radius. Featured: 2px blue ring + a small blue label ("Most picked" for websites,
   "Most popular" for shops, the words already used).

@@ -1,7 +1,5 @@
-import { useLenis } from 'lenis/react';
 import { useEffect, useRef, useState } from 'react';
-import Magnet from '../bits/Magnet.jsx';
-import { finePointer, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js';
+import { ScrollTrigger, useGSAP } from '../motion.js';
 
 const LINKS = [
   ['work', 'Work'],
@@ -18,11 +16,6 @@ export default function Header({ home }) {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState('top');
   const toggleRef = useRef(null);
-  const barRef = useRef(null);
-
-  useLenis(({ progress }) => {
-    if (barRef.current) barRef.current.style.transform = `scaleX(${progress})`;
-  });
 
   // Scrollspy: the section crossing the middle of the screen is the current one.
   useGSAP(() => {
@@ -58,8 +51,6 @@ export default function Header({ home }) {
     };
   }, [open]);
 
-  const index = SECTIONS.findIndex(([id]) => id === current);
-  const where = home ? [`0${index}`, SECTIONS[index][1]] : ['→', 'Request a quote'];
   const to = id => (home ? `#${id}` : `./#${id}`);
 
   return (
@@ -69,9 +60,6 @@ export default function Header({ home }) {
           <img className="logo__mark" src="/wabia-logo.png" alt="" width="512" height="512" />
           <span className="logo__word">wabia</span>
         </a>
-        <p className="header__where" aria-hidden="true">
-          <span>{where[0]}</span> {where[1]}
-        </p>
         <nav className="nav" aria-label="Main">
           <button
             ref={toggleRef}
@@ -87,25 +75,17 @@ export default function Header({ home }) {
           <ul id="nav-links" className="nav__links" data-open={open || undefined} onClick={() => setOpen(false)}>
             {LINKS.map(([id, label]) => (
               <li key={id}>
-                <a href={to(id)} aria-current={home && current === id ? 'location' : undefined} data-cursor-label="Go">
+                <a href={to(id)} aria-current={home && current === id ? 'location' : undefined}>
                   {label}
                 </a>
               </li>
             ))}
           </ul>
-          <Magnet disabled={!finePointer || reduceMotion} padding={40} magnetStrength={3}>
-            <a
-              className="btn btn--accent nav__cta"
-              href={QUOTE_PAGE}
-              aria-current={home ? undefined : 'page'}
-              data-cursor-label="Quote"
-            >
-              Request a quote
-            </a>
-          </Magnet>
+          <a className="btn btn--accent nav__cta" href={QUOTE_PAGE} aria-current={home ? undefined : 'page'}>
+            Request a quote
+          </a>
         </nav>
       </div>
-      <div ref={barRef} className="header__progress" aria-hidden="true" />
     </header>
   );
 }

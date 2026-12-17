@@ -14,21 +14,13 @@ if (!reduceMotion) document.documentElement.classList.add('motion');
 
 export { gsap, ScrollTrigger, SplitText, useGSAP };
 
-// A section title whose letters rise out of masks as it scrolls in. The split waits until the title is half a screen
-// away: splitting re-lays out the page, so loading doesn't pay for titles far below. Call inside useGSAP.
-export const riseTitle = (selector, start, stagger, contextSafe) =>
-  ScrollTrigger.create({
-    trigger: selector,
-    start: 'top 150%',
-    once: true,
-    onEnter: contextSafe(() => {
-      const { chars } = SplitText.create(selector, { type: 'words,chars', mask: 'chars' });
-      gsap.from(chars, {
-        yPercent: 118,
-        stagger,
-        duration: 1,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: selector, start, once: true }
-      });
-    })
+// A section title that fades up as a whole as it scrolls in, the way Apple's pages bring in their headlines.
+// Call inside useGSAP.
+export const riseTitle = (selector, start) =>
+  gsap.from(selector, {
+    autoAlpha: 0,
+    y: 40,
+    duration: 1.1,
+    ease: 'power3.out',
+    scrollTrigger: { trigger: selector, start, once: true }
   });

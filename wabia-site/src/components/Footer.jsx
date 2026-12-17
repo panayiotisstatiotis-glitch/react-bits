@@ -2,7 +2,6 @@ import Magnet from '../bits/Magnet.jsx';
 import TextPressure from '../bits/TextPressure.jsx';
 import { finePointer, reduceMotion } from '../motion.js';
 import { QUOTE_PAGE } from './Header.jsx';
-import { Arrow } from './icons.jsx';
 
 export default function Footer({ home }) {
   const to = id => (home ? `#${id}` : `./#${id}`);
@@ -13,7 +12,7 @@ export default function Footer({ home }) {
           <p className="footer__big">Ready when you are.</p>
           <Magnet disabled={!finePointer || reduceMotion} padding={60} magnetStrength={3}>
             <a className="btn btn--accent btn--lg" href={QUOTE_PAGE} data-cursor-label="Quote">
-              Request a quote <Arrow className="btn__arrow" />
+              Request a quote
             </a>
           </Magnet>
         </div>

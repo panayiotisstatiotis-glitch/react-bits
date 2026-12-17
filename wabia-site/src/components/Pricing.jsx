@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import SpotlightCard from '../bits/SpotlightCard.jsx';
 import { QUOTE_PAGE } from './Header.jsx';
 import { gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
-import { Arrow, Check } from './icons.jsx';
+import { Check } from './icons.jsx';
 import Odometer from './Odometer.jsx';
 import PlanScene from './PlanScene.jsx';
 
@@ -63,9 +63,9 @@ const FACTS = [
 export default function Pricing() {
   const rootRef = useRef(null);
   useGSAP(
-    (context, contextSafe) => {
+    () => {
       if (reduceMotion) return;
-      riseTitle('.pricing__title', 'top 82%', 0.016, contextSafe);
+      riseTitle('.pricing__title', 'top 82%');
 
       // VAT, support and hosting rise in one after another.
       gsap.from('.pricing__facts > div', {
@@ -157,7 +157,7 @@ export default function Pricing() {
                   href={`${QUOTE_PAGE}?plan=${name.toLowerCase()}`}
                   data-cursor-label="Pick"
                 >
-                  Request a quote <Arrow className="btn__arrow" />
+                  Request a quote
                 </a>
                 <span className="ticket__barcode" aria-hidden="true" />
                 <span className="ticket__stamp" aria-hidden="true">

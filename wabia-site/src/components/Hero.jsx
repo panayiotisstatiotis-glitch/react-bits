@@ -209,7 +209,7 @@ export default function Hero() {
                 <div className="hero__ctas">
                   <Magnet disabled={!finePointer || reduceMotion} padding={60} magnetStrength={3}>
                     <a className="btn btn--accent btn--lg" href={QUOTE_PAGE} data-cursor-label="Quote">
-                      Request a quote <Arrow className="btn__arrow" />
+                      Request a quote
                     </a>
                   </Magnet>
                   <a className="btn btn--ghost btn--lg" href={SAMPLE_PAGE} data-cursor-label="Try">

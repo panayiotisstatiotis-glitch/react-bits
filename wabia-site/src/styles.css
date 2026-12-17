@@ -1,10 +1,13 @@
-/* Wabia, in Apple's colours: black for the dark sections, Apple's off-white for the light ones and for text on
-   black, quiet greys for secondary text and hairlines, and Apple blue as the one accent. Type: Anybody
-   (wide/condensed display) + Martian Mono (labels). */
+/* Wabia, after Apple's dark product pages: black, Apple's off-white for text and the few light panels, quiet greys
+   for secondary text and hairlines, and Apple blue only for what you can tap. One type family, the system font (SF Pro
+   on Apple devices): semibold headlines with tight tracking, sentence case throughout. */
 :root {
   --ink: #000000;
   --ink-3: #2d2d2f;
   --paper: #f5f5f7;
+  /* Cards and panels on black. */
+  --surface: #1d1d1f;
+  --surface-2: #2d2d2f;
   /* Apple blue. Filled, it carries white text; on black, text and thin lines take the brighter blue to stay legible. */
   --accent: #0071e3;
   --accent-hover: #0077ed;
@@ -21,18 +24,13 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --header-h: 64px;
+  --header-h: 56px;
   --gutter: clamp(16px, 4.5vw, 64px);
-  --display: 'Anybody Variable', 'Arial Black', system-ui, sans-serif;
-  --mono: 'Martian Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Roboto, Helvetica,
+    Arial, sans-serif;
 
   color-scheme: dark;
-}
-
-@media (min-width: 760px) {
-  :root {
-    --header-h: 72px;
-  }
 }
 
 *,
@@ -59,8 +57,7 @@ body {
   margin: 0;
   background: var(--ink);
   color: var(--paper);
-  font: 400 17px/1.55 var(--display);
-  font-stretch: 100%;
+  font: 400 17px/1.47 var(--font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -122,7 +119,7 @@ textarea {
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -130,35 +127,20 @@ textarea {
   top: 12px;
 }
 
-/* Type */
+/* Type. Small print (labels, captions, terms) is plain small text: no capitals, no tracking. */
 .mono {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.43;
 }
 
+/* The quiet line above a section title. Grey, not blue: blue is kept for what you can tap. */
 .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 22px;
+  margin: 0 0 12px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-size: clamp(17px, 1.5vw, 21px);
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.eyebrow::before {
-  content: '';
-  flex: none;
-  width: 22px;
-  height: 8px;
-  background: var(--accent-bright);
+  line-height: 1.24;
 }
 
 .section {
@@ -176,22 +158,23 @@ textarea {
   max-width: 52ch;
   margin: 0;
   color: var(--muted);
-  font-size: clamp(18px, 1.5vw, 21px);
+  font-size: clamp(19px, 1.6vw, 21px);
+  font-weight: 600;
+  line-height: 1.38;
 }
 
-/* Buttons */
+/* Buttons: Apple's pills. Blue fill for the main action, a blue outline for the second; both press in on touch-down. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 48px;
+  gap: 8px;
+  min-height: 44px;
   padding: 0 22px;
   border: 0;
-  border-radius: 999px;
-  font: 700 15px/1.1 var(--display);
-  font-stretch: 115%;
-  letter-spacing: 0.01em;
+  border-radius: 980px;
+  font: 400 17px/1.18 var(--font);
+  letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -199,8 +182,9 @@ textarea {
   user-select: none;
   -webkit-user-select: none;
   transition:
-    transform 160ms var(--ease-out),
+    transform 100ms ease-out,
     background-color 200ms ease,
+    color 200ms ease,
     box-shadow 200ms ease;
 }
 
@@ -209,9 +193,8 @@ textarea {
 }
 
 .btn--lg {
-  min-height: 58px;
-  padding: 0 28px;
-  font-size: 16px;
+  min-height: 52px;
+  padding: 0 30px;
 }
 
 .btn--block {
@@ -225,8 +208,8 @@ textarea {
 
 .btn--ghost {
   background: transparent;
-  color: var(--paper);
-  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--accent-bright);
+  box-shadow: inset 0 0 0 1px var(--accent-bright);
 }
 
 .btn--ink {
@@ -239,29 +222,21 @@ textarea {
   opacity: 0.75;
 }
 
-.btn__arrow {
-  transition: transform 200ms var(--ease-out);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .btn--accent:hover {
     background: var(--accent-hover);
   }
 
   .btn--ghost:hover {
-    box-shadow: inset 0 0 0 1.5px var(--paper);
+    background: rgb(41 151 255 / 0.12);
   }
 
   .btn--ink:hover {
     background: var(--ink-3);
   }
-
-  .btn:hover .btn__arrow {
-    transform: translateX(3px);
-  }
 }
 
-/* Header */
+/* Header: a translucent bar the page scrolls under, like Apple's navigation. */
 .header {
   position: sticky;
   top: 0;
@@ -297,40 +272,28 @@ textarea {
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   text-decoration: none;
-  transition: transform 160ms var(--ease-out);
+  transition: opacity 200ms ease;
 }
 
 .logo:active {
-  transform: scale(0.97);
+  opacity: 0.7;
 }
 
 .logo__mark {
   display: block;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
 }
 
 .logo__word {
-  font: 900 24px/1 var(--display);
-  font-stretch: 135%;
-  letter-spacing: -0.03em;
-}
-
-.header__where {
-  display: none;
-  margin: 0;
-  color: var(--muted);
-  font: 500 11px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.header__where span {
-  color: var(--accent-bright);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .nav {
@@ -342,45 +305,30 @@ textarea {
 .nav__links {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .nav__links a {
-  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  font: 600 12px var(--mono);
-  letter-spacing: 0.1em;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 14px;
   text-decoration: none;
-  text-transform: uppercase;
-  transition:
-    background-color 200ms ease,
-    color 200ms ease;
+  transition: color 200ms ease;
 }
 
 .nav__links a[aria-current] {
-  color: var(--accent-bright);
-}
-
-.nav__links a[aria-current]::after {
-  content: '';
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 8px;
-  height: 2px;
-  background: var(--accent-bright);
+  color: var(--paper);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .nav__links a:hover {
-    background: var(--ink-3);
+    color: var(--paper);
   }
 }
 
@@ -392,21 +340,10 @@ textarea {
   display: none;
 }
 
-.header__progress {
-  position: absolute;
-  right: 0;
-  bottom: -2px;
-  left: 0;
-  height: 4px;
-  background: var(--accent-bright);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-}
-
-@media (min-width: 1100px) {
-  .header__where {
-    display: block;
-  }
+.nav__cta {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
 }
 
 @media (max-width: 759px) {
@@ -415,28 +352,26 @@ textarea {
     align-items: center;
     gap: 10px;
     min-height: 44px;
-    padding: 0 16px;
+    padding: 0 10px;
     border: 0;
-    border-radius: 999px;
-    background: var(--ink-3);
-    font: 600 12px var(--mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    background: none;
+    color: var(--paper);
+    font-size: 14px;
     cursor: pointer;
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
-    transition: transform 160ms var(--ease-out);
+    transition: opacity 200ms ease;
   }
 
   .nav__toggle:active {
-    transform: scale(0.97);
+    opacity: 0.7;
   }
 
   .nav__toggle-icon {
     position: relative;
     width: 16px;
-    height: 10px;
+    height: 8px;
   }
 
   .nav__toggle-icon::before,
@@ -445,10 +380,10 @@ textarea {
     position: absolute;
     left: 0;
     right: 0;
-    height: 2px;
+    height: 1.5px;
     border-radius: 2px;
     background: currentColor;
-    transition: transform 200ms var(--ease-out);
+    transition: transform 240ms var(--ease-out);
   }
 
   .nav__toggle-icon::before {
@@ -460,14 +395,14 @@ textarea {
   }
 
   .nav__toggle[aria-expanded='true'] .nav__toggle-icon::before {
-    transform: translateY(4px) rotate(45deg);
+    transform: translateY(3.25px) rotate(45deg);
   }
 
   .nav__toggle[aria-expanded='true'] .nav__toggle-icon::after {
-    transform: translateY(-4px) rotate(-45deg);
+    transform: translateY(-3.25px) rotate(-45deg);
   }
 
-  /* Phone menu: a panel under the bar. It overlays the page and never locks scrolling. */
+  /* Phone menu: a panel under the bar with Apple's big menu links. It overlays the page and never locks scrolling. */
   .nav__links {
     position: absolute;
     top: 100%;
@@ -476,18 +411,16 @@ textarea {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    padding: 8px max(var(--gutter), env(safe-area-inset-right)) 24px max(var(--gutter), env(safe-area-inset-left));
-    background: var(--ink);
-    box-shadow:
-      0 1px 0 var(--line),
-      0 32px 48px -16px rgb(0 0 0 / 0.7);
+    padding: 8px max(var(--gutter), env(safe-area-inset-right)) 28px max(var(--gutter), env(safe-area-inset-left));
+    background: #161617;
+    box-shadow: 0 32px 48px -16px rgb(0 0 0 / 0.7);
     opacity: 0;
     visibility: hidden;
     transform: translateY(-8px);
     transition:
-      opacity 200ms var(--ease-out),
-      transform 200ms var(--ease-out),
-      visibility 0s linear 200ms;
+      opacity 240ms var(--ease-out),
+      transform 240ms var(--ease-out),
+      visibility 0s linear 240ms;
   }
 
   .nav__links[data-open] {
@@ -498,23 +431,16 @@ textarea {
   }
 
   .nav__links a {
-    min-height: 68px;
+    min-height: 56px;
     padding: 0;
-    border-radius: 0;
-    border-bottom: 1px solid var(--line);
-    font: 900 34px var(--display);
-    font-stretch: 140%;
-    letter-spacing: -0.02em;
-  }
-
-  .nav__links a[aria-current]::after {
-    display: none;
+    color: var(--paper);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
 
   .nav__cta {
     min-height: 44px;
-    padding: 0 16px;
-    font-size: 14px;
   }
 }
 
@@ -565,7 +491,7 @@ textarea {
     position: absolute;
     right: 3px;
     color: var(--on-accent);
-    font: 700 8px var(--mono);
+    font: 600 8px var(--font);
     transform: translateY(-50%);
   }
 
@@ -578,7 +504,7 @@ textarea {
     border-radius: 999px 0 0 999px;
     background: var(--ink);
     color: var(--accent-bright);
-    font: 600 10px var(--mono);
+    font: 600 10px var(--font);
     white-space: nowrap;
     transform: translateY(-50%);
     box-shadow: 0 0 0 1px var(--accent-bright);
@@ -635,11 +561,10 @@ textarea {
 .hero__title {
   position: relative;
   margin: 0;
-  font-family: var(--display);
-  font-weight: 900;
-  line-height: 0.9;
+  font-family: var(--font);
+  font-weight: 600;
+  line-height: 1.07;
   letter-spacing: -0.01em;
-  text-transform: uppercase;
 }
 
 .hero__line,
@@ -803,10 +728,8 @@ textarea {
 
 .hero__caption-text {
   margin: 0;
-  font: 900 clamp(28px, 3.2vw, 54px) / 0.95 var(--display);
-  font-stretch: 125%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font: 600 clamp(28px, 3.2vw, 54px) / 1.07 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .hero__dim {
@@ -825,8 +748,7 @@ textarea {
   position: absolute;
   padding: 2px 6px;
   background: var(--paper);
-  font: 600 10px var(--mono);
-  letter-spacing: 0.08em;
+  font: 600 10px var(--font);
   white-space: nowrap;
 }
 
@@ -882,9 +804,7 @@ textarea {
   position: absolute;
   margin: 0;
   max-width: 190px;
-  font: 600 11px/1.4 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 11px/1.4 var(--font);
 }
 
 .hero__note::after {
@@ -973,8 +893,7 @@ textarea {
   align-items: center;
   gap: 0.5em;
   margin-bottom: 2.4em;
-  font-weight: 900;
-  font-stretch: 130%;
+  font-weight: 600;
 }
 
 .mini__logo {
@@ -999,10 +918,8 @@ textarea {
 
 .mini__h {
   margin: 0 0 0.6em;
-  font: 900 2.5em/0.92 var(--display);
-  font-stretch: 112%;
+  font: 600 2.5em/1.07 var(--font);
   letter-spacing: -0.01em;
-  text-transform: uppercase;
 }
 
 .mini__h span {
@@ -1022,7 +939,7 @@ textarea {
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .mini__rows {
@@ -1054,9 +971,7 @@ textarea {
   top: 18%;
   left: 22%;
   color: var(--accent-bright);
-  font: 600 3cqw var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 3cqw var(--font);
 }
 
 .motion .hero__pings {
@@ -1167,10 +1082,8 @@ textarea {
 .tape__track li {
   display: flex;
   align-items: center;
-  font: 900 clamp(28px, 4.4vw, 70px) / 1 var(--display);
-  font-stretch: 128%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font: 600 clamp(28px, 4.4vw, 70px) / 1 var(--font);
+  letter-spacing: -0.015em;
   white-space: nowrap;
 }
 
@@ -1195,9 +1108,8 @@ textarea {
 
 .statement__text {
   margin: 0;
-  font: 700 clamp(30px, 4.3vw, 68px) / 1.08 var(--display);
-  font-stretch: 92%;
-  letter-spacing: -0.025em;
+  font: 600 clamp(30px, 4.3vw, 68px) / 1.08 var(--font);
+  letter-spacing: -0.015em;
   text-wrap: pretty;
 }
 
@@ -1331,9 +1243,7 @@ textarea {
   border-radius: 999px;
   background: var(--ink);
   color: var(--accent-bright);
-  font: 600 10px var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 10px var(--font);
 }
 
 @media (min-width: 1000px) {
@@ -1359,10 +1269,8 @@ textarea {
 
 .work__title {
   margin: 0 0 20px;
-  font: 900 clamp(46px, 7.4vw, 120px) / 0.9 var(--display);
-  font-stretch: 140%;
-  letter-spacing: -0.025em;
-  text-transform: uppercase;
+  font: 600 clamp(46px, 7.4vw, 120px) / 1.07 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .work__lede {
@@ -1388,10 +1296,8 @@ textarea {
 
 .concept__name {
   margin: 10px 0 18px;
-  font: 900 clamp(36px, 4.4vw, 72px) / 0.9 var(--display);
-  font-stretch: 128%;
-  letter-spacing: -0.025em;
-  text-transform: uppercase;
+  font: 600 clamp(36px, 4.4vw, 72px) / 1.07 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .concept__spec {
@@ -1403,9 +1309,7 @@ textarea {
 
 .concept__spec dt {
   color: var(--muted);
-  font: 500 10px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 500 10px var(--font);
 }
 
 .concept__spec dd {
@@ -1427,9 +1331,7 @@ textarea {
   border: 2px solid var(--accent-bright);
   border-radius: 6px;
   color: var(--accent-bright);
-  font: 700 11px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 11px var(--font);
   transform: rotate(-4deg);
 }
 
@@ -1531,9 +1433,7 @@ textarea {
   background: var(--paper);
   box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.8);
   color: var(--ink);
-  font: 600 11px var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 11px var(--font);
   white-space: nowrap;
 }
 
@@ -1657,7 +1557,7 @@ textarea {
   padding: 0 8cqw;
   background: linear-gradient(var(--status-bg, #fff) 55%, transparent);
   color: var(--status-fg, var(--ink));
-  font: 700 3.6cqw var(--display);
+  font: 600 3.6cqw var(--font);
 }
 
 .phone--dark .phone__status {
@@ -1756,10 +1656,8 @@ textarea {
 
 .process__title {
   margin: 0 0 24px;
-  font: 900 clamp(40px, 6.4vw, 108px) / 0.9 var(--display);
-  font-stretch: 145%;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
+  font: 600 clamp(40px, 6.4vw, 108px) / 1.07 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .tl {
@@ -1851,10 +1749,8 @@ textarea {
 
 .tl__title {
   margin: 0 0 10px;
-  font: 900 clamp(26px, 2.4vw, 36px) / 0.95 var(--display);
-  font-stretch: 130%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font: 600 clamp(26px, 2.4vw, 36px) / 1.07 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .tl__text {
@@ -1928,9 +1824,8 @@ textarea {
   top: -0.42em;
   right: -0.04em;
   color: transparent;
-  font: 900 clamp(96px, 11vw, 190px) / 1 var(--display);
-  font-stretch: 112%;
-  letter-spacing: -0.04em;
+  font: 600 clamp(96px, 11vw, 190px) / 1 var(--font);
+  letter-spacing: -0.015em;
   pointer-events: none;
   user-select: none;
   -webkit-text-stroke: 1.5px rgb(0 0 0 / 0.2);
@@ -1959,9 +1854,7 @@ textarea {
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
-  font: 700 8px/1 var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 8px/1 var(--font);
 }
 
 .tl__spark {
@@ -2029,9 +1922,7 @@ textarea {
   border-radius: 4px;
   background: var(--ink);
   color: var(--accent-bright);
-  font: 600 10px/1.5 var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 10px/1.5 var(--font);
 }
 
 .pboard__days,
@@ -2062,9 +1953,7 @@ textarea {
   border-radius: 8px;
   background: var(--accent);
   color: var(--on-accent);
-  font: 800 12px var(--mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font: 600 12px var(--font);
   opacity: 0;
   visibility: hidden;
   transform: scale(2.2) rotate(-30deg);
@@ -2233,10 +2122,8 @@ textarea {
 .quote__title,
 .shops__title {
   margin: 0 0 24px;
-  font: 900 clamp(36px, 7.4vw, 120px) / 0.9 var(--display);
-  font-stretch: 130%;
-  letter-spacing: -0.025em;
-  text-transform: uppercase;
+  font: 600 clamp(36px, 7.4vw, 120px) / 1.07 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .tickets {
@@ -2280,18 +2167,15 @@ textarea {
 
 .ticket__name {
   margin: 16px 0 4px;
-  font: 900 30px/1 var(--display);
-  font-stretch: 140%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font: 600 30px/1 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .ticket__price {
   margin: 8px 0 6px;
-  font: 900 clamp(84px, 7.6vw, 118px) / 0.86 var(--display);
-  font-stretch: 72%;
+  font: 600 clamp(84px, 7.6vw, 118px) / 0.86 var(--font);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 .ticket__cur {
@@ -2323,7 +2207,7 @@ textarea {
 .ticket__includes {
   margin: 0 0 6px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ticket__features {
@@ -2377,9 +2261,7 @@ textarea {
   border: 3px solid var(--ink);
   border-radius: 8px;
   color: var(--ink);
-  font: 800 12px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 12px var(--font);
   transform: rotate(-12deg);
   opacity: 0.85;
 }
@@ -2422,14 +2304,12 @@ textarea {
 
 .pricing__facts dt {
   color: var(--muted);
-  font: 600 12px var(--mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font: 600 12px var(--font);
 }
 
 .pricing__facts dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 @media (min-width: 760px) {
@@ -2465,10 +2345,8 @@ textarea {
   left: calc(-1 * var(--gutter));
   margin: 0;
   color: transparent;
-  font: 900 clamp(110px, 15vw, 240px) / 1 var(--display);
-  font-stretch: 125%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font: 600 clamp(110px, 15vw, 240px) / 1 var(--font);
+  letter-spacing: -0.015em;
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
@@ -2521,10 +2399,8 @@ textarea {
 .is-held .pricing__solo span {
   grid-area: 1 / 1;
   color: transparent;
-  font: 900 clamp(120px, 17vw, 280px) / 1 var(--display);
-  font-stretch: 125%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font: 600 clamp(120px, 17vw, 280px) / 1 var(--font);
+  letter-spacing: -0.015em;
   white-space: nowrap;
   opacity: 0;
   -webkit-text-stroke: 2px rgb(41 151 255 / 0.35);
@@ -2542,10 +2418,8 @@ textarea {
   overflow: hidden;
   color: var(--accent-bright);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 600;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .pricing__reel,
@@ -2644,10 +2518,8 @@ textarea {
   overflow: hidden;
   background: repeating-linear-gradient(-45deg, var(--ink) 0 12px, #1d1d1f 12px 24px);
   color: var(--accent-bright);
-  font: 800 11px/1 var(--mono);
-  letter-spacing: 0.16em;
+  font: 600 11px/1 var(--font);
   text-align: center;
-  text-transform: uppercase;
   white-space: nowrap;
   transform-origin: 0 50%;
 }
@@ -2740,7 +2612,7 @@ textarea {
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -2748,9 +2620,7 @@ textarea {
   display: block;
   margin-bottom: 6px;
   color: var(--ink-muted);
-  font: 700 13px/1 var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 13px/1 var(--font);
 }
 
 .shop__split {
@@ -2768,7 +2638,7 @@ textarea {
   border-radius: 10px;
   box-shadow: inset 0 0 0 2px var(--ink);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
 }
 
@@ -2850,10 +2720,8 @@ textarea {
 
 .shop-steps__title {
   margin: 0 0 28px;
-  font: 900 clamp(28px, 3.6vw, 48px) / 1 var(--display);
-  font-stretch: 120%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font: 600 clamp(28px, 3.6vw, 48px) / 1 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .shop-steps__list {
@@ -2886,13 +2754,12 @@ textarea {
   display: block;
   color: var(--accent-bright);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .shop-step__title {
   margin: 14px 0 8px;
-  font: 800 20px/1.15 var(--display);
-  font-stretch: 110%;
+  font: 600 20px/1.15 var(--font);
 }
 
 .shop-step__text {
@@ -2993,7 +2860,7 @@ textarea {
   align-items: baseline;
   gap: 10px;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .field__n {
@@ -3003,9 +2870,7 @@ textarea {
 .field__opt {
   margin-left: auto;
   color: var(--ink-muted);
-  font: 500 11px var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 500 11px var(--font);
 }
 
 /* The quote form's optional extras: one closed group under a dashed rule. */
@@ -3016,9 +2881,7 @@ textarea {
   margin: 12px 0 -8px;
   color: var(--ink);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .form-group::after {
@@ -3110,7 +2973,7 @@ textarea {
   margin-bottom: 6px;
   padding: 0;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Choice chips: radio and checkbox options drawn as pills; checked ones turn blue. */
@@ -3198,16 +3061,13 @@ textarea {
   min-height: 74px;
   padding: 12px 16px;
   border-radius: 14px;
-  font: 900 18px/1 var(--display);
-  font-stretch: 125%;
-  text-transform: uppercase;
+  font: 600 18px/1 var(--font);
 }
 
 .chip__sub {
   margin-top: 6px;
   color: var(--ink-muted);
-  font: 600 13px var(--mono);
-  font-stretch: 100%;
+  font: 600 13px var(--font);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -3372,17 +3232,13 @@ textarea {
   border-radius: 10px;
   background: var(--accent);
   color: var(--on-accent);
-  font: 800 16px var(--mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font: 600 16px var(--font);
   transform: rotate(-10deg);
 }
 
 .form-done h2 {
   margin: 0;
-  font: 900 clamp(40px, 5vw, 64px) / 0.9 var(--display);
-  font-stretch: 130%;
-  text-transform: uppercase;
+  font: 600 clamp(40px, 5vw, 64px) / 1.07 var(--font);
 }
 
 .form-done p {
@@ -3413,10 +3269,8 @@ textarea {
 
 .footer__big {
   margin: 0;
-  font: 900 clamp(38px, 6vw, 100px) / 0.9 var(--display);
-  font-stretch: 140%;
-  letter-spacing: -0.025em;
-  text-transform: uppercase;
+  font: 600 clamp(38px, 6vw, 100px) / 1.07 var(--font);
+  letter-spacing: -0.015em;
 }
 
 .footer__mark {
@@ -3431,7 +3285,6 @@ textarea {
 
 .footer__mark .text-pressure-title {
   margin: 0;
-  text-transform: uppercase;
 }
 
 .footer__grid {
@@ -3478,10 +3331,8 @@ textarea {
   padding: 0 16px;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--line);
-  font: 600 12px var(--mono);
-  letter-spacing: 0.08em;
+  font: 600 12px var(--font);
   text-decoration: none;
-  text-transform: uppercase;
   transition: background-color 200ms ease;
 }
 
@@ -3569,7 +3420,6 @@ textarea {
 
   .motion .work__title {
     font-size: clamp(36px, 4.4vw, 76px);
-    font-stretch: 125%;
   }
 }
 
@@ -3586,7 +3436,5 @@ textarea {
   padding: 5px 8px;
   border-radius: 999px;
   background: var(--ink);
-  font: 600 10px/1 var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 10px/1 var(--font);
 }
