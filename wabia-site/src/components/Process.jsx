@@ -30,15 +30,27 @@ export default function Process() {
   useGSAP(
     () => {
       if (reduceMotion) return;
-      // The light sheet grows to full width as it arrives.
+      // The light sheet grows to full width as it arrives. It starts just wider than the content (8px past the text on
+      // each side), so the section's dark text never shows on the black page.
+      const sheet = rootRef.current.querySelector('.process__sheet');
+      const head = rootRef.current.querySelector('.process__head');
       gsap.fromTo(
-        '.process__sheet',
-        { scale: 0.84, borderRadius: 72 },
+        sheet,
+        {
+          scale: () => 1 - (2 * Math.max(head.getBoundingClientRect().left - 8, 0)) / sheet.offsetWidth,
+          borderRadius: 72
+        },
         {
           scale: 1,
           borderRadius: 0,
           ease: 'none',
-          scrollTrigger: { trigger: rootRef.current, start: 'top bottom', end: 'top 15%', scrub: true }
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top bottom',
+            end: 'top 15%',
+            scrub: true,
+            invalidateOnRefresh: true
+          }
         }
       );
       riseTitle('.process__title', 'top 80%');
