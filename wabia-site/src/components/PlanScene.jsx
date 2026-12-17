@@ -110,16 +110,18 @@ export default function PlanScene({ names, label, media = MEDIA, children }) {
                 scrollTrigger: { trigger: t, start: 'top 98%', end: 'top 70%', scrub: 0.6 }
               })
             );
-          // Each card comes alive once as it scrolls into view.
-          tickets.forEach(t =>
-            alive(
-              gsap.timeline({
-                scrollTrigger: { trigger: t.querySelector('.ticket__price'), start: 'top 85%', once: true }
-              }),
-              t,
-              0
-            )
-          );
+          // Each card comes alive once as its price passes 85% of the screen. The point comes from the layout
+          // (offsetTop): ScrollTrigger measures with the rise-in at its start, card still lowered, so 'top 85%'
+          // fired about 90px late and a visitor could stop on "€000".
+          tickets.forEach(t => {
+            const price = t.querySelector('.ticket__price');
+            const rest = () => {
+              let y = 0;
+              for (let el = price; el; el = el.offsetParent) y += el.offsetTop;
+              return y - innerHeight * 0.85;
+            };
+            alive(gsap.timeline({ scrollTrigger: { trigger: price, start: rest, once: true } }), t, 0);
+          });
         });
     },
     { scope: rootRef }
