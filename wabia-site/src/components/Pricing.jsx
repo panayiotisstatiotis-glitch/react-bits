@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import SpotlightCard from '../bits/SpotlightCard.jsx';
 import { QUOTE_PAGE } from './Header.jsx';
 import { gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
 import { Check } from './icons.jsx';
@@ -100,36 +99,20 @@ export default function Pricing() {
             </div>
           ))}
         </dl>
-        <PlanScene
-          names={PLANS.map(p => p.name)}
-          label="Plan"
-          bands={[
-            'Fixed price · No surprises · Fixed price · No surprises · ',
-            'VAT included · Support for life · VAT included · Support for life · '
-          ]}
-        >
+        <PlanScene names={PLANS.map(p => p.name)} label="Plan">
           {PLANS.map(({ name, price, featured, pitch, includes, features, time }) => (
             <div key={name} className="ticket-slot">
-              <SpotlightCard
-                theme="light"
+              <div
                 className={featured ? 'ticket ticket--featured' : 'ticket'}
-                spotlightColor="#0071e3"
-                intensity={0.22}
-                spotlightSize={320}
+                role="group"
                 aria-labelledby={`plan-${name}`}
               >
-                {featured && (
-                  <span className="ticket__tape" aria-hidden="true">
-                    Most picked · Most picked · Most picked
-                  </span>
-                )}
-                <div className="ticket__head mono">
-                  <span>Website</span>
-                  <span>Nº {String(price).padStart(4, '0')}</span>
+                <div className="ticket__top">
+                  <h3 id={`plan-${name}`} className="ticket__name">
+                    {name}
+                  </h3>
+                  {featured && <p className="ticket__label">Most picked</p>}
                 </div>
-                <h3 id={`plan-${name}`} className="ticket__name">
-                  {name}
-                </h3>
                 <p className="ticket__price">
                   <span className="sr-only">€{price}</span>
                   <span aria-hidden="true">
@@ -137,11 +120,11 @@ export default function Pricing() {
                     <Odometer value={price} />
                   </span>
                 </p>
-                <p className="ticket__terms mono">
+                <p className="ticket__terms">
                   {featured ? 'VAT included · our pick for most businesses' : 'Fixed price · VAT included'}
                 </p>
                 <p className="ticket__pitch">{pitch}</p>
-                <hr className="ticket__perf" />
+                <hr className="ticket__rule" />
                 <p className="ticket__includes">{includes}:</p>
                 <ul className="ticket__features">
                   {features.map(f => (
@@ -151,16 +134,11 @@ export default function Pricing() {
                     </li>
                   ))}
                 </ul>
-                <p className="ticket__time mono">{time}</p>
-                <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${name.toLowerCase()}`}>
+                <p className="ticket__time">{time}</p>
+                <a className="btn btn--accent btn--block" href={`${QUOTE_PAGE}?plan=${name.toLowerCase()}`}>
                   Request a quote
                 </a>
-                <span className="ticket__barcode" aria-hidden="true" />
-                <span className="ticket__stamp" aria-hidden="true">
-                  Fixed price
-                </span>
-                <span className="ticket__sweep" aria-hidden="true" />
-              </SpotlightCard>
+              </div>
             </div>
           ))}
         </PlanScene>

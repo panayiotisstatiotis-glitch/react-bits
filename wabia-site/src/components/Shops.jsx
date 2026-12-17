@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import SpotlightCard from '../bits/SpotlightCard.jsx';
 import { QUOTE_PAGE } from './Header.jsx';
 import { reduceMotion, riseTitle, useGSAP } from '../motion.js';
 import { Alert, Check } from './icons.jsx';
@@ -97,36 +96,16 @@ export default function Shops() {
           </p>
         </div>
 
-        <PlanScene
-          names={SHOPS.map(s => s.name)}
-          label="Shop"
-          media={SCENE_MEDIA}
-          bands={[
-            'Online shops · Payments by Stripe · Online shops · Payments by Stripe · ',
-            'Total price · Website included · Total price · Website included · '
-          ]}
-        >
+        <PlanScene names={SHOPS.map(s => s.name)} label="Shop" media={SCENE_MEDIA}>
           {SHOPS.map(({ id, name, total, website, shop, care, popular, requires, includes, features, custom }) => (
             <div key={id} className="ticket-slot">
-              <SpotlightCard
-                theme="light"
-                className={popular ? 'ticket shop-ticket shop--popular' : 'ticket shop-ticket'}
-                spotlightColor="#0071e3"
-                intensity={0.22}
-                spotlightSize={320}
-                aria-labelledby={`${id}-name`}
-              >
-                <div className="ticket__head mono">
-                  <span>Online shop</span>
-                  {popular ? (
-                    <span className="shop__flag">Most popular</span>
-                  ) : (
-                    <span>Nº {total.replace(',', '')}</span>
-                  )}
+              <div className={popular ? 'ticket shop--popular' : 'ticket'} role="group" aria-labelledby={`${id}-name`}>
+                <div className="ticket__top">
+                  <h3 id={`${id}-name`} className="ticket__name">
+                    {name}
+                  </h3>
+                  {popular && <p className="ticket__label">Most popular</p>}
                 </div>
-                <h3 id={`${id}-name`} className="ticket__name">
-                  {name}
-                </h3>
                 <p className="ticket__price">
                   <span className="sr-only">from €{total}</span>
                   <span aria-hidden="true">
@@ -135,7 +114,7 @@ export default function Shops() {
                     <Odometer value={total} />
                   </span>
                 </p>
-                <p className="shop__split mono">
+                <p className="shop__split">
                   Website €{website} + shop €{shop}
                 </p>
                 {requires && (
@@ -143,7 +122,7 @@ export default function Shops() {
                     <Alert /> {requires}
                   </p>
                 )}
-                <hr className="ticket__perf" />
+                <hr className="ticket__rule" />
                 <p className="ticket__includes">{includes}:</p>
                 <ul className="ticket__features">
                   {features.map(f => (
@@ -155,17 +134,12 @@ export default function Shops() {
                 </ul>
                 {custom && <p className="shop__custom">{custom}</p>}
                 <p className="shop__care">
-                  <span className="mono">Yearly care</span> <strong>€{care}/year</strong>
+                  <span className="shop__care-label">Yearly care</span> <strong>€{care}/year</strong>
                 </p>
-                <a className="btn btn--ink btn--block" href={`${QUOTE_PAGE}?plan=${id}`}>
+                <a className="btn btn--accent btn--block" href={`${QUOTE_PAGE}?plan=${id}`}>
                   Get started<span className="sr-only"> with the {name} shop</span>
                 </a>
-                <span className="ticket__barcode" aria-hidden="true" />
-                <span className="ticket__stamp" aria-hidden="true">
-                  Total price
-                </span>
-                <span className="ticket__sweep" aria-hidden="true" />
-              </SpotlightCard>
+              </div>
             </div>
           ))}
         </PlanScene>
