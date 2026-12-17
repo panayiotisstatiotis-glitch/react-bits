@@ -5,6 +5,7 @@ import { shopMetadata } from '../lib/meta.ts'
 import { SHOP } from '../lib/shop.ts'
 import Header from './Header.tsx'
 
+const label = 'text-sm text-taupe sm:text-base'
 export const legalLink = 'font-semibold text-accent underline decoration-accent/40 underline-offset-4 transition-colors duration-150 ease-out hover:decoration-accent'
 
 export function legalMetadata(locale: Locale, page: LegalKey): Metadata {
@@ -42,19 +43,30 @@ export default function Legal({ locale, page }: { locale: Locale; page: LegalKey
             <h2 id="b-legal-contact" className="text-xl font-extrabold tracking-tight">{ui.contact}</h2>
             <p className="mt-3 font-bold">{SHOP.name}</p>
             <p className="mt-1 text-taupe">{ui.address}</p>
-            <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-5 gap-y-2">
-              <dt className="text-taupe">{ui.phone}</dt>
-              <dd><a href={SHOP.phoneHref} className={legalLink}>{SHOP.phone}</a></dd>
+            {/* Phones: each label above its value (long Greek and Russian labels leave no room beside it); wider: two columns */}
+            <dl className="mt-4 grid gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-baseline sm:gap-x-5 sm:gap-y-2">
+              <div className="sm:contents">
+                <dt className={label}>{ui.phone}</dt>
+                <dd><a href={SHOP.phoneHref} className={legalLink}>{SHOP.phone}</a></dd>
+              </div>
               {SHOP.email && (
-                <>
-                  <dt className="text-taupe">{ui.email}</dt>
-                  <dd><a href={`mailto:${SHOP.email}`} className={`${legalLink} [overflow-wrap:anywhere]`}>{SHOP.email}</a></dd>
-                </>
+                <div className="sm:contents">
+                  <dt className={label}>{ui.email}</dt>
+                  <dd>
+                    <a href={`mailto:${SHOP.email}`} className={`${legalLink} [overflow-wrap:anywhere]`}>
+                      {SHOP.email.split('@')[0]}<wbr />@{SHOP.email.split('@')[1]}
+                    </a>
+                  </dd>
+                </div>
               )}
-              <dt className="text-taupe">{ui.vat}</dt>
-              <dd className="font-semibold">{SHOP.vat}</dd>
-              <dt className="text-taupe">{ui.registration}</dt>
-              <dd className="font-semibold">{SHOP.registration}</dd>
+              <div className="sm:contents">
+                <dt className={label}>{ui.vat}</dt>
+                <dd className="font-semibold">{SHOP.vat}</dd>
+              </div>
+              <div className="sm:contents">
+                <dt className={label}>{ui.registration}</dt>
+                <dd className="font-semibold">{SHOP.registration}</dd>
+              </div>
             </dl>
           </section>
           <p className="mt-8 text-sm text-taupe">{ui.updated.replace('{date}', updated)}</p>

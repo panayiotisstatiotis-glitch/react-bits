@@ -10,7 +10,7 @@ export const SHOP = {
   phoneHref: 'tel:+35726935333',
   vat: 'CY10103800Q', // shown on the legal pages, as EU law asks of a VAT-registered seller
   registration: '927600/6/4778', // the business's registration number, also shown there
-  email: '', // the address customers write to; shown on the legal pages once it is set
+  email: 'kirilloueyecare@gmail.com', // the address customers write to, shown on the legal pages
   placeId: 'ChIJZ5ByjZgH5xQRPqAQ7rplSpk',
   reviewsUrl: 'https://search.google.com/local/reviews?placeid=ChIJZ5ByjZgH5xQRPqAQ7rplSpk',
   googleDirections:

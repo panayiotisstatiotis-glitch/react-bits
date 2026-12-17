@@ -30,5 +30,6 @@ test('the delivery fee, the 14 days and the model cancellation form are on the d
     assert.match(text(returns), /14/, l)
     const form = returns.sections.flatMap((s) => s.body).find((b) => typeof b === 'object' && 'form' in b)
     assert.ok(form, `${l}: model form`)
+    assert.ok(typeof form === 'object' && 'form' in form && form.form[0].includes('kirilloueyecare@gmail.com'), `${l}: the form is addressed to the shop's email`)
   }
 })
