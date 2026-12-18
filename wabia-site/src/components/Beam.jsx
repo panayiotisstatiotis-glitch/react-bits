@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { beamPath, progressAt, spreadAt, tEnter } from '../beam.js';
+import { beamPath, progressAt, riverTo, spreadAt, tEnter } from '../beam.js';
 import { gsap, intro, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js';
 
 // The home page's river of blue light. It leaves the logo, pours down the page as you scroll, its front trailing about
@@ -12,6 +12,8 @@ import { gsap, intro, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js'
 
 const WIDE = 1000; // the scenes' breakpoint
 const HOT = 140; // the bright stretch behind the tip, px
+// How the river winds (beam.js riverTo): bends of radius r, and waves amp px out from its lane every `wave` px.
+const SHAPE = { wide: { r: 140, wave: 560, amp: 56 }, narrow: { r: 56, wave: 240, amp: 12 } };
 // The river's strands, deep blue to ice (styles.css), each this far to the side of the centre, in half-widths of the
 // band. They are drawn from the front back, so their streaks keep pace with the front as it moves.
 const STRANDS = [-0.6, 0.55, -0.25, 0.3, 0, -0.08, 0.12];
@@ -95,10 +97,15 @@ export default function Beam() {
         const vh = innerHeight;
         const L = Math.round(vh * 0.66); // the tip's line on screen
         const hH = $('.header').offsetHeight;
-        const bar = $('.header__bar');
-        const pad = parseFloat(getComputedStyle(bar).paddingLeft);
-        const laneL = rect(bar).left + pad / 2;
-        const laneR = rect(bar).right - pad / 2;
+        const wide = innerWidth >= WIDE;
+        const shape = wide ? SHAPE.wide : SHAPE.narrow;
+        // The band's half-width (its CSS width follows the same breakpoint), for the strands' places across it.
+        const hw = parseFloat(getComputedStyle(bed).strokeWidth) / 2;
+        // The lanes: the middle of the page margins (the text's gutter), however wide the window.
+        const W = document.documentElement.clientWidth;
+        const gutter = parseFloat(getComputedStyle($('.header__bar')).paddingLeft);
+        const laneL = Math.max(gutter / 2, hw);
+        const laneR = W - laneL;
         const st = id => (reduceMotion ? null : ScrollTrigger.getById(id));
         const sceneAt = (t, f) => t.start + f * (t.end - t.start);
 
@@ -111,13 +118,16 @@ export default function Beam() {
         const scene = (stage, x, dy, at) => on(stage, x, dy, at, false);
         // The next segment passes through els: they light up as the light reaches them.
         const lit = els => els.length && lits.push({ els, i: nodes.length - 1 });
+        // The next segment is the van's road: it stays straight.
+        const paved = () => (nodes[nodes.length - 1].straight = true);
 
         const page = document.documentElement;
         const logo = rect($('.logo__mark'));
+        // From under the logo straight on to the first stage: one long run, so it sweeps out in a wide curve. A logo far
+        // from the lane (a window wider than the header bar) slides down into the margin first.
         const lx = logo.left + logo.width / 2;
         on(page, lx, logo.bottom + 2);
-        on(page, lx, hH + 16);
-        on(page, laneL, hH + 16);
+        if (lx - laneL > shape.r) on(page, laneL, logo.bottom + 2 + lx - laneL);
 
         const heroTrack = $('.hero__track');
         const heroStage = $('.hero__stage');
@@ -135,7 +145,7 @@ export default function Beam() {
         const process = st('process');
         const held = L - hH; // the tip's line inside a stage held under the header
 
-        if (innerWidth >= WIDE) {
+        if (wide) {
           // Wide: the left gutter down to the hero, across under the phone to the Work phone's column, down through
           // the search card and the Work phone, back to the left gutter, along the process road to the van, out to the
           // right gutter, across each price stage, and into the last button.
@@ -169,9 +179,12 @@ export default function Beam() {
             const van = rect(tl).left + tl.offsetWidth / 2;
             const at = rect(pTrack).top + sy + road - L;
             on(pStage, laneL, road, at);
+            paved();
             on(pStage, van, road, at);
+            paved();
             lit([board]);
             scene(pStage, van, road, sceneAt(process, 0.9));
+            paved();
             scene(pStage, laneR, road, process.end);
             on(pTrack, laneR, pTrack.offsetHeight + 40); // then straight back down to the tip's line
           } else lit([board]);
@@ -200,13 +213,16 @@ export default function Beam() {
         } else {
           // Narrow: down the left gutter, reaching in to each key element and back out.
           const lane = laneL;
-          // Jog in from the lane above e, straight down through it at x, and back out below it.
-          const through = (e, x, els, g = 20) => {
-            on(e, lane, -g);
+          // Jog in from the lane above e, down through it at x, and back out below it. A jog too short for its bends
+          // slants in and out instead. On a road (the van's), the way down stays straight.
+          const through = (e, x, els, g = 20, road = false) => {
+            const slant = Math.abs(x - lane) < 2 * shape.r ? 3 * Math.abs(x - lane) + 30 : 0;
+            on(e, lane, -g - slant);
             on(e, x, -g);
+            if (road) paved();
             lit(els);
             on(e, x, e.offsetHeight + g);
-            on(e, lane, e.offsetHeight + g);
+            on(e, lane, e.offsetHeight + g + slant);
           };
           // Reach into the middle of a held stage at the tip's line and back out 28px lower.
           const tap = (stage, t, els) => {
@@ -224,7 +240,7 @@ export default function Beam() {
           if (work) tap(workStage, work, phones);
           else lit(phones);
           const pin = rect($('.tl__pin'));
-          through($('.tl__steps'), pin.left + pin.width / 2, [board], 16);
+          through($('.tl__steps'), pin.left + pin.width / 2, [board], 16, true);
           for (const [sel, key] of [
             ['#pricing', '.ticket--featured'],
             ['#shops', '.shop--popular']
@@ -272,11 +288,11 @@ export default function Beam() {
           return { el: h, r, last: '' };
         });
 
-        el.dataset.route = innerWidth >= WIDE ? 'wide' : 'narrow';
+        el.dataset.route = wide ? 'wide' : 'narrow';
         el.dataset.end = nodes.length - 1;
-        // The band's half-width (its CSS width follows the same breakpoint), for the strands' places across it.
-        const hw = parseFloat(getComputedStyle(bed).strokeWidth) / 2;
-        return { nodes, ats, lits, holes, hw, on: lits.map(() => null), d: null, tip: '', progress: '' };
+        // Waves stay put while their stage is held: a run into a held stage is measured from the stage end.
+        const river = { ...shape, w: W, straight: nodes.map(n => !!n.straight), held: nodes.map(n => !n.flow) };
+        return { nodes, ats, lits, holes, hw, river, on: lits.map(() => null), d: null, tip: '', progress: '' };
       };
 
       let route = null;
@@ -315,7 +331,8 @@ export default function Beam() {
         const { nodes, ats, lits, holes } = route;
         const s = reduceMotion ? Infinity : draw.v ? ats[0] + (lag.s - ats[0]) * draw.v : -Infinity;
         const { k, f } = progressAt(ats, s);
-        const pts = nodes.slice(0, Math.min(k + 2, nodes.length)).map(n => n.p());
+        // Every anchor: a bend's shape depends on the ones after it (the rects are cached for the frame).
+        const pts = nodes.map(n => n.p());
         // Read everything first, then write.
         const lit = lits.map(({ els, i }) => k > i || (k === i && f >= tEnter(pts[i], pts[i + 1], rect(els[0]))));
         const vh = innerHeight;
@@ -339,15 +356,20 @@ export default function Beam() {
             clip: `inset(${px(sh.top - r.top)} ${px(r.right - sh.right)} ${px(r.bottom - sh.bottom)} ${px(sh.left - r.left)} round ${px(round || 0)})`
           };
         });
-        // Points well above the screen are dropped (all but the last), so the river draws only what is near the screen.
-        // The strands are measured from the front, so dropping their far end leaves the streaks where they are.
+        // Runs well above the screen are skipped, then the line's points there (all but the last), so the river draws
+        // only what is near the screen. The strands are measured from the front, so dropping their far end leaves the
+        // streaks where they are.
         let cut = 0;
         while (cut < k && pts[cut][1] < -60 && pts[cut + 1][1] < -60) cut++;
-        const near = pts.slice(cut);
-        const { d, tip: t, tail } = beamPath(near, k - cut, f, { hot: HOT });
+        const line = riverTo(pts, k, f, { ...route.river, from: cut });
+        let skip = 0;
+        while (skip + 1 < line.length && line[skip][1] < -60 && line[skip + 1][1] < -60) skip++;
+        const near = line.slice(skip);
+        const end = near.length - 1;
+        const { d, tip: t, tail } = beamPath(near, end, 0, { r: 0, hot: HOT });
 
         if (d !== route.d) {
-          route.strands = STRANDS.map(o => beamPath(near, k - cut, f, { shift: o * route.hw, reverse: true }).d);
+          route.strands = STRANDS.map(o => beamPath(near, end, 0, { r: 0, shift: o * route.hw, reverse: true }).d);
           route.tail = tail;
           mist.setAttribute('d', d);
           bed.setAttribute('d', d);

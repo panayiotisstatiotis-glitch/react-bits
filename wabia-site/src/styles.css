@@ -2752,7 +2752,7 @@ textarea {
   height: 100%;
 }
 
-/* A soft mist, a deep-blue bed (the band: 8px, 20px from 1000px), a brighter stretch behind the front, and seven
+/* A soft mist, a deep-blue bed (the band: 18px, 48px from 1000px), a brighter stretch behind the front, and seven
    strands from deep blue to ice, each dashed into streaks. */
 .beam path,
 .beam-layer path {
@@ -2763,18 +2763,18 @@ textarea {
 
 .beam__mist {
   stroke: #0a84ff;
-  stroke-width: 16;
+  stroke-width: 36;
   stroke-opacity: 0.12;
 }
 
 .beam__bed {
   stroke: #061c66;
-  stroke-width: 8;
+  stroke-width: 18;
 }
 
 .beam__hot {
   stroke: #2f8cff;
-  stroke-width: 8;
+  stroke-width: 18;
   stroke-opacity: 0.3;
 }
 
@@ -2783,7 +2783,7 @@ textarea {
   --flow: 4s;
   --steps: 120;
   stroke: #0a3ac4;
-  stroke-width: 2;
+  stroke-width: 4.5;
   stroke-opacity: 0.9;
   stroke-dasharray: 72px 12px 44px 20px 62px 30px;
 }
@@ -2792,7 +2792,7 @@ textarea {
   --flow: 3.2s;
   --steps: 96;
   stroke: #0a5ff0;
-  stroke-width: 1.8;
+  stroke-width: 4;
   stroke-opacity: 0.9;
   stroke-dasharray: 48px 16px 96px 14px 40px 26px;
 }
@@ -2801,7 +2801,7 @@ textarea {
   --flow: 2.5s;
   --steps: 75;
   stroke: #0a84ff;
-  stroke-width: 1.4;
+  stroke-width: 3.2;
   stroke-dasharray: 112px 18px 66px 44px;
 }
 
@@ -2809,7 +2809,7 @@ textarea {
   --flow: 2s;
   --steps: 60;
   stroke: #2997ff;
-  stroke-width: 1.2;
+  stroke-width: 2.7;
   stroke-dasharray: 36px 24px 84px 18px 50px 28px;
 }
 
@@ -2817,7 +2817,7 @@ textarea {
   --flow: 1.6s;
   --steps: 48;
   stroke: #5cb8ff;
-  stroke-width: 1;
+  stroke-width: 2.25;
   stroke-dasharray: 92px 28px 58px 62px;
 }
 
@@ -2825,7 +2825,7 @@ textarea {
   --flow: 1.2s;
   --steps: 36;
   stroke: #a6dcff;
-  stroke-width: 0.7;
+  stroke-width: 1.6;
   stroke-dasharray: 26px 34px 16px 44px 32px 88px;
 }
 
@@ -2833,7 +2833,7 @@ textarea {
   --flow: 1s;
   --steps: 30;
   stroke: #f0f9ff;
-  stroke-width: 0.5;
+  stroke-width: 1.1;
   stroke-dasharray: 14px 56px 10px 80px 20px 60px;
 }
 
@@ -2894,47 +2894,47 @@ textarea {
   }
 }
 
-/* The front: a white-blue point in a soft halo, half size on the narrow route. */
+/* The front: a white-blue point in a soft halo, sized to the band. */
 .beam__head {
-  transform: scale(0.5);
+  transform: scale(0.8);
 }
 
 @media (min-width: 1000px) {
   .beam__mist {
-    stroke-width: 44;
+    stroke-width: 106;
   }
 
   .beam__bed,
   .beam__hot {
-    stroke-width: 20;
+    stroke-width: 48;
   }
 
   .beam__strand--1 {
-    stroke-width: 5;
+    stroke-width: 12;
   }
 
   .beam__strand--2 {
-    stroke-width: 4.5;
+    stroke-width: 10.8;
   }
 
   .beam__strand--3 {
-    stroke-width: 3.5;
+    stroke-width: 8.4;
   }
 
   .beam__strand--4 {
-    stroke-width: 3;
+    stroke-width: 7.2;
   }
 
   .beam__strand--5 {
-    stroke-width: 2.4;
+    stroke-width: 5.8;
   }
 
   .beam__strand--6 {
-    stroke-width: 1.6;
+    stroke-width: 3.8;
   }
 
   .beam__strand--7 {
-    stroke-width: 1.1;
+    stroke-width: 2.6;
   }
 
   .motion .beam__strand {
@@ -2942,7 +2942,7 @@ textarea {
   }
 
   .beam__head {
-    transform: none;
+    transform: scale(1.6);
   }
 }
 
