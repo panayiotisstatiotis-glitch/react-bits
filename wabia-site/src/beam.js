@@ -65,9 +65,10 @@ export function beamPath(points, k, f, { r = 14, hot = 0, shift = 0, reverse = f
   for (let i = 1; i < pts.length; i++) {
     const p = pts[i];
     const next = pts[i + 1];
-    if (!next) {
+    if (!next || !r) {
       parts.push({ to: p, len: dist(at, p) });
-      break;
+      at = p;
+      continue;
     }
     const lin = dist(pts[i - 1], p);
     const lout = dist(p, next);
@@ -109,6 +110,105 @@ export function beamPath(points, k, f, { r = 14, hot = 0, shift = 0, reverse = f
     }
   }
   return { d, tip, tail };
+}
+
+// The river: the route's anchors as a dense line (points about `step` px apart) up to the front (k, f from progressAt).
+// Corners become bends of radius r (less where a run is short; none where the route runs straight on). Runs wave in
+// toward the middle of the window (w is its width) or, across the page, up: from their lane at one end, out to amp
+// px and back every `wave` px, eased back to the lane at the other end. The waves start at the run's upstream anchor,
+// or at its downstream one when only that one is in a held stage (held[i]), so they stay put while it is held.
+// straight[i] keeps the run from anchor i straight. Anchors before `from` only shape its bend. Each anchor sits in the
+// middle of its bend, and the front at fraction f between anchors k and k + 1. The line up to the front depends only on
+// the anchors up to k + 2 (more where some repeat), so it never changes shape as the front moves.
+export function riverTo(points, k, f, opts = {}) {
+  const { r = 0, wave = Infinity, amp = 0, straight = [], held = [], w = Infinity, step = 6, from = 0 } = opts;
+  if (k < 0 || !points.length) return [];
+  // Distinct anchors: a held stage repeats its point once for each hold.
+  const P = [];
+  const H = [];
+  const S = [];
+  const at = points.map((p, i) => {
+    if (!P.length || dist(P[P.length - 1], p) > 0.01) {
+      if (P.length) S.push(!!straight[i - 1]);
+      P.push(p);
+      H.push(!!held[i]);
+    } else if (held[i]) H[H.length - 1] = true;
+    return P.length - 1;
+  });
+  const n = P.length;
+  const last = points.length - 1;
+  const K = at[Math.min(k, last)];
+  const end = Math.min(K + 1, n - 1);
+  const F = Math.min(at[Math.min(from, last)], K);
+  const len = [];
+  const u = [];
+  for (let j = 0; j <= end && j + 1 < n; j++) {
+    len[j] = dist(P[j], P[j + 1]);
+    u[j] = [(P[j + 1][0] - P[j][0]) / len[j], (P[j + 1][1] - P[j][1]) / len[j]];
+  }
+  const R = [];
+  for (let j = F; j <= end; j++) {
+    const [a, b] = [u[j - 1], u[j]];
+    const on = !r || !a || !b || (Math.abs(a[0] * b[1] - a[1] * b[0]) < 1e-3 && a[0] * b[0] + a[1] * b[1] > 0);
+    R[j] = on ? 0 : Math.min(r, len[j - 1] / 2, len[j] / 2);
+  }
+
+  const line = [];
+  const mid = [];
+  for (let j = F; j <= end; j++) {
+    const c = P[j];
+    if (!R[j]) {
+      mid[j] = line.length;
+      line.push(c);
+    } else {
+      // A quadratic through the corner, an even number of steps so its middle is a point of the line.
+      const a = [c[0] - R[j] * u[j - 1][0], c[1] - R[j] * u[j - 1][1]];
+      const b = [c[0] + R[j] * u[j][0], c[1] + R[j] * u[j][1]];
+      const m = 2 * Math.max(1, Math.ceil((dist(a, b) + 2 * R[j]) / (4 * step)));
+      for (let i = 0; i <= m; i++) {
+        const t = i / m;
+        const v = 1 - t;
+        line.push([v * v * a[0] + 2 * v * t * c[0] + t * t * b[0], v * v * a[1] + 2 * v * t * c[1] + t * t * b[1]]);
+      }
+      mid[j] = line.length - 1 - m / 2;
+    }
+    if (j === end) break;
+
+    // The run to the next anchor, between the two bends.
+    const d = u[j];
+    const o = [c[0] + R[j] * d[0], c[1] + R[j] * d[1]];
+    const run = len[j] - R[j] - R[j + 1];
+    const m = Math.max(1, Math.ceil(run / step));
+    const waves = !S[j] && amp > 0 && wave < Infinity;
+    let side = [-d[1], d[0]];
+    const flip = Math.abs(d[1]) >= Math.abs(d[0]) ? (w / 2 - (c[0] + P[j + 1][0]) / 2) * side[0] < 0 : side[1] > 0;
+    if (flip) side = [-side[0], -side[1]];
+    const back = H[j + 1] && !H[j];
+    for (let i = 1; i < m; i++) {
+      const s = (i * run) / m;
+      let off = 0;
+      if (waves) {
+        const q = back ? run - s : s;
+        const e = Math.min(1, (run - q) / (wave / 2));
+        off = ((amp * (1 - Math.cos((2 * Math.PI * q) / wave))) / 2) * e * e * (3 - 2 * e);
+      }
+      line.push([o[0] + s * d[0] + off * side[0], o[1] + s * d[1] + off * side[1]]);
+    }
+  }
+
+  // The front: at an anchor's middle, or f of the way (along the line) to the next one.
+  const a = mid[K];
+  if (K === end || f <= 0 || at[Math.min(k + 1, last)] === K) return line.slice(0, a + 1);
+  const b = mid[K + 1];
+  let total = 0;
+  for (let i = a; i < b; i++) total += dist(line[i], line[i + 1]);
+  let left = f * total;
+  for (let i = a; i < b; i++) {
+    const l = dist(line[i], line[i + 1]);
+    if (l >= left) return [...line.slice(0, i + 1), lerp(line[i], line[i + 1], l ? left / l : 0)];
+    left -= l;
+  }
+  return line.slice(0, b + 1);
 }
 
 // How far along segment a→b (0 to 1) it first enters box r ({ left, right, top, bottom }); Infinity if it misses.

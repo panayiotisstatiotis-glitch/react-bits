@@ -1,7 +1,7 @@
 /* eslint-env node */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beamPath, progressAt, spreadAt, tEnter } from './beam.js';
+import { beamPath, progressAt, riverTo, spreadAt, tEnter } from './beam.js';
 
 test('progressAt finds the segment the tip is on and how far along it is', () => {
   const ats = [0, 100, 100, 300];
@@ -185,4 +185,204 @@ test('tEnter finds where a segment first enters a box', () => {
   assert.equal(tEnter([0, 150], [100, 150], box), Infinity);
   assert.equal(tEnter([50, 50], [50, 50], box), 0);
   assert.equal(tEnter([0, 50], [0, 50], box), Infinity);
+});
+
+// The winding river: anchors become a dense line, its corners wide bends and its long runs gentle waves.
+const close = (p, q, e = 1) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= e;
+// x where a top-to-bottom line crosses height y.
+const xAt = (line, y) => {
+  const i = line.findIndex(p => p[1] >= y);
+  const [a, b] = [line[i - 1], line[i]];
+  return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]);
+};
+
+test('riverTo puts the front at fraction f between where two anchors sit on the line', () => {
+  assert.ok(
+    close(
+      riverTo(
+        [
+          [0, 0],
+          [0, 100]
+        ],
+        0,
+        0.3
+      ).at(-1),
+      [0, 30],
+      0.01
+    )
+  );
+  const pts = [
+    [0, 0],
+    [0, 1000],
+    [1000, 1000],
+    [1000, 2000]
+  ];
+  // A corner's anchor sits in the middle of its bend: a quarter of the radius in from each side.
+  assert.ok(close(riverTo(pts, 1, 0, { r: 140 }).at(-1), [35, 965]));
+  assert.ok(close(riverTo(pts, 1, 0.5, { r: 140 }).at(-1), [500, 1000]));
+  // A held stage repeats its point: the front waits there.
+  assert.ok(
+    close(
+      riverTo(
+        [
+          [0, 0],
+          [0, 500],
+          [0, 500],
+          [0, 900]
+        ],
+        1,
+        0.7
+      ).at(-1),
+      [0, 500],
+      0.01
+    )
+  );
+  assert.deepEqual(
+    riverTo(
+      [
+        [0, 0],
+        [0, 100]
+      ],
+      -1,
+      0
+    ),
+    []
+  );
+});
+
+test('riverTo rounds a corner over the full radius, the same wherever the front is', () => {
+  const pts = [
+    [0, 0],
+    [0, 1000],
+    [1000, 1000],
+    [1000, 2000]
+  ];
+  const early = riverTo(pts, 1, 0.2, { r: 140 });
+  const late = riverTo(pts, 1, 0.9, { r: 140 });
+  assert.deepEqual(early.slice(0, -1), late.slice(0, early.length - 1));
+  assert.ok(late.every(p => Math.hypot(p[0], p[1] - 1000) > 45)); // never near the sharp corner
+  assert.ok(late.some(p => close(p, [35, 965])));
+  // Anchors past the one after next never change the line up to the front.
+  assert.deepEqual(riverTo([...pts, [2000, 2000]], 1, 0.5, { r: 140 }), riverTo(pts, 1, 0.5, { r: 140 }));
+});
+
+test('riverTo swings a long run toward the middle of the window and back to its lane at both ends', () => {
+  const opts = { amp: 56, wave: 560, w: 1000 };
+  const left = riverTo(
+    [
+      [100, 0],
+      [100, 2000]
+    ],
+    1,
+    0,
+    opts
+  ).map(p => p[0] - 100);
+  assert.ok(Math.max(...left) >= 50 && Math.max(...left) <= 60, `swing ${Math.max(...left)}`);
+  assert.ok(Math.min(...left) > -0.5);
+  assert.ok(Math.abs(left[0]) < 1 && Math.abs(left.at(-1)) < 1);
+  const right = riverTo(
+    [
+      [900, 0],
+      [900, 2000]
+    ],
+    1,
+    0,
+    opts
+  ).map(p => p[0] - 900);
+  assert.ok(Math.min(...right) <= -50 && Math.max(...right) < 0.5);
+  const across = riverTo(
+    [
+      [0, 500],
+      [2000, 500]
+    ],
+    1,
+    0,
+    opts
+  ).map(p => p[1]);
+  assert.ok(Math.min(...across) <= 450 && Math.max(...across) < 500.5); // across the page: up
+});
+
+test('riverTo keeps a straight run straight', () => {
+  const line = riverTo(
+    [
+      [100, 0],
+      [100, 2000]
+    ],
+    1,
+    0,
+    { amp: 56, wave: 560, w: 1000, straight: [true] }
+  );
+  assert.ok(line.every(p => Math.abs(p[0] - 100) < 0.01));
+});
+
+test('riverTo never bends tighter than about 0.7 × its radius, in steps of about 6px', () => {
+  const pts = [
+    [100, 0],
+    [100, 2000],
+    [1100, 2000],
+    [1100, 3000]
+  ];
+  const line = riverTo(pts, 3, 0, { r: 140, amp: 56, wave: 560, w: 1200 });
+  const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (let i = 1; i + 1 < line.length; i++) {
+    const [a, b, c] = [line[i - 1], line[i], line[i + 1]];
+    const turn = Math.abs(
+      Math.atan2(
+        (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]),
+        (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])
+      )
+    );
+    assert.ok(turn <= (len(a, b) + len(b, c)) / 2 / (0.65 * 140), `turn ${turn.toFixed(3)} at ${b}`);
+    assert.ok(len(a, b) <= 9, `step ${len(a, b)} at ${b}`);
+  }
+});
+
+test('riverTo anchors the waves of a run into a held stage at the stage, so they stay put while it is held', () => {
+  const opts = { amp: 56, wave: 560, w: 1000, held: [false, true] };
+  const a = riverTo(
+    [
+      [100, 0],
+      [100, 2000]
+    ],
+    1,
+    0,
+    opts
+  );
+  const b = riverTo(
+    [
+      [100, -1000],
+      [100, 2000]
+    ],
+    1,
+    0,
+    opts
+  );
+  for (const y of [800, 1200, 1600, 1900]) assert.ok(Math.abs(xAt(a, y) - xAt(b, y)) < 0.5, `at ${y}`);
+});
+
+test('riverTo from a later anchor draws the same line as from the start', () => {
+  const pts = [
+    [0, 0],
+    [0, 1000],
+    [1000, 1000],
+    [1000, 2000],
+    [2000, 2000]
+  ];
+  const opts = { r: 140, amp: 56, wave: 560, w: 2000 };
+  const all = riverTo(pts, 3, 0.4, opts);
+  const cut = riverTo(pts, 3, 0.4, { ...opts, from: 2 });
+  assert.ok(cut.length < all.length);
+  assert.deepEqual(cut, all.slice(all.length - cut.length));
+});
+
+test('beamPath with r 0 draws straight pieces only', () => {
+  const pts = [
+    [0, 0],
+    [10, 0],
+    [10, 10],
+    [20, 10]
+  ];
+  assert.ok(!beamPath(pts, 3, 0, { r: 0 }).d.includes('Q'));
+  assert.ok(!beamPath(pts, 3, 0, { r: 0, shift: 3, reverse: true }).d.includes('Q'));
+  assert.equal(beamPath(pts, 3, 0, { r: 0 }).d, 'M0 0L10 0L10 10L20 10');
 });
