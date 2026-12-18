@@ -3,7 +3,7 @@
 // the shop. 200 { at, emailed } · 400 the form is incomplete · 429 { error: 'too_many' } (the database's daily caps).
 import { NextResponse } from 'next/server'
 import { LEGAL } from '../../../src/content/legal/index.ts'
-import { cyprusTime, statementOf } from '../../../src/content/legal/withdrawal.ts'
+import { cyprusTime, orderOf, statementOf } from '../../../src/content/legal/withdrawal.ts'
 import { locales, type Locale } from '../../../src/i18n/index.ts'
 import { SHOP } from '../../../src/lib/shop.ts'
 import { serverDb } from '../../../src/server/clients.ts'
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const { locale, name, email, order, frames = '' } = (await req.json().catch(() => null)) ?? {}
   if (!locales.includes(locale) || !text(name, 1, 200) || !text(email, 3, 254) || !EMAIL.test(email.trim()) || !text(order, 1, 300) || !text(frames, 0, 1000))
     return answer(400, { error: 'Fill in your name, email address and order' })
-  const w: Withdrawal = { locale, name: name.trim(), email: email.trim(), order: order.trim(), frames: frames.trim() }
+  const w: Withdrawal = { locale, name: name.trim(), email: email.trim(), order: orderOf(order), frames: frames.trim() }
   const r = await db.rpc('submit_withdrawal', { p_locale: w.locale, p_name: w.name, p_email: w.email, p_order: w.order, p_frames: w.frames })
   if (r.error) {
     if (r.error.message === 'too_many') return answer(429, { error: 'too_many' })

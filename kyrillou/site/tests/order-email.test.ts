@@ -46,9 +46,9 @@ test("the customer's confirmation is in their language: the order, delivery, tot
   assert.ok(subject.includes('παραγγελία'), subject)
   for (const part of [
     `1 × Gucci GG1331S 001: ${euro('el', 370)}`, `${t.checkout.delivery}: ${euro('el', 5)}`, `${t.checkout.totalPaid}: ${euro('el', 375)}`,
-    'Οδός Ελευθερίας 1', '8046 Πάφος', 'https://example.com/b/el/withdraw/?order=KE-1A2B3C4D', LEGAL.el.returns.title,
+    'Οδός Ελευθερίας 1', '8046 Πάφος', 'https://kyrilloueyecare.com/b/el/withdraw/?order=KE-1A2B3C4D', LEGAL.el.returns.title,
     'Προς: Kyrillou Eyecare', 'CY10103800Q', '927600/6/4778', 'kirilloueyecare@gmail.com', '+357 26 935333',
-    'https://example.com/b/el/terms/', 'https://example.com/b/el/privacy/', LEGAL.el.email.test,
+    'https://kyrilloueyecare.com/b/el/terms/', 'https://kyrilloueyecare.com/b/el/privacy/', LEGAL.el.email.test,
   ]) assert.ok(text.replace(/\u00a0/g, ' ').includes(part.replace(/\u00a0/g, ' ')), part)
   assert.doesNotMatch(text, /undefined|null|NaN|\{\w+\}/)
 })
@@ -57,7 +57,7 @@ test('a pick-up order says where to collect it; an unknown language gets English
   const s = { ...greek, livemode: true, locale: 'auto', shipping_cost: null, amount_total: 37000, collected_information: { shipping_details: null } }
   const { text } = customerEmail(s as never, order)
   assert.ok(text.includes(LEGAL.en.email.pickup.replace('{address}', LEGAL.en.ui.address)), text.slice(0, 300))
-  assert.ok(text.includes('https://example.com/b/en/withdraw/?order=KE-1A2B3C4D'))
+  assert.ok(text.includes('https://kyrilloueyecare.com/b/en/withdraw/?order=KE-1A2B3C4D'))
   assert.ok(!text.includes(LEGAL.en.email.shipTo) && !text.includes(LEGAL.en.email.test))
 })
 
@@ -93,4 +93,10 @@ test("the customer email comes from the shop's own address, gives up on a refuse
     globalThis.fetch = realFetch
     process.env = env
   }
+})
+
+test("the shop's email for a payment that matches no order has no empty frames heading", () => {
+  const { text } = orderEmail(greek as never, { lines: [], oversold: [] })
+  assert.doesNotMatch(text, /^Frames:$/m)
+  assert.match(orderEmail(greek as never, order, 'sent').text, /^Frames:\n1 × Gucci GG1331S, colour 001: /m)
 })

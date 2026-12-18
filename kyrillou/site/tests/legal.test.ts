@@ -4,6 +4,7 @@ import { LEGAL, LEGAL_PAGES, type LegalDoc } from '../src/content/legal/index.ts
 import { locales } from '../src/i18n/index.ts'
 import { euro } from '../src/b/shop/money.ts'
 import { DELIVERY_FEE_EUR } from '../src/lib/shop.ts'
+import { orderOf, statementOf } from '../src/content/legal/withdrawal.ts'
 
 // Each section's blocks, by kind (p, list, steps, form, to), so a missing or extra paragraph in a translation shows up.
 const shape = (doc: LegalDoc) => doc.sections.map((s) => s.body.map((b) => (typeof b === 'string' ? 'p' : Object.keys(b)[0])))
@@ -46,4 +47,26 @@ test('the delivery fee, the 14 days, the online withdrawal and the model cancell
     assert.ok(form, `${l}: model form`)
     assert.ok(typeof form === 'object' && 'form' in form && form.form[0].includes('kirilloueyecare@gmail.com'), `${l}: the form is addressed to the shop's email`)
   }
+})
+
+test('frames typed one per line are listed with commas in the withdrawal statement, and no frames means the whole order', () => {
+  const s = statementOf(LEGAL.en.withdraw, 'Ray-Ban RB2180 710/73\r\nGucci GG1331S 001\n\n  Versace VE2287 1002/87  \n')
+  assert.ok(s.includes('goods: Ray-Ban RB2180 710/73, Gucci GG1331S 001, Versace VE2287 1002/87.'), s)
+  assert.doesNotMatch(s, /\n/)
+  assert.ok(statementOf(LEGAL.en.withdraw, ' \n ').includes(LEGAL.en.withdraw.whole))
+})
+
+test('the order box keeps just the order numbers from a pasted link or a note, in capitals, and anything else as typed', () => {
+  assert.equal(orderOf('https://kyrilloueyecare.com/b/ru/withdraw/?order=KE-1A2B3C4D'), 'KE-1A2B3C4D')
+  assert.equal(orderOf('ke-1a2b3c4d'), 'KE-1A2B3C4D')
+  assert.equal(orderOf('Orders KE-1A2B3C4D and ke-5e6f7a8b, also KE-1A2B3C4D'), 'KE-1A2B3C4D, KE-5E6F7A8B')
+  assert.equal(orderOf('  Bought on 2 December, a Gucci frame '), 'Bought on 2 December, a Gucci frame')
+  assert.equal(orderOf('KE-1A2B3C4D5'), 'KE-1A2B3C4D5', 'not an order number: nine characters')
+})
+
+test("when the confirmation couldn't be emailed, the page asks for a screenshot now instead of keeping a page that can't be kept", () => {
+  assert.match(LEGAL.en.withdraw.notEmailed, /screenshot of this page now/)
+  assert.doesNotMatch(LEGAL.en.withdraw.notEmailed, /keep this page/)
+  assert.doesNotMatch(LEGAL.el.withdraw.notEmailed, /κρατήστε αυτή τη σελίδα/)
+  assert.doesNotMatch(LEGAL.ru.withdraw.notEmailed, /сохраните эту страницу/)
 })

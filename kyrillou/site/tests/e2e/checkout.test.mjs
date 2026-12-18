@@ -433,6 +433,13 @@ test('withdrawing online records it, emails the customer what they sent and when
     assert.ok(notice.text.includes(part), `the shop's notice has ${part}`)
 })
 
+test('a withdrawal sent with the cancel link pasted as its order is recorded and emailed with just the order number', async () => {
+  assert.equal((await withdraw({ ...W, email: 'pasted@example.com', order: ' https://kyrilloueyecare.com/b/el/withdraw/?order=ke-1a2b3c4d ' })).status, 200)
+  assert.equal((await withdrawals()).at(-1).order_ref, 'KE-1A2B3C4D')
+  for (const e of [toCustomer().at(-1), toShop().at(-1)]) assert.ok(e.text.includes('KE-1A2B3C4D') && !e.text.includes('https://kyrilloueyecare.com/b/el/withdraw/'), e.subject)
+  assert.ok(toShop().at(-1).subject.endsWith(': KE-1A2B3C4D'), toShop().at(-1).subject)
+})
+
 test('a withdrawal with a missing name, a bad email, no order or an unknown language is refused, and nothing is recorded or sent', async () => {
   const rows = (await withdrawals()).length, sent = resend.emails.length
   for (const bad of [{ name: '' }, { name: '   ' }, { email: 'maria' }, { email: 'maria@example' }, { order: '' }, { locale: 'de' }, { name: 'x'.repeat(201) }, { frames: 'x'.repeat(1001) }, { email: 5 }])
@@ -486,6 +493,55 @@ test('the withdrawal form: the order number comes from the link, it checks the f
   assert.ok(await fits(), 'the confirmation fits a 320px phone')
   assert.deepEqual((await withdrawals()).at(-1), { locale: 'en', name: 'Aleksandra Wiśniewska-Kowalczyk', email: LONG, order_ref: 'KE-1A2B3C4D', frames: 'Ray-Ban RB2180 710/73' })
   assert.deepEqual(page.errors, [])
+  await page.context().close()
+})
+
+test('the withdrawal form keeps just the order number from a pasted link, lists frames typed one per line with commas, and shows every line typed', async () => {
+  const page = await shopper()
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(`${site.url}/b/en/withdraw/`)
+  const order = page.getByLabel('Order number')
+  // A phone keyboard neither types notes in capitals nor "corrects" an order number.
+  assert.deepEqual(await order.evaluate((e) => [e.getAttribute('autocapitalize'), e.getAttribute('autocorrect'), e.getAttribute('spellcheck')]), [null, 'off', 'false'])
+  await page.getByLabel('Your name').fill('Jo')
+  await page.getByLabel('Your email address').fill('jo.pasted@example.com')
+  await order.fill('https://kyrilloueyecare.com/b/ru/withdraw/?order=ke-1a2b3c4d')
+  const frames = page.getByLabel('Which frames are you returning?')
+  await frames.fill('Ray-Ban RB2180 710/73\nGucci GG1331S 001\nVersace VE2287 1002/87\nMiu Miu MU 09WS 1AB5S0')
+  assert.ok(await frames.evaluate((e) => e.scrollHeight <= e.clientHeight + 1), 'all four lines show in the box')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('heading', { name: 'Check what you are sending' }).waitFor()
+  const statement = await page.locator('[data-statement]').innerText()
+  assert.ok(statement.includes('goods: Ray-Ban RB2180 710/73, Gucci GG1331S 001, Versace VE2287 1002/87, Miu Miu MU 09WS 1AB5S0.'), statement)
+  assert.ok(statement.includes('KE-1A2B3C4D') && !statement.includes('https://'), 'just the order number')
+  await page.getByRole('button', { name: 'Confirm withdrawal' }).click()
+  await page.getByRole('heading', { name: 'Your withdrawal is received' }).waitFor()
+  assert.equal((await withdrawals()).at(-1).order_ref, 'KE-1A2B3C4D')
+  assert.deepEqual(page.errors, [])
+  await page.context().close()
+})
+
+test("when a withdrawal can't be sent, the reason and the buttons show on screen even if Confirm was tapped at the bottom of a small phone", async () => {
+  const page = await shopper()
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.route('**/api/withdraw/', (r) => r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'too_many' }) }))
+  await page.goto(`${site.url}/b/en/withdraw/?order=KE-1A2B3C4D`)
+  await page.getByLabel('Your name').fill('Aleksandra Wiśniewska-Kowalczyk')
+  await page.getByLabel('Your email address').fill('bartholomew.fitzgerald@northwind-industries-holdings.example.com')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  const confirm = page.getByRole('button', { name: 'Confirm withdrawal' })
+  // Scrolled just far enough to see the button at the bottom edge, as a thumb does.
+  await confirm.evaluate((e) => e.scrollIntoView({ block: 'end' }))
+  await confirm.click()
+  const reason = page.getByText("We can't take more cancellations online today.", { exact: false })
+  await reason.waitFor()
+  // The page scrolls smoothly (instantly when motion is reduced), so wait for it to come to rest.
+  const onScreen = async (el) => { const b = await el.boundingBox(); return b.y >= 0 && b.y + b.height <= 640 }
+  for (let i = 0; i < 40 && !((await onScreen(reason)) && (await onScreen(confirm))); i++) await page.waitForTimeout(50)
+  for (const [what, el] of [['the reason', reason], ['Confirm', confirm]]) {
+    const b = await el.boundingBox()
+    assert.ok(b.y >= 0 && b.y + b.height <= 640, `${what} is on screen (${Math.round(b.y)}–${Math.round(b.y + b.height)} of 640)`)
+  }
   await page.context().close()
 })
 

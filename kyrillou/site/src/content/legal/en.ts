@@ -56,7 +56,7 @@ const en: Legal = {
     done: 'Your withdrawal is received',
     at: 'Received on {date} at {time}, Cyprus time.',
     emailed: 'We have emailed a confirmation to {email}.',
-    notEmailed: "We couldn't email you a confirmation, so keep this page or take a screenshot of it.",
+    notEmailed: "We couldn't email you a confirmation, so take a screenshot of this page now: it isn't shown again.",
     then: 'Now send the frames back to the shop, or bring them in, within 14 days. We refund you within 14 days of today.',
     tooMany: "We can't take more cancellations online today. Email us, call us or come to the shop instead: it counts just the same.",
     failed: "Your withdrawal didn't go through. Check your internet connection and try again, or email or call us.",

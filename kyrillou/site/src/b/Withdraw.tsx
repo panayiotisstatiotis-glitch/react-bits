@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import type { LegalWithdraw } from '../content/legal/index.ts'
-import { cyprusTime, statementOf } from '../content/legal/withdrawal.ts'
+import { cyprusTime, orderOf, statementOf } from '../content/legal/withdrawal.ts'
 import type { Locale } from '../i18n/index.ts'
 import { btn } from './ui.ts'
 
@@ -21,6 +21,7 @@ export default function Withdraw({ locale, x, to, order }: { locale: Locale; x: 
   const [received, setReceived] = useState<{ at: string; emailed: boolean }>()
   const form = useRef<HTMLFormElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const actions = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
 
   // Each new step is announced: focus goes to its heading, or back to the first field on Change.
@@ -29,6 +30,11 @@ export default function Withdraw({ locale, x, to, order }: { locale: Locale; x: 
     if (step === 'form') (form.current?.elements.namedItem('name') as HTMLInputElement | null)?.focus()
     else heading.current?.focus()
   }, [step])
+
+  // Why it didn't go through shows where the thumb is: the page scrolls just enough to show it with the buttons.
+  useEffect(() => {
+    if (problem) actions.current?.scrollIntoView({ block: 'nearest' })
+  }, [problem])
 
   function next(e: React.FormEvent) {
     e.preventDefault()
@@ -41,7 +47,7 @@ export default function Withdraw({ locale, x, to, order }: { locale: Locale; x: 
     setErrors(found)
     const first = (['name', 'email', 'order'] as const).find((k) => k in found)
     if (first) (form.current?.elements.namedItem(first) as HTMLInputElement | null)?.focus()
-    else setStep('check')
+    else (setF({ ...f, order: orderOf(f.order) }), setStep('check'))
   }
 
   async function confirm() {
@@ -68,7 +74,7 @@ export default function Withdraw({ locale, x, to, order }: { locale: Locale; x: 
         <label htmlFor={`w-${k}`} className="font-bold">{label}</label>
         {hint && <p id={`w-${k}-hint`} className="mt-1 text-sm leading-relaxed text-taupe">{hint}</p>}
         {k === 'frames'
-          ? <textarea {...common} rows={3} maxLength={1000} onChange={(e) => setF({ ...f, frames: e.target.value })} />
+          ? <textarea {...common} className={`${input} [field-sizing:content] min-h-[calc(3lh_+_1.5rem_+_2px)]`} rows={3} maxLength={1000} onChange={(e) => setF({ ...f, frames: e.target.value })} />
           : <input {...common} {...props} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
         {errors[k] && <p id={`w-${k}-error`} className="mt-1.5 text-sm font-bold text-accent">{errors[k]}</p>}
       </div>
@@ -113,7 +119,7 @@ export default function Withdraw({ locale, x, to, order }: { locale: Locale; x: 
           <form ref={form} method="post" noValidate onSubmit={next} className="mt-8 space-y-6">
             {field('name', x.name, undefined, { autoComplete: 'name', maxLength: 200 })}
             {field('email', x.email, x.emailHint, { type: 'email', autoComplete: 'email', inputMode: 'email', autoCapitalize: 'none', spellCheck: false, maxLength: 254 })}
-            {field('order', x.order, x.orderHint, { autoCapitalize: 'characters', maxLength: 300 })}
+            {field('order', x.order, x.orderHint, { autoCorrect: 'off', spellCheck: false, maxLength: 300 })}
             {field('frames', x.frames, x.framesHint)}
             <button type="submit" className={btn.primary}>{x.next}</button>
           </form>
@@ -122,11 +128,13 @@ export default function Withdraw({ locale, x, to, order }: { locale: Locale; x: 
         <>
           <h2 ref={heading} tabIndex={-1} className="mt-10 text-xl font-extrabold tracking-tight outline-none">{x.check}</h2>
           {statement}
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={confirm} disabled={sending} className={btn.primary}>{sending ? x.sending : x.confirm}</button>
-            <button type="button" onClick={() => (setProblem(''), setStep('form'))} disabled={sending} className={btn.secondary}>{x.edit}</button>
+          <div ref={actions} className="mt-6">
+            <p role="alert" className="mb-4 font-bold leading-relaxed text-accent empty:hidden">{problem}</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={confirm} disabled={sending} className={btn.primary}>{sending ? x.sending : x.confirm}</button>
+              <button type="button" onClick={() => (setProblem(''), setStep('form'))} disabled={sending} className={btn.secondary}>{x.edit}</button>
+            </div>
           </div>
-          <p role="alert" className="mt-4 font-bold leading-relaxed text-accent empty:hidden">{problem}</p>
         </>
       )}
     </>

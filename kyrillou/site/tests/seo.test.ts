@@ -35,3 +35,10 @@ test('SITE_URL has no trailing slash', async () => {
   const out = execFileSync(process.execPath, ['-e', "import('./src/lib/seo.ts').then(m=>console.log(m.SITE_URL))"], { env: { ...process.env, SITE_URL: 'https://x.test//' }, encoding: 'utf8' });
   assert.equal(out.trim(), 'https://x.test');
 });
+
+test("without SITE_URL, the site's links use the shop's own domain", async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { SITE_URL: _, ...env } = process.env;
+  const out = execFileSync(process.execPath, ['-e', "import('./src/lib/seo.ts').then(m=>console.log(m.SITE_URL))"], { env, encoding: 'utf8' });
+  assert.equal(out.trim(), 'https://kyrilloueyecare.com');
+});

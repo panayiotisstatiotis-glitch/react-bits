@@ -23,7 +23,7 @@ Paths are inside `kyrillou/site/`.
 
 | # | What | How |
 |---|---|---|
-| 8 | **Domain (`SITE_URL`)** | It is `https://example.com` until set, so canonical links, hreflang, the sitemap and the structured data point at the wrong host. Build with `SITE_URL=https://yourdomain.com npm run build` (an environment variable in Vercel or Cloudflare Pages). |
+| 8 | **Domain (`SITE_URL`)** | Canonical links, hreflang, the sitemap, the structured data and the links in emails use `https://kyrilloueyecare.com`. Set `SITE_URL` (an environment variable in Vercel) only to build a copy on another address. |
 | 9 | **Check the map** | Google could not be reached from the machine that built the site, so the embedded map was not checked. Open `/en/#visit` and make sure the pin is on the shop. The embed searches the listing by name and address (no key needed). If it shows the wrong place, get a Maps Embed API key and use `https://www.google.com/maps/embed/v1/place?key=YOUR_KEY&q=place_id:ChIJZ5ByjZgH5xQRPqAQ7rplSpk` in `SHOP.mapEmbed` (`src/lib/shop.ts`). |
 
 ## Updating the Google rating
