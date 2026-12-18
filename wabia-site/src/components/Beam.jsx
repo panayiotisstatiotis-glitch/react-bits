@@ -298,14 +298,19 @@ export default function Beam() {
           const o = r.bottom > 0 && r.top < vh && r.width > 0 ? opacityOf(h) : 0;
           return o ? `${r.left} ${r.top} ${r.width} ${r.height} ${o.toFixed(2)}` : '0 0 0 0 0';
         });
-        const { d, tip: t, tail } = beamPath(pts, k, f, { hot: HOT });
+        // Points well above the screen are dropped (all but the last), so the river draws only what is near the screen.
+        // The strands are measured from the front, so dropping their far end leaves the streaks where they are.
+        let cut = 0;
+        while (cut < k && pts[cut][1] < -60 && pts[cut + 1][1] < -60) cut++;
+        const near = pts.slice(cut);
+        const { d, tip: t, tail } = beamPath(near, k - cut, f, { hot: HOT });
 
         if (d !== route.d) {
           mist.setAttribute('d', d);
           bed.setAttribute('d', d);
           hot.setAttribute('d', tail);
           strands.forEach((s, i) =>
-            s.setAttribute('d', beamPath(pts, k, f, { shift: STRANDS[i] * route.hw, reverse: true }).d)
+            s.setAttribute('d', beamPath(near, k - cut, f, { shift: STRANDS[i] * route.hw, reverse: true }).d)
           );
           route.d = d;
         }
