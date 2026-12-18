@@ -138,6 +138,32 @@ test('beamPath gives the whole line as the tail when the line is shorter than th
   assert.equal(tail, d);
 });
 
+test('beamPath can draw the line from the tip back to the start', () => {
+  const { d } = beamPath(
+    [
+      [0, 0],
+      [0, 100],
+      [100, 100]
+    ],
+    1,
+    0.5,
+    { reverse: true }
+  );
+  // The same line as 'M0 0L0 86Q0 100 14 100L50 100', walked the other way.
+  assert.equal(d, 'M50 100L14 100Q0 100 0 86L0 0');
+});
+
+test('beamPath shifts the line sideways, mitred at corners', () => {
+  const pts = [
+    [0, 0],
+    [0, 100],
+    [100, 100]
+  ];
+  // 4px to the right of the direction of travel: left of a line going down, below one going right.
+  assert.equal(beamPath(pts, 2, 0, { shift: 4 }).d, 'M-4 0L-4 90Q-4 104 10 104L100 104');
+  assert.equal(beamPath(pts, 2, 0, { shift: -4 }).d, 'M4 0L4 82Q4 96 18 96L100 96');
+});
+
 test('spreadAt caps how early a run starts and how late it ends, so the tip stays on screen', () => {
   const pts = [
     [0, 0],

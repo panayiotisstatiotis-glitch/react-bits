@@ -31,13 +31,32 @@ export function spreadAt(points, ats, flow, { k = 0.5, lead = Infinity, lag = In
   return out;
 }
 
+// The polyline moved o px to the right of its direction of travel, mitred at the corners (so a right-angle turn stays
+// square and parallel strands never cross).
+function shifted(pts, o) {
+  const n = pts.slice(1).map((p, i) => {
+    const l = dist(pts[i], p);
+    return [-(p[1] - pts[i][1]) / l, (p[0] - pts[i][0]) / l];
+  });
+  return pts.map((p, i) => {
+    const a = n[Math.max(i - 1, 0)];
+    const b = n[Math.min(i, n.length - 1)];
+    const m = 1 + a[0] * b[0] + a[1] * b[1];
+    const s = m > 1e-6 ? o / m : o / 2; // a U-turn has no mitre; shouldn't happen on this route
+    return [p[0] + (a[0] + b[0]) * s, p[1] + (a[1] + b[1]) * s];
+  });
+}
+
 // The drawn line up to the tip (k, f from progressAt), corners rounded with radius r (less where a segment is short),
 // as SVG path data; the tip's point; and the last `hot` px before the tip as a separate path (the bright head).
-export function beamPath(points, k, f, { r = 14, hot = 0 } = {}) {
+// shift moves the line sideways (a strand of the river); reverse draws d from the tip back to the start, so a dash
+// pattern on it is measured from the tip.
+export function beamPath(points, k, f, { r = 14, hot = 0, shift = 0, reverse = false } = {}) {
   if (k < 0) return { d: '', tip: null, tail: '' };
   const raw = points.slice(0, k + 1);
   if (f > 0 && k + 1 < points.length) raw.push(lerp(points[k], points[k + 1], f));
-  const pts = raw.filter((p, i) => i === 0 || dist(raw[i - 1], p) > 0.01);
+  let pts = raw.filter((p, i) => i === 0 || dist(raw[i - 1], p) > 0.01);
+  if (shift && pts.length > 1) pts = shifted(pts, shift);
   const tip = pts[pts.length - 1];
 
   // Pieces in drawing order, each with its length: straight lines, and quadratic corners through the corner point.
@@ -62,7 +81,17 @@ export function beamPath(points, k, f, { r = 14, hot = 0 } = {}) {
   }
   const draw = (from, list) =>
     `M${xy(from)}` + list.map(q => (q.c ? `Q${xy(q.c)} ${xy(q.to)}` : `L${xy(q.to)}`)).join('');
-  const d = pts.length === 1 ? `M${xy(tip)}` : draw(pts[0], parts);
+  // Backwards: each piece ends where the one before it ended (the first at the start); curves keep their corner.
+  const back = () =>
+    `M${xy(tip)}` +
+    parts
+      .map((q, i) => {
+        const to = xy(i ? parts[i - 1].to : pts[0]);
+        return q.c ? `Q${xy(q.c)} ${to}` : `L${to}`;
+      })
+      .reverse()
+      .join('');
+  const d = pts.length === 1 ? `M${xy(tip)}` : reverse ? back() : draw(pts[0], parts);
 
   // The hot tail: walk back from the tip. A cut inside a curve keeps the whole curve.
   let tail = '';
