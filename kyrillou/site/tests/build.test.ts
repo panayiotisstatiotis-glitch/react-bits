@@ -27,8 +27,10 @@ test('ru pages, on both sites, with Latin names marked as English', async () => 
   const h1 = (await read('ru/')).match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, '').replace(/<!-- -->/g, '')
   assert.equal(h1, 'Увидьте разницу.')
 })
-test('the plain address opens site B, and the 404 page links there', async () => {
-  assert.match(await read(''), /http-equiv="refresh"[^>]*url=\/b\/en\//)
+test('the plain address sends visitors and Google on to site B for good, and the 404 page links there', async () => {
+  const r = await fetch(`${site.url}/`, { redirect: 'manual' })
+  assert.equal(r.status, 308, 'a lasting redirect, which Google treats as the page having moved')
+  assert.equal(new URL(r.headers.get('location') ?? '', site.url).pathname, '/b/en/')
   assert.match((await get('no-such-page/')).text, /href="\/b\/en\/"/)
 })
 test('404 page exists, for an unknown address, language or frame', async () => {
