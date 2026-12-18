@@ -2060,7 +2060,7 @@ textarea {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   margin: auto 0 16px;
   padding-top: 24px;
 }

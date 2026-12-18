@@ -134,7 +134,7 @@ export default function Shops() {
                 </ul>
                 {custom && <p className="shop__custom">{custom}</p>}
                 <p className="shop__care">
-                  <span className="shop__care-label">Yearly care</span> <strong>€{care}/year</strong>
+                  <span className="shop__care-label">Yearly care &amp; hosting</span> <strong>€{care}/year</strong>
                 </p>
                 <a className="btn btn--accent btn--block" href={`${QUOTE_PAGE}?plan=${id}`}>
                   Get started<span className="sr-only"> with the {name} shop</span>
@@ -146,11 +146,11 @@ export default function Shops() {
 
         <div className="shops__notes" data-reveal>
           <p>
-            <strong>Yearly care includes</strong> updates, fixes, small product and content changes, and support.
+            <strong>Yearly care includes</strong> hosting, updates, fixes, small product and content changes, and
+            support.
           </p>
           <p className="shops__fees">
-            Card fees are taken automatically by Stripe on each sale, depending on your country. We also host your shop
-            for you.
+            Card fees are taken automatically by Stripe on each sale, depending on your country.
           </p>
         </div>
 
