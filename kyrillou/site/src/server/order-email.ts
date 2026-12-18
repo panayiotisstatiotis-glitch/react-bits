@@ -132,8 +132,8 @@ export function sendEmail(email: { to: string; subject: string; text: string; re
   return fetch(`${process.env.RESEND_API_URL ?? 'https://api.resend.com'}/emails`, {
     method: 'POST',
     headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
-    // The shop's domain is verified in its Resend account (December 2026); ORDER_EMAIL_FROM can name another sender.
-    body: JSON.stringify({ from: process.env.ORDER_EMAIL_FROM ?? 'Kyrillou Eyecare <orders@kyrilloueyecare.com>', ...email, to: [email.to] }),
+    // The shop's domain is verified in its Resend account (December 2026). Deliberately not a setting: a mistyped one stopped every email.
+    body: JSON.stringify({ from: 'Kyrillou Eyecare <orders@kyrilloueyecare.com>', ...email, to: [email.to] }),
   })
 }
 

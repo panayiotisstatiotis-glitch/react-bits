@@ -77,12 +77,13 @@ test("the customer email comes from the shop's own address, gives up on a refuse
   }) as typeof fetch
   try {
     process.env.RESEND_API_KEY = 're_test'
-    delete process.env.ORDER_EMAIL_FROM
-    assert.equal(await sendCustomerEmail(greek as never, order), 'sent', "the shop's verified domain sends unless a setting names another sender")
-    assert.deepEqual([sent.at(-1)?.to, sent.at(-1)?.reply_to, sent.at(-1)?.from], [['maria@example.com'], 'kirilloueyecare@gmail.com', 'Kyrillou Eyecare <orders@kyrilloueyecare.com>'])
-    process.env.ORDER_EMAIL_FROM = 'Kyrillou Eyecare <shop@kyrilloueyecare.com>'
-    assert.equal(await sendCustomerEmail(greek as never, order), 'sent')
-    assert.equal(sent.at(-1)?.from, 'Kyrillou Eyecare <shop@kyrilloueyecare.com>')
+    // A leftover ORDER_EMAIL_FROM setting in Vercel, broken or empty, once stopped every email: no setting picks the sender.
+    for (const setting of [undefined, '', 'Kyrillou Eyecare <orders@kyrilloueyecare.com>Config']) {
+      if (setting === undefined) delete process.env.ORDER_EMAIL_FROM
+      else process.env.ORDER_EMAIL_FROM = setting
+      assert.equal(await sendCustomerEmail(greek as never, order), 'sent')
+      assert.deepEqual([sent.at(-1)?.to, sent.at(-1)?.reply_to, sent.at(-1)?.from], [['maria@example.com'], 'kirilloueyecare@gmail.com', 'Kyrillou Eyecare <orders@kyrilloueyecare.com>'], JSON.stringify(setting))
+    }
     status = 422
     assert.equal(await sendCustomerEmail(greek as never, order), 'refused')
     for (status of [500, 429]) await assert.rejects(sendCustomerEmail(greek as never, order), /Resend answered/, String(status))
