@@ -149,8 +149,8 @@ export default function Shops() {
             <strong>Yearly care includes</strong> updates, fixes, small product and content changes, and support.
           </p>
           <p className="shops__fees">
-            Card fees are taken automatically by Stripe on each sale, depending on your country. Hosting is not
-            included, as with our websites.
+            Card fees are taken automatically by Stripe on each sale, depending on your country. We also host your shop
+            for you.
           </p>
         </div>
 
