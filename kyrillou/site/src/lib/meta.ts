@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { locales, getDict, type Locale } from '../i18n/index.ts'
 import { SITE_URL } from './seo.ts'
 
-// Shared by both versions of the site (app/[locale] and app/b/[locale]). Site B keeps the main pages as canonical.
+// Shared by both versions of the site (app/[locale] and app/b/[locale]). Site B is the live site, so both name its page as the main one.
 const OG_LOCALE = { en: 'en_GB', el: 'el_GR', ru: 'ru_RU' } as const
 
 export const generateStaticParams = () => locales.map((locale) => ({ locale }))
@@ -15,13 +15,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: t.metaTitle,
     description: t.metaDescription,
     alternates: {
-      canonical: `/${locale}/`,
-      languages: { en: '/en/', el: '/el/', ru: '/ru/', 'x-default': '/en/' },
+      canonical: `/b/${locale}/`,
+      languages: { en: '/b/en/', el: '/b/el/', ru: '/b/ru/', 'x-default': '/b/en/' },
     },
     openGraph: {
       title: t.metaTitle,
       description: t.metaDescription,
-      url: `/${locale}/`,
+      url: `/b/${locale}/`,
       locale: OG_LOCALE[locale],
       type: 'website',
     },

@@ -6,7 +6,7 @@ export const dynamic = 'force-static'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return locales.map((l) => ({
-    url: `${SITE_URL}/${l}/`,
-    alternates: { languages: Object.fromEntries(locales.map((x) => [x, `${SITE_URL}/${x}/`])) },
+    url: `${SITE_URL}/b/${l}/`,
+    alternates: { languages: Object.fromEntries(locales.map((x) => [x, `${SITE_URL}/b/${x}/`])) },
   }))
 }

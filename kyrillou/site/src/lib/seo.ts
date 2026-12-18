@@ -13,7 +13,7 @@ export function opticianJsonLd(locale: Locale): object {
     '@type': 'Optician',
     name: SHOP.name,
     description: getDict(locale).metaDescription,
-    url: `${SITE_URL}/${locale}/`,
+    url: `${SITE_URL}/b/${locale}/`,
     telephone: SHOP.phone.replaceAll('\u00a0', ' '),
     address: {
       '@type': 'PostalAddress',

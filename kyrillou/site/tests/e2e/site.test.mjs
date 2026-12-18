@@ -350,6 +350,18 @@ test('B shell: own layout, no site A styles, the main site untouched', async () 
   await page.close()
 })
 
+test("Google is told site B is the main site: both versions' home pages name site B's page, and the shop's details link there", async () => {
+  const page = await browser.newPage()
+  for (const [path, l] of [['/b/el/', 'el'], ['/en/', 'en']]) {
+    await page.goto(`${BASE}${path}`)
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), `${SITE_URL}/b/${l}/`, path)
+    assert.equal(await page.locator('link[rel="alternate"][hreflang="x-default"]').getAttribute('href'), `${SITE_URL}/b/en/`, path)
+    assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), `${SITE_URL}/b/${l}/`, path)
+    assert.equal(JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent()).url, `${SITE_URL}/b/${l}/`, path)
+  }
+  await page.close()
+})
+
 test('B opening: name, Call and Directions in the first phone screen; the bar leaves before the footer; the language switch stays on B', async () => {
   const t = getDict('en')
   const page = await browser.newPage({ viewport: { width: 375, height: 667 } })
