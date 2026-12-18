@@ -54,7 +54,6 @@ html {
 
 body {
   margin: 0;
-  background: var(--ink);
   color: var(--paper);
   font: 400 17px/1.47 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -457,7 +456,6 @@ textarea {
 
 .hero__screen {
   position: relative;
-  background: var(--ink);
 }
 
 .hero__inner {
@@ -524,6 +522,7 @@ textarea {
   position: absolute;
   inset: 0;
   z-index: 2;
+  background: var(--ink);
 }
 
 .motion .hero__inner {
@@ -2724,12 +2723,27 @@ textarea {
 }
 
 /* ---------- The river of light (home page, Beam.jsx) ---------- */
-/* Fixed over the page, under the header, never takes a tap. */
+/* Fixed under the whole page (letters, phones and cards sit on top of it; the page's black is the html's), never
+   takes a tap. Panels the page paints over it (the hero's screen and paper, the Process sheet) carry their own copy
+   between their background and their content: .beam-layer, shown while on screen. */
 .beam {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: -1;
   pointer-events: none;
+}
+
+.beam-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.beam-layer:not(.is-on) {
+  display: none;
 }
 
 .beam svg {
@@ -2740,7 +2754,8 @@ textarea {
 
 /* A soft mist, a deep-blue bed (the band: 8px, 20px from 1000px), a brighter stretch behind the front, and seven
    strands from deep blue to ice, each dashed into streaks. */
-.beam path {
+.beam path,
+.beam-layer path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2820,6 +2835,49 @@ textarea {
   stroke: #f0f9ff;
   stroke-width: 0.5;
   stroke-dasharray: 14px 56px 10px 80px 20px 60px;
+}
+
+/* On the light panels the river runs light (every colour at least 4.5:1 against black), so black letters stay
+   readable on it: a sky-blue bed, strands from blue to white. */
+.beam-layer--light .beam__mist {
+  stroke-opacity: 0.16;
+}
+
+.beam-layer--light .beam__bed {
+  stroke: #4aa3ff;
+}
+
+.beam-layer--light .beam__hot {
+  stroke: #e6f4ff;
+  stroke-opacity: 0.45;
+}
+
+.beam-layer--light .beam__strand--1 {
+  stroke: #1f7fff;
+}
+
+.beam-layer--light .beam__strand--2 {
+  stroke: #3d95ff;
+}
+
+.beam-layer--light .beam__strand--3 {
+  stroke: #5cb8ff;
+}
+
+.beam-layer--light .beam__strand--4 {
+  stroke: #8fd0ff;
+}
+
+.beam-layer--light .beam__strand--5 {
+  stroke: #bfe5ff;
+}
+
+.beam-layer--light .beam__strand--6 {
+  stroke: #e6f4ff;
+}
+
+.beam-layer--light .beam__strand--7 {
+  stroke: #fff;
 }
 
 /* The water flows even when the page is still. The strands are drawn from the front back, so a growing dash offset

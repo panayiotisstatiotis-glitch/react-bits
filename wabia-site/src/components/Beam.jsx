@@ -4,8 +4,9 @@ import { gsap, intro, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js'
 
 // The home page's river of blue light. It leaves the logo, pours down the page as you scroll, its front trailing about
 // two-thirds down the screen, passes behind each section's key element (which lights up as the light reaches it), and
-// ends inside the last "Request a quote". It sits under the header, never takes a tap and never covers text: the
-// route keeps to the side gutters and the gaps between blocks, and the elements it goes through hide it (the mask).
+// ends inside the last "Request a quote". It runs under the whole page, so letters, phones and cards sit on top of it,
+// and never takes a tap; the elements it goes through hide it (the mask). Panels painted over it (the hero's screen and
+// paper, the Process sheet) carry a copy of it between their background and their content (.beam-layer).
 // The route is rebuilt whenever ScrollTrigger re-measures; each point rides on an element's live position.
 // Geometry and timing: beam.js. The look and the flow: styles.css.
 
@@ -52,6 +53,31 @@ export default function Beam() {
       const tip = el.querySelector('.beam__tip');
       const holesGroup = el.querySelector('.beam__holes');
       const svgNS = 'http://www.w3.org/2000/svg';
+
+      // The copies: the river's paths, in a group shifted by where the host sits (the paths are in screen space). The
+      // Process copy is clipped to the sheet as it grows. With reduced motion the hero is plain page: no copies there.
+      const layers = [...document.querySelectorAll('.beam-layer')]
+        .filter(host => !reduceMotion || !host.closest('.hero'))
+        .map(host => {
+          const g = el.querySelector('svg > g').cloneNode(true);
+          g.removeAttribute('mask');
+          const wrap = document.createElementNS(svgNS, 'g');
+          wrap.append(g);
+          host.replaceChildren(wrap);
+          return {
+            host,
+            wrap,
+            paths: ['mist', 'bed', 'hot'].map(c => g.querySelector(`.beam__${c}`)),
+            strands: [...g.querySelectorAll('.beam__strand')],
+            tip: g.querySelector('.beam__tip'),
+            sheet: host.classList.contains('beam-layer--sheet') ? host.previousElementSibling : null,
+            on: false,
+            at: '',
+            d: null,
+            tipAt: '',
+            clip: ''
+          };
+        });
 
       // Rects are read once per frame, after the scenes have moved for it.
       let rects = new Map();
@@ -298,6 +324,21 @@ export default function Beam() {
           const o = r.bottom > 0 && r.top < vh && r.width > 0 ? opacityOf(h) : 0;
           return o ? `${r.left} ${r.top} ${r.width} ${r.height} ${o.toFixed(2)}` : '0 0 0 0 0';
         });
+        // Which copies are on screen (the paper is hidden until the hero zooms out), and where.
+        // (Measured on the panel: a copy that is off is not laid out. Each fills its panel.)
+        const spots = layers.map(l => {
+          const r = rect(l.host.parentElement);
+          const on = r.width > 0 && r.bottom > 0 && r.top < vh && opacityOf(l.host.parentElement) > 0;
+          if (!on || !l.sheet) return { on, r };
+          const sh = rect(l.sheet);
+          const round = parseFloat(getComputedStyle(l.sheet).borderTopLeftRadius) * (sh.width / l.sheet.offsetWidth);
+          const px = v => `${v.toFixed(1)}px`;
+          return {
+            on: sh.bottom > 0 && sh.top < vh,
+            r,
+            clip: `inset(${px(sh.top - r.top)} ${px(r.right - sh.right)} ${px(r.bottom - sh.bottom)} ${px(sh.left - r.left)} round ${px(round || 0)})`
+          };
+        });
         // Points well above the screen are dropped (all but the last), so the river draws only what is near the screen.
         // The strands are measured from the front, so dropping their far end leaves the streaks where they are.
         let cut = 0;
@@ -306,12 +347,12 @@ export default function Beam() {
         const { d, tip: t, tail } = beamPath(near, k - cut, f, { hot: HOT });
 
         if (d !== route.d) {
+          route.strands = STRANDS.map(o => beamPath(near, k - cut, f, { shift: o * route.hw, reverse: true }).d);
+          route.tail = tail;
           mist.setAttribute('d', d);
           bed.setAttribute('d', d);
           hot.setAttribute('d', tail);
-          strands.forEach((s, i) =>
-            s.setAttribute('d', beamPath(near, k - cut, f, { shift: STRANDS[i] * route.hw, reverse: true }).d)
-          );
+          strands.forEach((s, i) => s.setAttribute('d', route.strands[i]));
           route.d = d;
         }
         const tipAt = t && !reduceMotion ? `translate(${t[0].toFixed(1)} ${t[1].toFixed(1)})` : '';
@@ -320,6 +361,26 @@ export default function Beam() {
           tip.style.opacity = tipAt ? 1 : 0;
           route.tip = tipAt;
         }
+        layers.forEach((l, i) => {
+          const { on, r, clip } = spots[i];
+          if (on !== l.on) l.host.classList.toggle('is-on', (l.on = on));
+          if (!on) return;
+          const at = `translate(${(-r.left).toFixed(1)} ${(-r.top).toFixed(1)})`;
+          if (at !== l.at) l.wrap.setAttribute('transform', (l.at = at));
+          if (l.d !== route.d) {
+            l.paths[0].setAttribute('d', route.d);
+            l.paths[1].setAttribute('d', route.d);
+            l.paths[2].setAttribute('d', route.tail);
+            l.strands.forEach((s, j) => s.setAttribute('d', route.strands[j]));
+            l.d = route.d;
+          }
+          if (l.tipAt !== route.tip) {
+            if (route.tip) l.tip.setAttribute('transform', route.tip);
+            l.tip.style.opacity = route.tip ? 1 : 0;
+            l.tipAt = route.tip;
+          }
+          if (clip && clip !== l.clip) l.host.style.clipPath = l.clip = clip;
+        });
         lits.forEach(({ els }, i) => {
           if (route.on[i] === lit[i]) return;
           route.on[i] = lit[i];
@@ -404,6 +465,11 @@ export default function Beam() {
         ScrollTrigger.removeEventListener('refresh', rebuild);
         gsap.ticker.remove(frame);
         removeEventListener('resize', rebuild);
+        layers.forEach(({ host }) => {
+          host.replaceChildren();
+          host.classList.remove('is-on');
+          host.style.clipPath = '';
+        });
       };
     },
     { scope: root }

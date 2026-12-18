@@ -77,6 +77,7 @@ export default function Hero() {
       <div className="hero__track">
         <div ref={stageRef} className="hero__stage">
           <div className="hero__paper" aria-hidden="true">
+            <svg className="beam-layer beam-layer--light" />
             <div className="hero__caption">
               <p className="hero__caption-text">Built for the phone in your customer’s hand.</p>
             </div>
@@ -123,6 +124,7 @@ export default function Hero() {
           </div>
 
           <div className="hero__screen">
+            <svg className="beam-layer" aria-hidden="true" />
             <div className="hero__inner wrap">
               <div className="hero__text">
                 <h1 id="hero-title" className="hero__title">

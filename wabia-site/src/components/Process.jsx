@@ -143,6 +143,7 @@ export default function Process() {
       <div className="process__track">
         <div className="process__stage">
           <div className="process__sheet" aria-hidden="true" />
+          <svg className="beam-layer beam-layer--light beam-layer--sheet" aria-hidden="true" />
           <div className="wrap process__inner">
             <div className="process__head">
               <p className="eyebrow">Process</p>
