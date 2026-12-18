@@ -2766,6 +2766,7 @@ textarea {
 /* Strands, deepest and slowest first. Uneven streaks (each pattern is 240px long) overlap into moving water. */
 .beam__strand--1 {
   --flow: 4s;
+  --steps: 120;
   stroke: #0a3ac4;
   stroke-width: 2;
   stroke-opacity: 0.9;
@@ -2774,6 +2775,7 @@ textarea {
 
 .beam__strand--2 {
   --flow: 3.2s;
+  --steps: 96;
   stroke: #0a5ff0;
   stroke-width: 1.8;
   stroke-opacity: 0.9;
@@ -2782,6 +2784,7 @@ textarea {
 
 .beam__strand--3 {
   --flow: 2.5s;
+  --steps: 75;
   stroke: #0a84ff;
   stroke-width: 1.4;
   stroke-dasharray: 112px 18px 66px 44px;
@@ -2789,6 +2792,7 @@ textarea {
 
 .beam__strand--4 {
   --flow: 2s;
+  --steps: 60;
   stroke: #2997ff;
   stroke-width: 1.2;
   stroke-dasharray: 36px 24px 84px 18px 50px 28px;
@@ -2796,6 +2800,7 @@ textarea {
 
 .beam__strand--5 {
   --flow: 1.6s;
+  --steps: 48;
   stroke: #5cb8ff;
   stroke-width: 1;
   stroke-dasharray: 92px 28px 58px 62px;
@@ -2803,22 +2808,26 @@ textarea {
 
 .beam__strand--6 {
   --flow: 1.2s;
+  --steps: 36;
   stroke: #a6dcff;
   stroke-width: 0.7;
   stroke-dasharray: 26px 34px 16px 44px 32px 88px;
 }
 
 .beam__strand--7 {
-  --flow: 0.95s;
+  --flow: 1s;
+  --steps: 30;
   stroke: #f0f9ff;
   stroke-width: 0.5;
   stroke-dasharray: 14px 56px 10px 80px 20px 60px;
 }
 
 /* The water flows even when the page is still. The strands are drawn from the front back, so a growing dash offset
-   carries the streaks toward the front; every pattern is 240px long, so one keyframe loops each at its own speed. */
+   carries the streaks toward the front; every pattern is 240px long, so one keyframe loops each at its own speed.
+   On the narrow route (phones) it moves 30 times a second (--steps = seconds × 30), which halves what the constant
+   flow costs a battery; from 1000px it runs smooth. */
 .motion .beam__strand {
-  animation: beam-flow var(--flow) linear infinite;
+  animation: beam-flow var(--flow) steps(var(--steps)) infinite;
 }
 
 @keyframes beam-flow {
@@ -2868,6 +2877,10 @@ textarea {
 
   .beam__strand--7 {
     stroke-width: 1.1;
+  }
+
+  .motion .beam__strand {
+    animation-timing-function: linear;
   }
 
   .beam__head {
