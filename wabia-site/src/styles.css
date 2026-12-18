@@ -2738,8 +2738,8 @@ textarea {
   height: 100%;
 }
 
-/* A soft mist, a deep-blue bed (the band: 8px, 20px from 1000px), a brighter stretch behind the front, and five
-   strands from royal blue to ice, each dashed into streaks. */
+/* A soft mist, a deep-blue bed (the band: 8px, 20px from 1000px), a brighter stretch behind the front, and seven
+   strands from deep blue to ice, each dashed into streaks. */
 .beam path {
   fill: none;
   stroke-linecap: round;
