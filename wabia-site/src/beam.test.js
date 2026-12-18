@@ -153,15 +153,17 @@ test('beamPath can draw the line from the tip back to the start', () => {
   assert.equal(d, 'M50 100L14 100Q0 100 0 86L0 0');
 });
 
-test('beamPath shifts the line sideways, mitred at corners', () => {
+test('beamPath shifts the line sideways, mitred at corners, with corners parallel to the unshifted one', () => {
   const pts = [
     [0, 0],
     [0, 100],
     [100, 100]
   ];
-  // 4px to the right of the direction of travel: left of a line going down, below one going right.
-  assert.equal(beamPath(pts, 2, 0, { shift: 4 }).d, 'M-4 0L-4 90Q-4 104 10 104L100 104');
-  assert.equal(beamPath(pts, 2, 0, { shift: -4 }).d, 'M4 0L4 82Q4 96 18 96L100 96');
+  // 4px to the right of the direction of travel: left of a line going down, below one going right. The unshifted
+  // corner runs from (0, 86) to (14, 100); the outer strand turns wider (18px) and the inner one tighter (10px), so
+  // both leave and rejoin the straight parts level with it.
+  assert.equal(beamPath(pts, 2, 0, { shift: 4 }).d, 'M-4 0L-4 86Q-4 104 14 104L100 104');
+  assert.equal(beamPath(pts, 2, 0, { shift: -4 }).d, 'M4 0L4 86Q4 96 14 96L100 96');
 });
 
 test('spreadAt caps how early a run starts and how late it ends, so the tip stays on screen', () => {

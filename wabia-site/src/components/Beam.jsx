@@ -2,15 +2,18 @@ import { useRef } from 'react';
 import { beamPath, progressAt, spreadAt, tEnter } from '../beam.js';
 import { gsap, intro, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js';
 
-// The home page's line of blue light. It leaves the logo, runs down the page as you scroll, its tip trailing about
+// The home page's river of blue light. It leaves the logo, pours down the page as you scroll, its front trailing about
 // two-thirds down the screen, passes behind each section's key element (which lights up as the light reaches it), and
-// ends inside the last "Request a quote". It sits under the header, never takes a tap and never crosses text: the
+// ends inside the last "Request a quote". It sits under the header, never takes a tap and never covers text: the
 // route keeps to the side gutters and the gaps between blocks, and the elements it goes through hide it (the mask).
 // The route is rebuilt whenever ScrollTrigger re-measures; each point rides on an element's live position.
-// Geometry and timing: beam.js.
+// Geometry and timing: beam.js. The look and the flow: styles.css.
 
 const WIDE = 1000; // the scenes' breakpoint
 const HOT = 140; // the bright stretch behind the tip, px
+// The river's strands, deep blue to ice (styles.css), each this far to the side of the centre, in half-widths of the
+// band. They are drawn from the front back, so their streaks keep pace with the front as it moves.
+const STRANDS = [-0.6, 0.55, -0.25, 0.3, 0, -0.08, 0.12];
 
 // Offset of el inside ancestor, ignoring transforms (and the stage's own sticky shift).
 function offIn(el, ancestor) {
@@ -44,7 +47,8 @@ export default function Beam() {
   useGSAP(
     () => {
       const el = root.current;
-      const [glow, core, hot] = ['glow', 'core', 'hot'].map(c => el.querySelector(`.beam__${c}`));
+      const [mist, bed, hot] = ['mist', 'bed', 'hot'].map(c => el.querySelector(`.beam__${c}`));
+      const strands = [...el.querySelectorAll('.beam__strand')];
       const tip = el.querySelector('.beam__tip');
       const holesGroup = el.querySelector('.beam__holes');
       const svgNS = 'http://www.w3.org/2000/svg';
@@ -244,7 +248,9 @@ export default function Beam() {
 
         el.dataset.route = innerWidth >= WIDE ? 'wide' : 'narrow';
         el.dataset.end = nodes.length - 1;
-        return { nodes, ats, lits, holes, on: lits.map(() => null), d: null, tip: '', progress: '' };
+        // The band's half-width (its CSS width follows the same breakpoint), for the strands' places across it.
+        const hw = parseFloat(getComputedStyle(bed).strokeWidth) / 2;
+        return { nodes, ats, lits, holes, hw, on: lits.map(() => null), d: null, tip: '', progress: '' };
       };
 
       let route = null;
@@ -295,9 +301,12 @@ export default function Beam() {
         const { d, tip: t, tail } = beamPath(pts, k, f, { hot: HOT });
 
         if (d !== route.d) {
-          glow.setAttribute('d', d);
-          core.setAttribute('d', d);
+          mist.setAttribute('d', d);
+          bed.setAttribute('d', d);
           hot.setAttribute('d', tail);
+          strands.forEach((s, i) =>
+            s.setAttribute('d', beamPath(pts, k, f, { shift: STRANDS[i] * route.hw, reverse: true }).d)
+          );
           route.d = d;
         }
         const tipAt = t && !reduceMotion ? `translate(${t[0].toFixed(1)} ${t[1].toFixed(1)})` : '';
@@ -405,17 +414,28 @@ export default function Beam() {
               <g className="beam__holes" fill="#000" />
             </mask>
             <radialGradient id="beam-halo">
-              <stop offset="0" stopColor="#2997ff" stopOpacity="0.6" />
+              <stop offset="0" stopColor="#2997ff" stopOpacity="0.5" />
+              <stop offset="1" stopColor="#2997ff" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="beam-glint">
+              <stop offset="0" stopColor="#f2faff" />
+              <stop offset="0.45" stopColor="#8fd0ff" stopOpacity="0.7" />
               <stop offset="1" stopColor="#2997ff" stopOpacity="0" />
             </radialGradient>
           </defs>
           <g mask="url(#beam-mask)">
-            <path className="beam__glow" />
-            <path className="beam__core" />
+            <path className="beam__mist" />
+            <path className="beam__bed" />
             <path className="beam__hot" />
+            {STRANDS.map((o, i) => (
+              <path key={o} className={`beam__strand beam__strand--${i + 1}`} />
+            ))}
             <g className="beam__tip">
-              <circle r="16" fill="url(#beam-halo)" />
-              <circle r="2.5" fill="#fff" />
+              <g className="beam__head">
+                <circle r="34" fill="url(#beam-halo)" />
+                <circle r="11" fill="url(#beam-glint)" />
+                <circle r="3.5" fill="#fff" />
+              </g>
             </g>
           </g>
         </svg>

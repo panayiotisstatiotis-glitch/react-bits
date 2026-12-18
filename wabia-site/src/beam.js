@@ -71,7 +71,9 @@ export function beamPath(points, k, f, { r = 14, hot = 0, shift = 0, reverse = f
     }
     const lin = dist(pts[i - 1], p);
     const lout = dist(p, next);
-    const rc = Math.min(r, lin / 2, lout / 2);
+    // A shifted line turns on a wider or tighter radius (outside or inside of the turn), so it stays parallel.
+    const turn = ((p[0] - pts[i - 1][0]) * (next[1] - p[1]) - (p[1] - pts[i - 1][1]) * (next[0] - p[0])) / (lin * lout);
+    const rc = Math.min(Math.max(r - shift * turn, 0), lin / 2, lout / 2);
     const a = lerp(p, pts[i - 1], rc / lin);
     const b = lerp(p, next, rc / lout);
     parts.push({ to: a, len: dist(at, a) });
