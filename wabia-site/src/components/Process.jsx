@@ -57,8 +57,8 @@ export default function Process() {
       riseTitle('.process__title', 'top 80%');
 
       // Wide: the stage holds while the strip brings each step to the centre, where it lights up; the van waits there,
-      // wheels turning as the road rolls under it, and the blue light (Beam) is the road it has driven. Narrow: the
-      // cards rise in as they arrive and the van rides down the line with the light. Start states live in CSS.
+      // wheels turning as the road rolls under it, across the river of light. Narrow: the cards rise in as they
+      // arrive and the van rides down the line. Start states live in CSS.
       gsap
         .matchMedia(rootRef.current)
         .add({ wide: '(min-width: 1000px)', narrow: '(max-width: 999px)' }, ({ conditions }) => {
@@ -113,7 +113,7 @@ export default function Process() {
             defaults: { ease: 'none' },
             scrollTrigger: { trigger: '.tl', start: 'top 70%', end: 'bottom 75%', scrub: 0.5 }
           });
-          // The van rides down the line, its middle on the light's tip (two-thirds down the screen), lagging like it.
+          // The van rides down the line, its middle two-thirds down the screen, lagging the scroll a little.
           const road = rootRef.current.querySelector('.tl__steps');
           const ride = { trigger: road, start: 'top 66%', end: 'bottom 66%', scrub: 0.5, invalidateOnRefresh: true };
           gsap.to('.pboard__van', { y: () => road.offsetHeight, ease: 'none', scrollTrigger: ride });

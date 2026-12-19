@@ -2723,8 +2723,8 @@ textarea {
 }
 
 /* ---------- The river of light (home page, Beam.jsx) ---------- */
-/* Fixed under the whole page (letters, phones and cards sit on top of it; the page's black is the html's), never
-   takes a tap. Panels the page paints over it (the hero's screen and paper, the Process sheet) carry their own copy
+/* Fixed under the whole page (letters, phones and cards sit on top of it; the page's black is the html's), moved
+   with the scroll by Beam.jsx, never takes a tap. Panels the page paints over it (the hero's screen and paper, the Process sheet) carry their own copy
    between their background and their content: .beam-layer, shown while on screen. */
 .beam {
   position: fixed;
@@ -2752,8 +2752,8 @@ textarea {
   height: 100%;
 }
 
-/* A soft mist, a deep-blue bed (the band: 18px, 48px from 1000px), a brighter stretch behind the front, and seven
-   strands from deep blue to ice, each dashed into streaks. */
+/* Half the window wide: a soft mist past its banks, a deep-blue bed with a brighter middle, and seven strands from
+   deep blue to ice, each dashed into streaks. Every width is a share of the window, so phones get the same river. */
 .beam path,
 .beam-layer path {
   fill: none;
@@ -2763,77 +2763,78 @@ textarea {
 
 .beam__mist {
   stroke: #0a84ff;
-  stroke-width: 36;
-  stroke-opacity: 0.12;
+  stroke-width: 64vw;
+  stroke-opacity: 0.1;
 }
 
 .beam__bed {
   stroke: #061c66;
-  stroke-width: 18;
+  stroke-width: 50vw;
 }
 
-.beam__hot {
-  stroke: #2f8cff;
-  stroke-width: 18;
-  stroke-opacity: 0.3;
+.beam__core {
+  stroke: #0a3ac4;
+  stroke-width: 30vw;
+  stroke-opacity: 0.45;
 }
 
-/* Strands, deepest and slowest first. Uneven streaks (each pattern is 240px long) overlap into moving water. */
+/* Strands, deepest and slowest first. Uneven streaks (each pattern is 240px long, Beam.jsx PERIOD) with gaps wider
+   than the strand, so its round ends leave streaks rather than a solid line. */
 .beam__strand--1 {
   --flow: 4s;
   --steps: 120;
   stroke: #0a3ac4;
-  stroke-width: 4.5;
+  stroke-width: 1.6vw;
   stroke-opacity: 0.9;
-  stroke-dasharray: 72px 12px 44px 20px 62px 30px;
+  stroke-dasharray: 56px 44px 38px 48px 20px 34px;
 }
 
 .beam__strand--2 {
   --flow: 3.2s;
   --steps: 96;
   stroke: #0a5ff0;
-  stroke-width: 4;
+  stroke-width: 1.4vw;
   stroke-opacity: 0.9;
-  stroke-dasharray: 48px 16px 96px 14px 40px 26px;
+  stroke-dasharray: 40px 40px 84px 36px 12px 28px;
 }
 
 .beam__strand--3 {
   --flow: 2.5s;
   --steps: 75;
   stroke: #0a84ff;
-  stroke-width: 3.2;
-  stroke-dasharray: 112px 18px 66px 44px;
+  stroke-width: 1.15vw;
+  stroke-dasharray: 96px 34px 50px 60px;
 }
 
 .beam__strand--4 {
   --flow: 2s;
   --steps: 60;
   stroke: #2997ff;
-  stroke-width: 2.7;
-  stroke-dasharray: 36px 24px 84px 18px 50px 28px;
+  stroke-width: 0.95vw;
+  stroke-dasharray: 30px 36px 70px 30px 42px 32px;
 }
 
 .beam__strand--5 {
   --flow: 1.6s;
   --steps: 48;
   stroke: #5cb8ff;
-  stroke-width: 2.25;
-  stroke-dasharray: 92px 28px 58px 62px;
+  stroke-width: 0.75vw;
+  stroke-dasharray: 80px 40px 44px 76px;
 }
 
 .beam__strand--6 {
   --flow: 1.2s;
   --steps: 36;
   stroke: #a6dcff;
-  stroke-width: 1.6;
-  stroke-dasharray: 26px 34px 16px 44px 32px 88px;
+  stroke-width: 0.5vw;
+  stroke-dasharray: 24px 40px 14px 50px 28px 84px;
 }
 
 .beam__strand--7 {
   --flow: 1s;
   --steps: 30;
   stroke: #f0f9ff;
-  stroke-width: 1.1;
+  stroke-width: 0.3vw;
   stroke-dasharray: 14px 56px 10px 80px 20px 60px;
 }
 
@@ -2847,9 +2848,9 @@ textarea {
   stroke: #4aa3ff;
 }
 
-.beam-layer--light .beam__hot {
+.beam-layer--light .beam__core {
   stroke: #e6f4ff;
-  stroke-opacity: 0.45;
+  stroke-opacity: 0.35;
 }
 
 .beam-layer--light .beam__strand--1 {
@@ -2880,73 +2881,40 @@ textarea {
   stroke: #fff;
 }
 
-/* The water flows even when the page is still. The strands are drawn from the front back, so a growing dash offset
-   carries the streaks toward the front; every pattern is 240px long, so one keyframe loops each at its own speed.
-   On the narrow route (phones) it moves 30 times a second (--steps = seconds × 30), which halves what the constant
-   flow costs a battery; from 1000px it runs smooth. */
+/* The water flows down the page even when it is still. The strands are drawn from the top down, so a shrinking dash
+   offset carries the streaks down; every pattern is 240px long, so one keyframe loops each at its own speed. Below
+   1000px (phones) it moves 30 times a second (--steps = seconds × 30), which halves what the constant flow costs a
+   battery; from 1000px it runs smooth. */
 .motion .beam__strand {
   animation: beam-flow var(--flow) steps(var(--steps)) infinite;
 }
 
 @keyframes beam-flow {
   to {
-    stroke-dashoffset: 240px;
+    stroke-dashoffset: -240px;
   }
-}
-
-/* The front: a white-blue point in a soft halo, sized to the band. */
-.beam__head {
-  transform: scale(0.8);
 }
 
 @media (min-width: 1000px) {
-  .beam__mist {
-    stroke-width: 106;
-  }
-
-  .beam__bed,
-  .beam__hot {
-    stroke-width: 48;
-  }
-
-  .beam__strand--1 {
-    stroke-width: 12;
-  }
-
-  .beam__strand--2 {
-    stroke-width: 10.8;
-  }
-
-  .beam__strand--3 {
-    stroke-width: 8.4;
-  }
-
-  .beam__strand--4 {
-    stroke-width: 7.2;
-  }
-
-  .beam__strand--5 {
-    stroke-width: 5.8;
-  }
-
-  .beam__strand--6 {
-    stroke-width: 3.8;
-  }
-
-  .beam__strand--7 {
-    stroke-width: 2.6;
-  }
-
   .motion .beam__strand {
     animation-timing-function: linear;
   }
-
-  .beam__head {
-    transform: scale(1.6);
-  }
 }
 
-/* Lit: once the light reaches a key element it keeps a thin blue rim and a soft glow. */
+/* Over the river, light text on the home page keeps a soft dark glow so it stays sharp on a bright streak. Black text
+   on the light panels and phone screens, and the buttons, need none. */
+body:not([data-page]) main,
+body:not([data-page]) .footer {
+  text-shadow:
+    0 0 2px rgb(0 0 0 / 0.5),
+    0 0 16px rgb(0 0 0 / 0.5);
+}
+
+body:not([data-page]) :is(.hero__paper, .callout, .phone, .process, .btn) {
+  text-shadow: none;
+}
+
+/* Lit: while a key element is on screen it keeps a thin blue rim and a soft glow. */
 .motion .hero__phone,
 .search,
 .concept__device .phone,
