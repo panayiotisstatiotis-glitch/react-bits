@@ -179,6 +179,7 @@ textarea {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none; /* no link preview on a long press: it is a button */
   transition:
     transform 100ms ease-out,
     background-color 200ms ease,
@@ -2259,6 +2260,10 @@ textarea {
   margin: 4px 0 0;
   cursor: pointer;
   list-style: none;
+  /* A control, not text: acts on the first tap, and a long press never selects its label. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .more > summary::-webkit-details-marker {
@@ -2306,8 +2311,11 @@ textarea {
   transform: rotate(0deg);
 }
 
-.more > summary:hover .more__sign {
-  background: var(--accent-tint);
+/* Only with a mouse: on a phone a tap would leave the hover on. */
+@media (hover: hover) and (pointer: fine) {
+  .more > summary:hover .more__sign {
+    background: var(--accent-tint);
+  }
 }
 
 .more > summary:focus-visible {
@@ -2350,6 +2358,9 @@ textarea {
   position: relative;
   display: inline-flex;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .chip input {
