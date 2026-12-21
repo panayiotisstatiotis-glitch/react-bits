@@ -2763,30 +2763,29 @@ textarea {
   height: 100%;
 }
 
-/* Half the window wide: a soft mist past its banks, a deep-blue bed with a brighter middle, and seven strands from
-   deep blue to ice, each dashed into streaks. Every width is a share of the window, so phones get the same river. */
-.beam path,
-.beam-layer path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
+/* Half the window wide where it runs free, narrower where it squeezes behind a key element (Beam.jsx draws the banks):
+   a soft mist past its banks, a deep-blue bed with a brighter middle, and seven strands from deep blue to ice, each
+   dashed into streaks, weaving across one another so their blues mix. Strand widths are shares of the window. */
 .beam__mist {
-  stroke: #0a84ff;
-  stroke-width: 64vw;
-  stroke-opacity: 0.1;
+  fill: #0a84ff;
+  fill-opacity: 0.1;
 }
 
 .beam__bed {
-  stroke: #061c66;
-  stroke-width: 50vw;
+  fill: #061c66;
 }
 
 .beam__core {
-  stroke: #0a3ac4;
-  stroke-width: 30vw;
-  stroke-opacity: 0.45;
+  fill: #0a3ac4;
+  fill-opacity: 0.45;
+}
+
+/* A little see-through, so where strands cross their blues mix. */
+.beam__strand {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0.8;
 }
 
 /* Strands, deepest and slowest first. Uneven streaks (each pattern is 240px long, Beam.jsx PERIOD) with gaps wider
@@ -2796,7 +2795,6 @@ textarea {
   --steps: 120;
   stroke: #0a3ac4;
   stroke-width: 1.6vw;
-  stroke-opacity: 0.9;
   stroke-dasharray: 56px 44px 38px 48px 20px 34px;
 }
 
@@ -2805,7 +2803,6 @@ textarea {
   --steps: 96;
   stroke: #0a5ff0;
   stroke-width: 1.4vw;
-  stroke-opacity: 0.9;
   stroke-dasharray: 40px 40px 84px 36px 12px 28px;
 }
 
@@ -2852,16 +2849,16 @@ textarea {
 /* On the light panels the river runs light (every colour at least 4.5:1 against black), so black letters stay
    readable on it: a sky-blue bed, strands from blue to white. */
 .beam-layer--light .beam__mist {
-  stroke-opacity: 0.16;
+  fill-opacity: 0.16;
 }
 
 .beam-layer--light .beam__bed {
-  stroke: #4aa3ff;
+  fill: #4aa3ff;
 }
 
 .beam-layer--light .beam__core {
-  stroke: #e6f4ff;
-  stroke-opacity: 0.35;
+  fill: #e6f4ff;
+  fill-opacity: 0.35;
 }
 
 .beam-layer--light .beam__strand--1 {

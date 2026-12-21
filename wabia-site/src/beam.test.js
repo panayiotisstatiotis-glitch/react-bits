@@ -177,3 +177,37 @@ test('weave stays within 0.85, and every strand crosses to the other bank and ov
         assert.ok(rows.some(r => r[a] > r[b]) && rows.some(r => r[a] < r[b]), `strands ${a} and ${b} cross`);
   }
 });
+
+// The search card, a little below the van-sized element and within its reach.
+const NEXT = { top: 1740, bottom: 2080, cx: 1117, half: 258, s: 1, reach: 900 };
+
+test("inside an element's rows its own centre and width win, even with another element within reach", () => {
+  const [x, h] = squeeze(300, 360, 1020, [VAN, NEXT]);
+  assert.ok(Math.abs(x - 720) < 0.5 && Math.abs(h - 32.4) < 0.5, `${x} ${h}`);
+});
+
+test('between two elements the river runs from one to the other with no kink', () => {
+  const at = y => squeeze(300, 360, y, [VAN, NEXT]);
+  for (let y = 1041; y < 1740; y++) {
+    const [a, b, c] = [at(y - 1), at(y), at(y + 1)];
+    assert.ok(b[0] >= 300 - 1e-9 && b[0] <= 1117 + 1e-9, `x ${b[0]} at ${y}`);
+    assert.ok(Math.abs(a[0] - 2 * b[0] + c[0]) <= 0.1 && Math.abs(a[1] - 2 * b[1] + c[1]) <= 0.1, `kink at ${y}`);
+  }
+});
+
+test('between two elements the river crosses over evenly, at most 2.4 times the average slope', () => {
+  const at = y => squeeze(300, 360, y, [VAN, NEXT])[0];
+  let steepest = 0;
+  for (let y = 1041; y < 1740; y++) steepest = Math.max(steepest, Math.abs(at(y + 1) - at(y)));
+  assert.ok(steepest <= (2.4 * (1117 - 720)) / (1740 - 1040), `steepest ${steepest}`);
+});
+
+test('strands drift across the river gently, like water: at most half their room per 100 px down the page', () => {
+  for (const wave of [2592, 1055]) {
+    for (let j = 0; j < 7; j++) {
+      for (let y = 0; y <= 3 * wave; y += 10) {
+        assert.ok(Math.abs(weave(y + 100, j, wave) - weave(y, j, wave)) <= 0.5, `strand ${j} at ${y} (wave ${wave})`);
+      }
+    }
+  }
+});

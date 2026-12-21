@@ -1,20 +1,23 @@
 import { useRef } from 'react';
-import { lengths, meander, shifted, sliceFrom } from '../beam.js';
+import { band, lengths, meander, reachFor, slant, sliceFrom, squeeze, swing, weave } from '../beam.js';
 import { gsap, intro, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js';
 
 // The home page's river of blue light: a band half the window wide that meanders down the whole page from under the
-// logo, sweeping from one side to the other in long S-bends and flowing all the time. It runs under the page, so
-// letters, phones and cards sit on top of it, and never takes a tap; the key elements hide it where they cover it
-// (the mask) and light up while they are on screen. Panels painted over it (the hero's screen and paper, the Process
-// sheet) carry a copy of it between their background and their content (.beam-layer).
-// Its lines are worked out once per layout, in page coordinates (beam.js meander); each frame draws the stretch near
-// the screen, re-cut every 240px of scroll, and moves it with the page. The look and the flow: styles.css.
+// logo, sweeping from one side to the other in long S-bends and flowing all the time. Where it reaches a key element
+// (the phones, the search card, the van or its road, the picked plans, the last button) it narrows to fit, runs on
+// the element's centre behind it, and opens out again (beam.js squeeze); seven strands weave across it from bank to
+// bank, so its blues mix. It runs under the page, so letters, phones and cards sit on top of it, and never takes a
+// tap; the key elements hide it where they cover it (the mask) and light up while they are on screen. Panels painted
+// over it (the hero's screen and paper, the Process sheet) carry a copy of it between their background and their
+// content (.beam-layer).
+// Its meander is worked out once per layout, in page coordinates; each frame draws the stretch near the screen, cut
+// every 240px of scroll and narrowed where the key elements are now (re-drawn only when the cut or an element moves),
+// and moves it with the page. The look and the flow: styles.css.
 
-const STEP = 6; // px down the page between the river's points
-const PERIOD = 240; // every strand's dash pattern is this long (styles.css); the drawn stretch is re-cut this often
-// The strands, deep blue to ice (styles.css), each this far to the side of the centre, in half-widths of the band:
-// the deep ones near the banks, the bright ones down the middle, where a river runs fastest.
-const STRANDS = [-0.72, 0.64, -0.42, 0.36, -0.14, 0.18, 0.02];
+const STEP = 6; // px down the page between the river's rows
+const PERIOD = 240; // every strand's dash pattern is this long (styles.css); the drawn stretch is cut this often
+const BANDS = [1.28, 1, 0.6]; // mist, bed and core: their widths as shares of the river's
+const WIDEN = 1.3; // the narrowing reaches this much further than the pull (beam.js squeeze)
 
 // How visible el is: its opacity times its ancestors'.
 function opacityOf(el) {
@@ -27,6 +30,11 @@ function opacityOf(el) {
   return o > 0.01 ? o : 0;
 }
 
+// Key elements are measured to the half pixel and to the percent of how much they show, and the river is drawn from
+// those values: it is drawn again only when one of them changes, and then exactly as they say.
+const halfPx = v => Math.round(v * 2) / 2;
+const gorgeKey = g => `${g.top} ${g.bottom} ${g.cx} ${g.half} ${g.s}`;
+
 export default function Beam() {
   const root = useRef(null);
 
@@ -34,7 +42,7 @@ export default function Beam() {
     () => {
       const el = root.current;
       const flow = el.querySelector('.beam__flow');
-      const [mist, bed, core] = ['mist', 'bed', 'core'].map(c => flow.querySelector(`.beam__${c}`));
+      const bands = ['mist', 'bed', 'core'].map(c => flow.querySelector(`.beam__${c}`));
       const strands = [...flow.querySelectorAll('.beam__strand')];
       const holesGroup = el.querySelector('.beam__holes');
       const svgNS = 'http://www.w3.org/2000/svg';
@@ -54,12 +62,12 @@ export default function Beam() {
           return {
             host,
             wrap,
-            paths: ['mist', 'bed', 'core'].map(c => g.querySelector(`.beam__${c}`)),
+            bands: ['mist', 'bed', 'core'].map(c => g.querySelector(`.beam__${c}`)),
             strands: [...g.querySelectorAll('.beam__strand')],
             sheet: host.classList.contains('beam-layer--sheet') ? host.previousElementSibling : null,
             on: false,
             at: '',
-            d: null,
+            key: null,
             clip: ''
           };
         });
@@ -76,16 +84,60 @@ export default function Beam() {
         const $ = s => document.querySelector(s);
         const $$ = s => [...document.querySelectorAll(s)];
         const W = document.documentElement.clientWidth;
-        // The band's half-width (its CSS width is half the window), and how far past the page (and the screen) to
-        // draw: a bend's band reaches that far out from its centre line.
-        const hw = parseFloat(getComputedStyle(bed).strokeWidth) / 2;
-        const pad = hw + 80;
-        const centre = meander(W, innerHeight, -pad, document.documentElement.scrollHeight + pad, STEP);
-        const lines = STRANDS.map(o => {
-          const pts = shifted(centre, o * hw);
-          return { pts, cum: lengths(pts) };
-        });
-        // The key elements light up while on screen; these hide the river where they cover it, as visible as they are.
+        const vh = innerHeight;
+        // The river's half-width (it is half the window wide), and how far past the page (and the screen) to draw:
+        // a bend's mist reaches that far out from its centre line.
+        const hw = W / 4;
+        const pad = BANDS[0] * hw + 80;
+        const rows = meander(W, vh, -pad, document.documentElement.scrollHeight + pad, STEP);
+        const xs = rows.map(p => p[0]);
+        const ys = rows.map(p => p[1]);
+        const last = rows.length - 1;
+        const wave = swing(W, vh);
+        const widths = strands.map(s => parseFloat(getComputedStyle(s).strokeWidth) || 0);
+
+        // The river's centre, half-width and slant at rows r0 - 1 .. r1 + 1 (index r - r0 + 1), narrowed into pulls.
+        const shape = (r0, r1, pulls) => {
+          const X = [];
+          const H = [];
+          for (let r = r0 - 1; r <= r1 + 1; r++) {
+            const q = Math.min(Math.max(r, 0), last);
+            const [x, h] = squeeze(xs[q], hw, ys[q], pulls);
+            X.push(x);
+            H.push(h);
+          }
+          return { X, H, K: X.map((_, i) => slant(X, i, STEP)) };
+        };
+        // Strand j at rows r0..r1 of their shape: weaving across the room the river gives it.
+        const strandPts = (j, r0, r1, { X, H, K }) => {
+          const pts = [];
+          for (let r = r0; r <= r1; r++) {
+            const i = r - r0 + 1;
+            pts.push([X[i] + weave(ys[r], j, wave) * Math.max(H[i] - widths[j] / 2 - 1, 0) * K[i], ys[r]]);
+          }
+          return pts;
+        };
+        // Where the river runs free: how far along each strand every row is. Each strand's dash pattern is laid
+        // along these (plus whatever the narrowings above have added), so its streaks keep their place on the river
+        // wherever the drawn stretch starts.
+        const free = shape(0, last, []);
+        const cums = strands.map((_, j) => lengths(strandPts(j, 0, last, free)));
+
+        // The key elements the river narrows into (on narrow screens the van's road: its x, the steps' rows). They
+        // light up while on screen; these hide the river where they cover it, as visible as they are.
+        const road = matchMedia('(min-width: 1000px)').matches ? null : $('.tl__steps');
+        const keys = [
+          [$('.hero__phone')],
+          [$('.search')],
+          $$('.concept__device .phone'),
+          [$('.van')],
+          [$('#pricing .ticket--featured')],
+          [$('#shops .shop--popular')],
+          [$('.footer__cta .btn')]
+        ]
+          .map(els => els.filter(Boolean))
+          .filter(els => els.length)
+          .map(els => ({ els, road: road && els[0].matches('.van') ? road : null }));
         const lits = [
           [$('.hero__phone')],
           [$('.search')],
@@ -114,15 +166,21 @@ export default function Beam() {
           return { el: h, r, last: '' };
         });
         return {
-          centre,
-          lines,
-          pad,
+          xs,
+          ys,
+          last,
           hw,
+          pad,
+          cums,
+          shape,
+          strandPts,
+          keys,
           lits,
           holes,
+          excess: new Map(),
           on: lits.map(() => null),
-          cut: '',
-          d: '',
+          key: '',
+          d: [],
           strands: [],
           at: '',
           y: ''
@@ -144,6 +202,23 @@ export default function Beam() {
       // After the opening ring lands, the river pours down the screen from the top (pour 0 → 1).
       const draw = { v: intro.plays ? 0 : 1 };
 
+      // How much longer each strand runs through a group of narrowings than it would run free: through all of it, or
+      // down to row end. Cached (a few dozen at most): a group only changes while its elements move.
+      const excessOf = (c, end) => {
+        const { last, pad, cums, shape, strandPts } = river;
+        const r0 = Math.max(0, Math.floor((c.from + pad) / STEP) - 1);
+        const r1 = end ?? Math.min(last, Math.ceil((c.to + pad) / STEP) + 1);
+        const key = `${c.gs.map(gorgeKey).join('|')} ${r1}`;
+        let e = river.excess.get(key);
+        if (!e) {
+          const s = shape(r0, r1, c.gs);
+          e = cums.map((cum, j) => lengths(strandPts(j, r0, r1, s)).at(-1) - (cum[r1] - cum[r0]));
+          if (river.excess.size > 48) river.excess.clear();
+          river.excess.set(key, e);
+        }
+        return e;
+      };
+
       const frame = () => {
         if (!river) return;
         const now = performance.now();
@@ -155,7 +230,7 @@ export default function Beam() {
           since = now;
         } else if (now - since > 3000) return;
         rects = new Map();
-        const { centre, lines, pad, hw, lits, holes } = river;
+        const { xs, ys, last, hw, pad, cums, shape, strandPts, keys, lits, holes } = river;
         // Read everything first, then write.
         const lit = lits.map(els =>
           els.some(e => {
@@ -183,35 +258,114 @@ export default function Beam() {
             clip: `inset(${px(sh.top - r.top)} ${px(r.right - sh.right)} ${px(r.bottom - sh.bottom)} ${px(sh.left - r.left)} round ${px(round || 0)})`
           };
         });
+        // The key elements where they are now, in page px, each counting as much as it shows (a group: its most
+        // visible member's box, all its members' opacity), and how far above and below them the river eases in.
+        const gorges = [];
+        for (const { els, road } of keys) {
+          const os = els.map(e => (rect(e).width > 0 ? opacityOf(e) : 0));
+          const s =
+            Math.round(
+              Math.min(
+                1,
+                os.reduce((p, q) => p + q, 0)
+              ) * 100
+            ) / 100;
+          if (s < 0.01) continue;
+          const r = rect(els[os.indexOf(Math.max(...os))]);
+          const span = road ? rect(road) : r;
+          const top = halfPx(span.top + sy);
+          const bottom = halfPx(span.bottom + sy);
+          const cx = halfPx(r.left + r.width / 2);
+          const mid = Math.min(Math.max(Math.round(((top + bottom) / 2 + pad) / STEP), 0), last);
+          const reach = reachFor(Math.abs(cx - xs[mid]), vh);
+          gorges.push({
+            top,
+            bottom,
+            cx,
+            half: halfPx(r.width / 2),
+            s,
+            reach,
+            from: top - WIDEN * reach,
+            to: bottom + WIDEN * reach
+          });
+        }
+        // Elements whose reaches meet (or nearly: within a dash period) narrow the river together.
+        gorges.sort((p, q) => p.from - q.from);
+        const groups = [];
+        for (const g of gorges) {
+          const c = groups.at(-1);
+          if (c && g.from < c.to + PERIOD + 3 * STEP) {
+            c.gs.push(g);
+            c.to = Math.max(c.to, g.to);
+          } else groups.push({ gs: [g], from: g.from, to: g.to });
+        }
 
         // The stretch from a band's reach above the screen to one below it, cut on whole periods, so it changes only
-        // every 240px of scroll; the strands start on whole dash periods along their lines, so their streaks stay put
-        // as it changes. While the river pours in, it ends at the pour, which starts a half-width above the screen.
+        // every 240px of scroll. While the river pours in, it ends at the pour, which starts a half-width above the
+        // screen. The strands start a dash period higher, at a whole period of how far along them the river has run
+        // to there: its free length plus what every narrowing above has added (and the part of the one it is in). So
+        // their streaks keep their place on the river wherever the stretch starts.
         const per = PERIOD / STEP;
         const i0 = Math.max(0, Math.floor(sy / STEP / per) * per);
-        let i1 = Math.min(centre.length - 1, Math.ceil((sy + vh + 2 * pad) / STEP / per) * per);
+        let i1 = Math.min(last, Math.ceil((sy + vh + 2 * pad) / STEP / per) * per);
         if (draw.v < 1) i1 = Math.min(i1, Math.floor((sy + pad - hw + draw.v * (vh + 2 * hw)) / STEP));
-        const cut = `${draw.v > 0 ? i0 : 0} ${draw.v > 0 ? i1 : 0}`;
-        if (cut !== river.cut) {
-          river.cut = cut;
-          const on = draw.v > 0 && i1 > i0;
-          river.d = on ? sliceFrom(centre, null, i0, i1, 0) : '';
-          river.strands = lines.map(l => (on ? sliceFrom(l.pts, l.cum, i0, i1, PERIOD) : ''));
-          [mist, bed, core].forEach(p => p.setAttribute('d', river.d));
-          strands.forEach((s, i) => s.setAttribute('d', river.strands[i]));
+        const a = Math.max(0, i0 - per);
+        const near = groups.filter(c => c.to >= ys[a] && c.from < ys[i1]);
+        const offs = cums.map(() => 0);
+        for (const c of groups) {
+          if (c.from >= ys[a]) break;
+          excessOf(c, c.to < ys[a] ? undefined : a).forEach((e, j) => (offs[j] += e));
+        }
+        const on = draw.v > 0 && i1 > i0;
+        const key = on
+          ? `${i0} ${i1} ${draw.v < 1} ${near.map(c => c.gs.map(gorgeKey).join('|')).join('/')} ${offs.map(Math.round)}`
+          : '';
+        if (key !== river.key) {
+          river.key = key;
+          if (on) {
+            const s = shape(
+              a,
+              i1,
+              near.flatMap(c => c.gs)
+            );
+            const bandYs = ys.slice(i0, i1 + 1);
+            // Each bank sits the band's half-width across the river from its centre: further along the row where it
+            // slants, so the river is as wide across a slant as it is straight.
+            river.d = BANDS.map(f => {
+              const lefts = [];
+              const rights = [];
+              for (let r = i0; r <= i1; r++) {
+                const i = r - a + 1;
+                const w = f * s.H[i] * s.K[i];
+                lefts.push(s.X[i] - w);
+                rights.push(s.X[i] + w);
+              }
+              return band(lefts, rights, bandYs, draw.v < 1);
+            });
+            river.strands = cums.map((cum, j) => {
+              const pts = strandPts(j, a, i1, s);
+              const along = lengths(pts).map(v => v + cum[a] + offs[j]);
+              return sliceFrom(pts, along, i0 - a, i1 - a, PERIOD);
+            });
+          } else {
+            river.d = BANDS.map(() => '');
+            river.strands = cums.map(() => '');
+          }
+          bands.forEach((p, i) => p.setAttribute('d', river.d[i]));
+          strands.forEach((p, i) => p.setAttribute('d', river.strands[i]));
         }
         const at = `translate(0 ${(-sy).toFixed(1)})`;
         if (at !== river.at) flow.setAttribute('transform', (river.at = at));
         layers.forEach((l, i) => {
-          const { on, r, clip } = spots[i];
-          if (on !== l.on) l.host.classList.toggle('is-on', (l.on = on));
-          if (!on) return;
+          const { on: shown, r, clip } = spots[i];
+          if (shown !== l.on) l.host.classList.toggle('is-on', (l.on = shown));
+          if (!shown) return;
           const lat = `translate(${(-r.left).toFixed(1)} ${(-r.top - sy).toFixed(1)})`;
           if (lat !== l.at) l.wrap.setAttribute('transform', (l.at = lat));
-          if (l.d !== river.d) {
-            l.paths.forEach(p => p.setAttribute('d', river.d));
-            l.strands.forEach((s, j) => s.setAttribute('d', river.strands[j]));
-            l.d = river.d;
+          if (l.key !== river.key) {
+            l.bands.forEach((p, j) => p.setAttribute('d', river.d[j]));
+            l.strands.forEach((p, j) => p.setAttribute('d', river.strands[j]));
+            l.key = river.key;
           }
           if (clip && clip !== l.clip) l.host.style.clipPath = l.clip = clip;
         });
@@ -324,8 +478,8 @@ export default function Beam() {
               <path className="beam__mist" />
               <path className="beam__bed" />
               <path className="beam__core" />
-              {STRANDS.map((o, i) => (
-                <path key={o} className={`beam__strand beam__strand--${i + 1}`} />
+              {[1, 2, 3, 4, 5, 6, 7].map(n => (
+                <path key={n} className={`beam__strand beam__strand--${n}`} />
               ))}
             </g>
           </g>

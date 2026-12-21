@@ -57,18 +57,33 @@ export function reachFor(pull, vh) {
   return Math.min(Math.max(1.2 * pull, 0.45 * vh), vh);
 }
 
-// The river at page row y: [centre x, half-width], from its own x0 and hw there, pulled into each key element in turn.
+// The river at page row y: [centre x, half-width], from its own x0 and hw there, pulled into the key elements near it.
 // gorges: { top, bottom, cx, half, s, reach }, in page px; s is how much the element shows (0..1). In an element's
 // rows the river sits on its centre, as narrow as fits behind it (an element wider than the river only moves it).
+// Each element pulls by w (how much it shows × how near it is); the pulls join (1 − Π(1 − w)) and head for a blend of
+// the elements' targets weighted (w / (1 − w))^⅔, so inside an element's own rows it wins outright, whatever is near,
+// and between two elements the river crosses over evenly (at most twice the average slope) rather than all at once.
 export function squeeze(x0, hw, y, gorges) {
-  let x = x0;
-  let h = hw;
+  let keepX = 1;
+  let keepH = 1;
+  let sumX = 0;
+  let wX = 0;
+  let sumH = 0;
+  let wH = 0;
   for (const g of gorges) {
     const d = y < g.top ? g.top - y : y > g.bottom ? y - g.bottom : 0;
-    x += g.s * ease(1 - d / g.reach) * (g.cx - x);
-    h += g.s * ease(1 - d / (WIDEN * g.reach)) * (Math.min(hw, 0.9 * g.half) - h);
+    const px = g.s * ease(1 - d / g.reach);
+    const ph = g.s * ease(1 - d / (WIDEN * g.reach));
+    keepX *= 1 - px;
+    keepH *= 1 - ph;
+    const bx = (px / (1 - px + 1e-9)) ** (2 / 3);
+    const bh = (ph / (1 - ph + 1e-9)) ** (2 / 3);
+    sumX += bx * g.cx;
+    wX += bx;
+    sumH += bh * Math.min(hw, 0.9 * g.half);
+    wH += bh;
   }
-  return [x, h];
+  return [wX > 0 ? x0 + (1 - keepX) * (sumX / wX - x0) : x0, wH > 0 ? hw + (1 - keepH) * (sumH / wH - hw) : hw];
 }
 
 // How much longer the river's crossing is than its width where it slants: √(1 + slope²) at point i of a column of x's
@@ -93,8 +108,9 @@ export function band(lefts, rights, ys, round) {
   return `${d}Z`;
 }
 
-// The strands' wavelengths, as shares of the meander's swing: all different, so they keep crossing one another.
-const WEAVE = [0.62, 0.47, 0.55, 0.38, 0.5, 0.33, 0.43];
+// The strands' wavelengths, as shares of the meander's swing: long, so they drift across the river slowly, like
+// streaks on water, and all different, so they keep crossing one another.
+const WEAVE = [1.9, 1.3, 2.3, 1.1, 1.7, 1.45, 2.05];
 
 // Strand j's place across the river at page row y, as a share of the room it has (−0.85 to 0.85): each weaves from
 // bank to bank at its own wavelength, so the blues mix instead of keeping to lanes.
