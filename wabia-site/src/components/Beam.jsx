@@ -180,8 +180,8 @@ export default function Beam() {
           excess: new Map(),
           on: lits.map(() => null),
           key: '',
-          d: [],
-          strands: [],
+          d: BANDS.map(() => ''), // what key '' means: nothing drawn yet, so a copy shown during the pour gets blanks
+          strands: cums.map(() => ''),
           at: '',
           y: ''
         };
@@ -263,13 +263,8 @@ export default function Beam() {
         const gorges = [];
         for (const { els, road } of keys) {
           const os = els.map(e => (rect(e).width > 0 ? opacityOf(e) : 0));
-          const s =
-            Math.round(
-              Math.min(
-                1,
-                os.reduce((p, q) => p + q, 0)
-              ) * 100
-            ) / 100;
+          const shown = os.reduce((p, q) => p + q, 0);
+          const s = Math.round(Math.min(1, shown) * 100) / 100;
           if (s < 0.01) continue;
           const r = rect(els[os.indexOf(Math.max(...os))]);
           const span = road ? rect(road) : r;
@@ -323,11 +318,8 @@ export default function Beam() {
         if (key !== river.key) {
           river.key = key;
           if (on) {
-            const s = shape(
-              a,
-              i1,
-              near.flatMap(c => c.gs)
-            );
+            const pulls = near.flatMap(c => c.gs);
+            const s = shape(a, i1, pulls);
             const bandYs = ys.slice(i0, i1 + 1);
             // Each bank sits the band's half-width across the river from its centre: further along the row where it
             // slants, so the river is as wide across a slant as it is straight.
