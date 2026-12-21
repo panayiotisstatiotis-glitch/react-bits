@@ -8,6 +8,7 @@ import {
   OPTIONAL,
   PLANS,
   TIMELINES,
+  nextOnEnter,
   validateQuote
 } from '../quote.js';
 import { Alert, Check } from './icons.jsx';
@@ -243,7 +244,14 @@ export default function Quote() {
               </a>
             </div>
           ) : (
-            <form ref={formRef} className="order__form" noValidate onSubmit={onSubmit} aria-labelledby="quote-title">
+            <form
+              ref={formRef}
+              className="order__form"
+              noValidate
+              onSubmit={onSubmit}
+              onKeyDown={nextOnEnter}
+              aria-labelledby="quote-title"
+            >
               <Field id="q-name" label="Your name" error={errors.name}>
                 <input {...fieldProps('name')} type="text" autoComplete="name" enterKeyHint="next" required />
               </Field>

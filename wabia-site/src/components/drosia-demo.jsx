@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { nextOnEnter } from '../quote.js';
 import { Check, Phone as PhoneIcon, Snow } from './icons.jsx';
 
 export const AREAS = ['Larnaca', 'Livadia', 'Aradippou', 'Oroklini', 'Dromolaxia', 'Pyla'];
@@ -117,7 +118,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
         </>
       )}
       {step === 'who' && (
-        <form className="demo__form" onSubmit={send} noValidate>
+        <form className="demo__form" onSubmit={send} onKeyDown={nextOnEnter} noValidate>
           <p className="demo__step">Step 2 of 2</p>
           <p className="demo__title">How can we reach you?</p>
           <label className="demo__field">
@@ -125,6 +126,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
             <input
               type="text"
               autoComplete="off"
+              enterKeyHint="next"
               value={form.name}
               onChange={e => set('name', e.target.value)}
               aria-invalid={error.includes('name') || undefined}
@@ -136,6 +138,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
               type="tel"
               inputMode="tel"
               autoComplete="off"
+              enterKeyHint="next"
               value={form.phone}
               onChange={e => set('phone', e.target.value)}
               aria-invalid={error.includes('phone') || undefined}

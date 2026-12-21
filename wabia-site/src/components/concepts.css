@@ -638,8 +638,19 @@
   background: transparent;
 }
 
+/* Controls, not text: a long press never selects their label or opens a link preview. The pills act on the first tap. */
+.m-btn,
+.demo button,
+.demo__chip {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .phone__bar :is(a, button).m-btn:active,
-.demo button:active {
+.demo button:active,
+.demo__chip:active span {
   transform: scale(0.96);
 }
 
@@ -797,6 +808,7 @@
   font-size: 0.9em;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 140ms var(--ease-out);
 }
 
 .demo__chip input:checked + span {

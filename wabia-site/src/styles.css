@@ -46,6 +46,11 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Links and buttons act on the first tap, even after a pinch zoom, instead of waiting to rule out a double-tap. */
+:is(a, button, summary) {
+  touch-action: manipulation;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:not(.lenis) {
     scroll-behavior: smooth;
@@ -176,7 +181,6 @@ textarea {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none; /* no link preview on a long press: it is a button */
@@ -322,7 +326,8 @@ textarea {
   }
 }
 
-:is(.nav__links, .footer__links) a:active {
+/* Plain text links dim while pressed: the browser's own tap flash is off. */
+a:not([class]):active {
   opacity: 0.7;
 }
 
@@ -348,7 +353,6 @@ textarea {
     color: var(--paper);
     font-size: 14px;
     cursor: pointer;
-    touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
     transition: opacity 200ms ease;
@@ -2260,10 +2264,13 @@ textarea {
   margin: 4px 0 0;
   cursor: pointer;
   list-style: none;
-  /* A control, not text: acts on the first tap, and a long press never selects its label. */
-  touch-action: manipulation;
+  /* A control, not text: a long press never selects its label. */
   user-select: none;
   -webkit-user-select: none;
+}
+
+.more > summary:active {
+  opacity: 0.7;
 }
 
 .more > summary::-webkit-details-marker {

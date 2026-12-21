@@ -106,3 +106,14 @@ export function validateQuote(data) {
 }
 
 export const planLabel = id => PLANS.find(([key]) => key === id)?.[1] ?? id;
+
+// A phone keyboard's "next" key (enterKeyHint="next") sends Enter, which would submit the form: move to the next
+// field instead, as the key says. For a form's onKeyDown.
+export function nextOnEnter(e) {
+  if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.target.enterKeyHint !== 'next') return;
+  e.preventDefault();
+  const fields = [...e.currentTarget.elements].filter(
+    el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length
+  );
+  fields[fields.indexOf(e.target) + 1]?.focus();
+}
