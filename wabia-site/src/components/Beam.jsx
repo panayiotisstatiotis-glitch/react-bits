@@ -14,7 +14,6 @@ import { gsap, intro, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js'
 // every 240px of scroll and narrowed where the key elements are now (re-drawn only when the cut or an element moves),
 // and moves it with the page. The look and the flow: styles.css.
 
-const STEP = 6; // px down the page between the river's rows
 const PERIOD = 240; // every strand's dash pattern is this long (styles.css); the drawn stretch is cut this often
 const BANDS = [1.28, 1, 0.6]; // mist, bed and core: their widths as shares of the river's
 const WIDEN = 1.3; // the narrowing reaches this much further than the pull (beam.js squeeze)
@@ -84,12 +83,16 @@ export default function Beam() {
         const $ = s => document.querySelector(s);
         const $$ = s => [...document.querySelectorAll(s)];
         const W = document.documentElement.clientWidth;
+        // px down the page between the river's rows: 12 below 1000px wide, where a phone redraws the river every frame
+        // while it follows a moving element (half the rows look the same at that size and cost half as much), else 6.
+        const wide = matchMedia('(min-width: 1000px)').matches;
+        const step = wide ? 6 : 12;
         const vh = innerHeight;
         // The river's half-width (it is half the window wide), and how far past the page (and the screen) to draw:
         // a bend's mist reaches that far out from its centre line.
         const hw = W / 4;
         const pad = BANDS[0] * hw + 80;
-        const rows = meander(W, vh, -pad, document.documentElement.scrollHeight + pad, STEP);
+        const rows = meander(W, vh, -pad, document.documentElement.scrollHeight + pad, step);
         const xs = rows.map(p => p[0]);
         const ys = rows.map(p => p[1]);
         const last = rows.length - 1;
@@ -106,7 +109,7 @@ export default function Beam() {
             X.push(x);
             H.push(h);
           }
-          return { X, H, K: X.map((_, i) => slant(X, i, STEP)) };
+          return { X, H, K: X.map((_, i) => slant(X, i, step)) };
         };
         // Strand j at rows r0..r1 of their shape: weaving across the room the river gives it.
         const strandPts = (j, r0, r1, { X, H, K }) => {
@@ -125,7 +128,7 @@ export default function Beam() {
 
         // The key elements the river narrows into (on narrow screens the van's road: its x, the steps' rows). They
         // light up while on screen; these hide the river where they cover it, as visible as they are.
-        const road = matchMedia('(min-width: 1000px)').matches ? null : $('.tl__steps');
+        const road = wide ? null : $('.tl__steps');
         const keys = [
           [$('.hero__phone')],
           [$('.search')],
@@ -169,6 +172,7 @@ export default function Beam() {
           xs,
           ys,
           last,
+          step,
           hw,
           pad,
           cums,
@@ -205,9 +209,9 @@ export default function Beam() {
       // How much longer each strand runs through a group of narrowings than it would run free: through all of it, or
       // down to row end. Cached (a few dozen at most): a group only changes while its elements move.
       const excessOf = (c, end) => {
-        const { last, pad, cums, shape, strandPts } = river;
-        const r0 = Math.max(0, Math.floor((c.from + pad) / STEP) - 1);
-        const r1 = end ?? Math.min(last, Math.ceil((c.to + pad) / STEP) + 1);
+        const { last, pad, cums, shape, strandPts, step } = river;
+        const r0 = Math.max(0, Math.floor((c.from + pad) / step) - 1);
+        const r1 = end ?? Math.min(last, Math.ceil((c.to + pad) / step) + 1);
         const key = `${c.gs.map(gorgeKey).join('|')} ${r1}`;
         let e = river.excess.get(key);
         if (!e) {
@@ -230,7 +234,7 @@ export default function Beam() {
           since = now;
         } else if (now - since > 3000) return;
         rects = new Map();
-        const { xs, ys, last, hw, pad, cums, shape, strandPts, keys, lits, holes } = river;
+        const { xs, ys, last, step, hw, pad, cums, shape, strandPts, keys, lits, holes } = river;
         // Read everything first, then write.
         const lit = lits.map(els =>
           els.some(e => {
@@ -271,7 +275,7 @@ export default function Beam() {
           const top = halfPx(span.top + sy);
           const bottom = halfPx(span.bottom + sy);
           const cx = halfPx(r.left + r.width / 2);
-          const mid = Math.min(Math.max(Math.round(((top + bottom) / 2 + pad) / STEP), 0), last);
+          const mid = Math.min(Math.max(Math.round(((top + bottom) / 2 + pad) / step), 0), last);
           const reach = reachFor(Math.abs(cx - xs[mid]), vh);
           gorges.push({
             top,
@@ -289,7 +293,7 @@ export default function Beam() {
         const groups = [];
         for (const g of gorges) {
           const c = groups.at(-1);
-          if (c && g.from < c.to + PERIOD + 3 * STEP) {
+          if (c && g.from < c.to + PERIOD + 3 * step) {
             c.gs.push(g);
             c.to = Math.max(c.to, g.to);
           } else groups.push({ gs: [g], from: g.from, to: g.to });
@@ -300,10 +304,10 @@ export default function Beam() {
         // screen. The strands start a dash period higher, at a whole period of how far along them the river has run
         // to there: its free length plus what every narrowing above has added (and the part of the one it is in). So
         // their streaks keep their place on the river wherever the stretch starts.
-        const per = PERIOD / STEP;
-        const i0 = Math.max(0, Math.floor(sy / STEP / per) * per);
-        let i1 = Math.min(last, Math.ceil((sy + vh + 2 * pad) / STEP / per) * per);
-        if (draw.v < 1) i1 = Math.min(i1, Math.floor((sy + pad - hw + draw.v * (vh + 2 * hw)) / STEP));
+        const per = PERIOD / step;
+        const i0 = Math.max(0, Math.floor(sy / step / per) * per);
+        let i1 = Math.min(last, Math.ceil((sy + vh + 2 * pad) / step / per) * per);
+        if (draw.v < 1) i1 = Math.min(i1, Math.floor((sy + pad - hw + draw.v * (vh + 2 * hw)) / step));
         const a = Math.max(0, i0 - per);
         const near = groups.filter(c => c.to >= ys[a] && c.from < ys[i1]);
         const offs = cums.map(() => 0);
