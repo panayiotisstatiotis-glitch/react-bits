@@ -1,41 +1,7 @@
 /* eslint-env node */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lengths, meander, shifted, sliceFrom } from './beam.js';
-
-test('shifted moves a line sideways, parallel to it', () => {
-  assert.deepEqual(
-    shifted(
-      [
-        [0, 0],
-        [0, 10],
-        [0, 20]
-      ],
-      5
-    ),
-    [
-      [-5, 0],
-      [-5, 10],
-      [-5, 20]
-    ]
-  );
-  // A right-angle turn stays square: the corner moves out along the mitre.
-  assert.deepEqual(
-    shifted(
-      [
-        [0, 0],
-        [10, 0],
-        [10, 10]
-      ],
-      2
-    ),
-    [
-      [0, 2],
-      [8, 2],
-      [8, 10]
-    ]
-  );
-});
+import { band, lengths, meander, reachFor, slant, sliceFrom, squeeze, swing, weave } from './beam.js';
 
 // The radius of the circle through three points.
 const radius = (a, b, c) => {
@@ -133,4 +99,81 @@ test('sliceFrom with period 0 starts at point i0', () => {
     [0, 300]
   ];
   assert.equal(sliceFrom(pts, lengths(pts), 1, 3, 0), 'M0 100L0 200L0 300');
+});
+
+test('swing is max(1.8 × width, 1.25 × screen height)', () => {
+  assert.equal(swing(390, 844), 1055);
+  assert.equal(swing(1440, 900), 2592);
+});
+
+test('reachFor is 1.2 × the pull, between 0.45 and 1 screen height', () => {
+  assert.equal(reachFor(0, 900), 405);
+  assert.equal(reachFor(500, 900), 600);
+  assert.equal(reachFor(2000, 900), 900);
+});
+
+// A van-sized element in the middle of a 1440 px window; the river's centre is at 300 there.
+const VAN = { top: 1000, bottom: 1040, cx: 720, half: 36, s: 1, reach: 600 };
+
+test("squeeze puts the river on the element's centre at its narrow width in its rows", () => {
+  const [x, h] = squeeze(300, 360, 1020, [VAN]);
+  assert.equal(x, 720);
+  assert.ok(Math.abs(h - 32.4) < 1e-9, `half-width ${h}`);
+});
+
+test('an element wider than the river only moves it', () => {
+  assert.deepEqual(squeeze(300, 360, 1020, [{ ...VAN, half: 400 }]), [720, 360]);
+});
+
+test('squeeze leaves the river alone away from elements and when they do not show', () => {
+  assert.deepEqual(squeeze(300, 360, 1040 + 1.3 * 600, [VAN]), [300, 360]);
+  assert.deepEqual(squeeze(300, 360, 1000 - 1.3 * 600 - 1, [VAN]), [300, 360]);
+  assert.deepEqual(squeeze(300, 360, 1020, [{ ...VAN, s: 0 }]), [300, 360]);
+});
+
+test('an element half shown pulls and narrows the river half way', () => {
+  const [x, h] = squeeze(300, 360, 1020, [{ ...VAN, s: 0.5 }]);
+  assert.ok(Math.abs(x - 510) < 1e-9 && Math.abs(h - 196.2) < 1e-9, `${x} ${h}`);
+});
+
+test('squeeze eases in and out with no kink', () => {
+  let last = null;
+  for (let y = 1000 - 800; y <= 1040 + 800; y++) {
+    const p = squeeze(300, 360, y, [VAN]);
+    if (last) {
+      assert.ok(Math.abs(p[0] - last[0]) <= (1.875 * 420) / 600 + 1e-9, `x jumps at ${y}`);
+      assert.ok(Math.abs(p[1] - last[1]) <= (1.875 * 327.6) / 780 + 1e-9, `half-width jumps at ${y}`);
+    }
+    last = p;
+  }
+});
+
+test('it narrows before it pulls', () => {
+  const [x, h] = squeeze(300, 360, 1000 - 600, [VAN]);
+  assert.equal(x, 300);
+  assert.ok(h < 360, `half-width ${h}`);
+});
+
+test('slant is 1 on a vertical river and √2 at 45°, at the ends too', () => {
+  assert.equal(slant([5, 5, 5], 1, 6), 1);
+  for (const i of [0, 1, 3]) assert.ok(Math.abs(slant([0, 6, 12, 18], i, 6) - Math.SQRT2) < 1e-12);
+});
+
+test('band runs down the left bank and back up the right, closed; round ends in a half circle', () => {
+  assert.equal(band([0, 0], [10, 10], [0, 5], false), 'M0 0L0 5L10 5L10 0Z');
+  assert.equal(band([0, 0], [10, 10], [0, 5], true), 'M0 0L0 5A5 5 0 0 0 10 5L10 0Z');
+  assert.equal(band([0], [10], [0], false), '');
+});
+
+test('weave stays within 0.85, and every strand crosses to the other bank and over every other strand', () => {
+  for (const wave of [2592, 1055]) {
+    const rows = [];
+    for (let y = 0; y <= 3 * wave; y += 6) rows.push([0, 1, 2, 3, 4, 5, 6].map(j => weave(y, j, wave)));
+    assert.ok(rows.every(r => r.every(v => Math.abs(v) <= 0.85)));
+    for (let j = 0; j < 7; j++)
+      assert.ok(rows.some(r => r[j] > 0.3) && rows.some(r => r[j] < -0.3), `strand ${j} visits both banks`);
+    for (let a = 0; a < 7; a++)
+      for (let b = a + 1; b < 7; b++)
+        assert.ok(rows.some(r => r[a] > r[b]) && rows.some(r => r[a] < r[b]), `strands ${a} and ${b} cross`);
+  }
 });
