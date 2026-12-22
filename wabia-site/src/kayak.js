@@ -3,7 +3,7 @@
 // Each point: position, normal, colour (linear), the bone that moves it, how glossy it is.
 export const FLOATS = 11;
 
-const LIME = [0.479, 0.887, 0.047]; // the logo's, #b8f23d
+const LIME = [0.479, 0.887, 0.047]; // #b8f23d: stands out on the blue water
 const WHITE = [0.9, 0.92, 0.95];
 const BLACK = [0.012, 0.014, 0.02];
 const VEST = [0.02, 0.06, 0.19];
