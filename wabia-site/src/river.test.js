@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   flickTo,
+  pacer,
   paddle,
   reachFor,
   ribbon,
@@ -371,4 +372,38 @@ test('stance points the kayak along the water: level on a run, over the edge nos
   assert.ok(level.bow[0] > 0.999 && level.up[1] > 0.999 && level.side[2] > 0.999, 'seen from its right-hand side');
   const falling = stance({ fx: 0, fy: 1, drop: 1 }, 0);
   assert.ok(falling.bow[1] < -0.95 && falling.up[2] > 0.95, 'nose down, its deck toward us');
+});
+
+// How sharp the river is drawn after the given frames (ms each).
+const sharpness = (frames, enough = 24) => {
+  const pace = pacer();
+  return frames.reduce((_, ms) => pace(ms, enough), 1);
+};
+const times = (n, ms) => Array(n).fill(ms);
+
+test('a device that keeps up gets the sharp river, whatever single slow moments there are', () => {
+  assert.equal(sharpness(times(600, 16.7)), 1);
+  assert.equal(sharpness([...times(60, 16.7), 900, ...times(60, 16.7), 900, ...times(60, 16.7)]), 1);
+  assert.equal(sharpness([...times(60, 16.7), 6e4, ...times(60, 16.7)]), 1); // back from another tab
+});
+
+test('a phone that only allows 30 pictures a second keeps the sharp river', () => {
+  assert.equal(sharpness(times(3000, 33.4), 36), 1);
+});
+
+test('a device that cannot keep up gets a softer river, in steps, but keeps it', () => {
+  const after = n => sharpness(times(n, 34));
+  assert.equal(after(30), 1);
+  assert.ok(after(60) < 1 && after(60) > after(150), `${after(60)} ${after(150)}`);
+  assert.ok(after(5000) > 0.3, `${after(5000)}`);
+  // Not even now and then a very slow frame takes it away.
+  assert.ok(sharpness(Array.from({ length: 5000 }, (_, i) => (i % 9 ? 34 : 300))) > 0.3);
+});
+
+test('where even the softest river is far too slow, there is none, within 7 s', () => {
+  for (const ms of [60, 120, 600]) {
+    const n = Math.ceil(7000 / ms);
+    assert.equal(sharpness(times(n, ms), 36), 0, `${ms} ms a frame, ${n} frames`);
+    assert.equal(sharpness([...times(n, ms), ...times(100, 16)], 36), 0, 'and it stays away');
+  }
 });

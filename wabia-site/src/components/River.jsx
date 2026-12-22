@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { gsap, intro, reduceMotion, ScrollTrigger, useGSAP } from '../motion.js';
-import { reachFor, ride, rideAt, rows, stance, terraces } from '../river.js';
+import { pacer, reachFor, ride, rideAt, rows, stance, terraces } from '../river.js';
 import { createRiver } from '../riverGL.js';
 
 // The home page's river: half the window wide, it runs sideways, goes over a waterfall and runs back, all the way down
@@ -86,7 +86,7 @@ export default function River() {
         river = null;
       };
       const back = () => {
-        river = createRiver(canvas);
+        river = sharp ? createRiver(canvas) : null;
         rebuild();
       };
       canvas.addEventListener('webglcontextlost', lost);
@@ -94,11 +94,11 @@ export default function River() {
 
       // Everything that only changes with the layout.
       let plan = null;
-      let quality = 1; // lowered if the device cannot keep up
+      let sharp = 1; // less if the device cannot keep up; 0: it cannot have the river at all
       const resize = () => {
         const { w, h } = plan;
         // Sharp, up to about two million points: more would cost a big screen more than it shows.
-        river?.size(w, h, quality * Math.min(devicePixelRatio, w < 1000 ? 1.75 : 2, Math.sqrt(2.2e6 / (w * h))));
+        river?.size(w, h, sharp * Math.min(devicePixelRatio, w < 1000 ? 1.75 : 2, Math.sqrt(2.2e6 / (w * h))));
       };
       const rebuild = () => {
         const w = canvas.clientWidth;
@@ -128,7 +128,7 @@ export default function River() {
         };
         resize();
         since = performance.now();
-        frame(0, 0);
+        frame();
       };
 
       // After the opening ring lands, the river pours down the screen from the top (pour 0 → 1).
@@ -278,11 +278,15 @@ export default function River() {
       let since = 0;
       let laid = false;
       let painted = 0;
-      let slow = 0;
+      let ticked = 0;
+      let begun = 0;
+      const pace = pacer();
       let clock = 0;
-      const frame = (_, ms) => {
+      const frame = () => {
         if (!plan) return;
         const now = performance.now();
+        const gap = now - ticked;
+        ticked = now;
         const moving = `${pour.v} ${scrollY} ${innerWidth} ${innerHeight} ${ride.p}`;
         const drawable = !!river?.ready();
         if (moving !== still || (drawable && !laid)) {
@@ -302,11 +306,18 @@ export default function River() {
         const dt = Math.min((now - painted) / 1000, 0.1);
         painted = now;
         clock += dt;
-        // A device that cannot keep up gets a softer picture rather than a slower page.
-        if (busy && ms > 0) slow = Math.max(0, slow + (ms > 24 ? 1 : -1));
-        if (slow > 30 && quality > 0.4) {
-          slow = 0;
-          quality *= 0.8;
+        // A device that cannot keep up gets a softer river rather than a slower page, or none. 30 pictures a second are
+        // enough on a phone: to save its battery an iPhone may allow no more. The first second is slow anywhere.
+        begun ||= now;
+        const can = now - begun > 1000 ? pace(gap, plan.w < 1000 ? 36 : 24) : 1;
+        if (can !== sharp) {
+          sharp = can;
+          if (!sharp) {
+            river = null;
+            canvas.style.visibility = 'hidden';
+            day.style.opacity = 0;
+            return;
+          }
           resize();
         }
         const time = reduceMotion ? 40 : 40 + clock;

@@ -386,11 +386,14 @@ const COLS = WATER.length + 4;
 const FLOATS = 11;
 const ROWS = 512;
 
-// The renderer for a canvas, or null where there is no WebGL 2 or no graphics chip to run it (drawing this in software
-// would take half a second a frame).
+// Drawing this without a graphics chip takes half a second a frame, and browsers may offer that even when asked not to.
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+// The renderer for a canvas, or null where there is no WebGL 2 or no graphics chip to run it.
 export function createRiver(canvas) {
   const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-  if (!gl) return null;
+  const info = gl?.getExtension('WEBGL_debug_renderer_info');
+  if (!gl || SOFTWARE.test(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) return null;
 
   // Compiled in the background where the browser can, so the page never waits for it.
   const later = gl.getExtension('KHR_parallel_shader_compile');

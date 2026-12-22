@@ -255,7 +255,7 @@ export function paddle(course, { p, speed }, to, dt, slack = 1) {
   };
 }
 
-// The step a drag ends on: dragged from `from` and let go at p, with `push` more steps in the flick. One step at a time.
+// The step a drag ends on: dragged from `from` and let go at p, with a flick that adds `push` steps. One step at a time.
 export function flickTo(from, p, push, last) {
   const near = Math.round(from);
   return clamp(Math.round(p + push), Math.max(near - 1, 0), Math.min(near + 1, last));
@@ -272,6 +272,24 @@ export function stance({ fx, fy, drop }, roll) {
   const side = [-gz, 0, gx];
   const [cr, sr] = [Math.cos(roll), Math.sin(roll)];
   return { bow, up: up.map((v, i) => cr * v + sr * side[i]), side: side.map((v, i) => cr * v - sr * up[i]) };
+}
+
+// How sharp to draw the river on this device, told how long each frame took (ms) and how long is good enough: 1, less in
+// steps if it cannot keep up, and 0 (no river) if even the softest picture is far too much for it. One slow moment, or
+// a while in another tab, does not count against it.
+export function pacer() {
+  let sharp = 1;
+  let late = 0; // ms, less what it has made up since
+  let crawling = 0; // very slow frames in a row
+  return (ms, enough) => {
+    late = Math.max(0, late + Math.min(ms - enough, 300));
+    crawling = ms > 50 ? crawling + 1 : 0;
+    if (late > 400 && sharp > 0.4) {
+      late = 0;
+      sharp *= 0.8;
+    } else if (crawling > 5 && sharp <= 0.4) sharp = 0;
+    return sharp;
+  };
 }
 
 // The kayak's ride from step to step: Process.jsx keeps it, River.jsx draws it. p: 0 on the water above the first card, 1

@@ -249,7 +249,8 @@ export default function Process() {
           board.classList.remove('is-pulled');
           const [a, b] = [path[0], path.at(-1)];
           const v = path.length > 1 && e.timeStamp - b[0] < 60 ? (b[1] - a[1]) / Math.max(b[0] - a[0], 8) : 0; // px a ms
-          const to = flickTo(from, p, (-v * 220) / step[0], LAST);
+          // Any quick flick is a step on, however short, as phones page. Let go gently, it goes to the nearest.
+          const to = flickTo(from, p, Math.abs(v) > 0.3 ? -Math.sign(v) : 0, LAST);
           speed = clamp((-v * 1000) / step[0], -4, 4);
           want = to;
           lenisRef.current?.scrollTo(scrollFor(to), { immediate: true, force: true });
