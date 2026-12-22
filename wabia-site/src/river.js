@@ -276,28 +276,37 @@ export function stance({ fx, fy, drop }, roll) {
 
 // How sharp to draw the river on this device, told how long each frame took (ms) and how long is good enough: 1, less in
 // steps while it cannot keep up, and 0 (no river) if even the softest picture is far too much for it. One slow moment, or
-// a while in another tab, does not count. A busy time passes: once all has been well for a while it goes back up a step,
-// and waits twice as long each time that turns out to be too much.
+// a while in another tab, does not count. A busy time passes: after a while without falling behind it goes back up a
+// step, and waits twice as long each time that turns out to be too much.
 export function pacer() {
   const NONE = 6; // steps down: 0.8 as sharp each, then no river
+  const took = []; // ms a frame, at each step on the way down
   let step = 0;
   let late = 0; // ms, less what it has made up since
   let crawling = 0; // ms of very slow frames in a row
-  let fine = 0; // ms since it was last late
+  let fine = 0; // ms it was not late, since the last step
+  let [time, frames] = [0, 0]; // since the last step
   let wait = 3000;
   let wentUp = false;
+  let saving = false; // the browser allows 30 pictures a second at most
   const go = to => {
     if (to > step && wentUp) wait *= 2;
     wentUp = to < step;
     step = to;
-    late = crawling = fine = 0;
+    late = crawling = fine = time = frames = 0;
   };
   return (ms, enough) => {
-    late = Math.max(0, late + Math.min(ms - enough, 300));
+    time += ms;
+    frames++;
+    late = Math.min(Math.max(late + Math.min(ms - (saving ? 36 : enough), 300), 0), 500);
     crawling = ms > 50 ? crawling + ms : 0;
-    fine = late < 100 ? fine + ms : 0;
-    if (step < NONE - 1 && late > 400) go(step + 1);
-    else if (step === NONE - 1 && crawling > 600) go(NONE);
+    if (!late) fine += ms;
+    if (step < NONE - 1 && late > 400) {
+      // No faster two steps softer, and near 30 pictures a second: that is not the river. The browser is saving power.
+      took[step] = time / frames;
+      saving = took[step] < 36 && took[step] > 0.9 * took[step - 2];
+      go(saving ? 0 : step + 1);
+    } else if (step === NONE - 1 && crawling > 600) go(NONE);
     else if (step && fine > (step === NONE ? 5 * wait : wait)) go(step - 1);
     return step === NONE ? 0 : 0.8 ** step;
   };

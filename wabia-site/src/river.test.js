@@ -381,6 +381,23 @@ const sharpness = (frames, enough = 24) => {
 };
 const times = (n, ms) => Array(n).fill(ms);
 
+// A device whose frames take as long as ms(sharp) says, for so many seconds: how sharp it was in each frame, and the
+// time it lost to frames over 50 ms.
+const live = (ms, seconds, enough = 24) => {
+  const pace = pacer();
+  const seen = [];
+  let sharp = 1;
+  let lost = 0;
+  for (let t = 0; t < seconds * 1000;) {
+    const took = ms(sharp);
+    t += took;
+    if (took > 50) lost += took;
+    seen.push((sharp = pace(took, enough)));
+  }
+  return { seen, lost };
+};
+const changes = seen => seen.filter((v, i) => i && v !== seen[i - 1]).length;
+
 test('a device that keeps up gets the sharp river, whatever single slow moments there are', () => {
   assert.equal(sharpness(times(600, 16.7)), 1);
   assert.equal(sharpness([...times(60, 16.7), 900, ...times(60, 16.7), 900, ...times(60, 16.7)]), 1);
@@ -391,13 +408,31 @@ test('a phone that only allows 30 pictures a second keeps the sharp river', () =
   assert.equal(sharpness(times(3000, 33.4), 36), 1);
 });
 
-test('a device that cannot keep up gets a softer river, in steps, but keeps it', () => {
-  const after = n => sharpness(times(n, 34));
-  assert.equal(after(30), 1);
-  assert.ok(after(60) < 1 && after(60) > after(150), `${after(60)} ${after(150)}`);
-  assert.ok(after(5000) > 0.3, `${after(5000)}`);
+test('a graphics chip that cannot keep up gets a softer river, in steps, until it does', () => {
+  // A 60 Hz screen, and a chip that needs so many ms for the sharp river: less by the area for a softer one.
+  const chip = needs => sharp => Math.ceil((needs * sharp ** 2) / 16.7) * 16.7;
+  for (const [needs, sharp] of [
+    [12, 1],
+    [30, 0.64],
+    [45, 0.512]
+  ]) {
+    const { seen } = live(chip(needs), 60);
+    const most = seen.filter(v => Math.abs(v - sharp) < 1e-9).length / seen.length;
+    assert.ok(most > 0.75, `${needs} ms: ${most.toFixed(2)} of the time ${sharp} as sharp`);
+  }
   // Not even now and then a very slow frame takes it away.
   assert.ok(sharpness(Array.from({ length: 5000 }, (_, i) => (i % 9 ? 34 : 300))) > 0.3);
+});
+
+test('a browser that saves power, at 30 pictures a second however soft the river is, gets the sharp one', () => {
+  for (const ms of [33.4, 25]) {
+    const { seen } = live(() => ms, 120);
+    assert.equal(seen.at(-1), 1, `${ms} ms`);
+    assert.ok(changes(seen) <= 3 && Math.min(...seen) > 0.6, `${changes(seen)} changes, down to ${Math.min(...seen)}`);
+  }
+  // Also after a busy start.
+  const start = [...times(8, 70), ...times(3000, 33.4)];
+  assert.equal(sharpness(start), 1);
 });
 
 test('where even the softest river is far too slow, there is none, within 7 s', () => {
@@ -415,22 +450,11 @@ test('once a busy moment has passed, the river is as sharp as before', () => {
   }
 });
 
-// A device whose frames take as long as ms(sharp) says, for so many seconds: how sharp it was in each frame, and the
-// time it lost to frames over 50 ms.
-const live = (ms, seconds, enough = 24) => {
-  const pace = pacer();
-  const seen = [];
-  let sharp = 1;
-  let lost = 0;
-  for (let t = 0; t < seconds * 1000;) {
-    const took = ms(sharp);
-    t += took;
-    if (took > 50) lost += took;
-    seen.push((sharp = pace(took, enough)));
-  }
-  return { seen, lost };
-};
-const changes = seen => seen.filter((v, i) => i && v !== seen[i - 1]).length;
+test('it does not matter how long the busy time was, or that a slow moment comes along now and then after it', () => {
+  assert.equal(sharpness([...times(1200, 100), ...times(2700, 16.7)]), 1, 'two busy minutes');
+  const hiccups = Array.from({ length: 3000 }, (_, i) => (i % 60 ? 16.7 : 150));
+  assert.equal(sharpness([...times(80, 150), ...hiccups]), 1, 'a hiccup every second');
+});
 
 test('a device that can only just draw a softer river stays with that one', () => {
   const { seen } = live(sharp => (sharp > 0.7 ? 34 : 16.7), 300);

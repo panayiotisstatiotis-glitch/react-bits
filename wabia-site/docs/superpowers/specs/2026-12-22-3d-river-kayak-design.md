@@ -28,9 +28,9 @@ emil-design-eng, improve-animations, find-animation-opportunities and animate-ex
 
 - **Cost:** the picture is at most 2.2 million points; phones repaint 30 times a second when only the water moves; it is
   laid out again only while something moves it.
-- **Slow devices** (`pacer` in `src/river.js`): a softer river, in steps; none if even the softest is far too slow. Once
-  all is well for a while it goes back up, a step at a time. 30 pictures a second are enough on a phone, as an iPhone
-  saving its battery allows no more.
+- **Slow devices** (`pacer` in `src/river.js`): a softer river, in steps; none if even the softest is far too slow. After
+  a while without falling behind it goes back up, a step at a time. Browsers that save power (an iPhone, a laptop low on
+  battery) allow 30 pictures a second at most: they keep the sharp river.
 - **No WebGL, or one without a graphics chip** (known by its name; asking the browser is not enough): no river. The page
   and its light panels stand on their own.
 - **Reduced motion:** still water, still kayak, the four steps in view.
@@ -100,6 +100,7 @@ sideways phones, 200% zoom, reduced motion, no graphics chip, slow devices, the 
 | 11  | Ugly     | no   | Where Work's phones are stacked, the river kept to the first and folded beside the others        | `River.jsx`, "take turns in one place"                 |
 | 12  | Ugly     | yes  | 1000×700: the progress bar ran through "Concept 01"                                              | `fits` in `Work.jsx`                                   |
 | 13  | Ugly     | yes  | "Before" in a sample site was crossed out by its hatching                                        | `.p-before` in `concepts.css`                          |
+| 14  | Ugly     | no   | A button that got the focus at the very bottom edge of the window stayed see-through             | `onFocus` in `App.jsx`                                 |
 
 **Decisions**
 

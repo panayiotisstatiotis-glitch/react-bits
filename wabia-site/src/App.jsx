@@ -81,17 +81,28 @@ function Page({ home }) {
     // Skip blocks that are display: none at this size: GSAP forces a page layout for each, and leaving them alone means
     // they simply show if a resize brings them in.
     const blocks = gsap.utils.toArray('[data-reveal]').filter(el => el.checkVisibility?.() ?? true);
+    const waiting = new Set(blocks);
     gsap.set(blocks, home ? focusFrom() : { opacity: 0, y: 48 });
     ScrollTrigger.batch(blocks, {
       start: 'top 88%',
       once: true,
-      onEnter: batch =>
-        home
-          ? focusIn(batch, { stagger: 0.06 })
-          : gsap.to(batch, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.09 })
+      onEnter: entered => {
+        const batch = entered.filter(el => waiting.delete(el));
+        if (!batch.length) return;
+        if (home) focusIn(batch, { stagger: 0.06 });
+        else gsap.to(batch, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.09 });
+      }
     });
+    // The Tab key can reach a block still below that line, as the browser scrolls no further than it has to. Then the
+    // block is simply there.
+    const onFocus = e => {
+      const block = e.target.closest('[data-reveal]');
+      if (waiting.delete(block)) gsap.set(block, { clearProps: 'all' });
+    };
+    addEventListener('focusin', onFocus);
     // Fonts change line lengths, so measure again once they're in.
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
+    return () => removeEventListener('focusin', onFocus);
   });
 
   return (
