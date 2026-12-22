@@ -3,7 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
 /* ==========================================================================
-   Loopwright — motion & interaction (sample-landing.html)
+   Loopwright — motion & interaction (sample.html)
    Rules: animate only transform / opacity / filter; scroll-tied things are
    scrubbed, never timed; reduced motion gets fades and final states.
    ========================================================================== */

@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { gsap, reduceMotion, riseTitle, useGSAP, useHeld } from '../motion.js';
-import { SAMPLE_PAGE } from './Header.jsx';
 import { DrosiaDemo, KymaBar, KymaPage, PetrinoBar, PetrinoPage, Phone } from './Concepts.jsx';
 
 const CONCEPTS = [
@@ -140,11 +139,7 @@ export default function Work() {
                   </div>
                 </dl>
                 <p className="concept__note">{note}</p>
-                {tryIt && (
-                  <p className="concept__try">
-                    {tryIt} <a href={SAMPLE_PAGE}>Open the full sample site</a>
-                  </p>
-                )}
+                {tryIt && <p className="concept__try">{tryIt}</p>}
                 <p className="concept__fiction">Concept · fictional business</p>
               </div>
               <div className="concept__device">

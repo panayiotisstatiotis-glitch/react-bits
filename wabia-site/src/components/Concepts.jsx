@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
 import { AREAS, useDrosiaDemo } from './drosia-demo.jsx';
-import { SAMPLE_PAGE } from './Header.jsx';
 import { Arrow, Building, Check, Gauge, HouseDrawing, Snow, Wave, Wrench } from './icons.jsx';
 import './concepts.css';
 
@@ -105,13 +104,12 @@ const onNarrow = change => {
   return () => query.removeEventListener('change', change);
 };
 
-// In Work: the air-con concept's phone, tappable. On phones it's too small to tap through, so its buttons open the
-// full-size sample website instead, with the same journey started.
+// In Work: the air-con concept's phone, tappable. On phones it's too small to tap through, so there it's a picture.
 export function DrosiaDemo() {
   const narrow = useSyncExternalStore(onNarrow, narrowNow);
-  const { bar, screen } = useDrosiaDemo({ linkTo: narrow ? SAMPLE_PAGE : undefined });
+  const { bar, screen } = useDrosiaDemo(narrow);
   return (
-    <Phone tone="dark" live screen={screen} bar={bar}>
+    <Phone tone="dark" live={!narrow} screen={screen} bar={bar}>
       <DrosiaPage />
     </Phone>
   );

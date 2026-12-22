@@ -1048,7 +1048,7 @@ a:not([class]):active {
   font-size: 12px;
 }
 
-/* Points owners at the one phone they can tap. */
+/* Points owners at the one phone they can tap. On phones that one is a picture too (see DrosiaDemo). */
 .concept__try {
   max-width: 44ch;
   margin: 16px 0 0;
@@ -1056,6 +1056,12 @@ a:not([class]):active {
   border-left: 3px solid var(--accent-bright);
   color: var(--paper);
   font-weight: 600;
+}
+
+@media (max-width: 759px) {
+  .concept__try {
+    display: none;
+  }
 }
 
 .concept__device {

@@ -22,15 +22,11 @@ const choices = ({ legend, options, value, onChange, name, wide }) => {
   );
 };
 
-// The air-con concept's customer journeys, tappable: call, or ask for a quote in two short steps. Used inside the
-// phone in Work and full size on sample.html. Everything happens on screen and nothing is sent.
-// Returns the bar's buttons and, while a journey is open, the screen that covers the page.
-// linkTo: instead of opening here, the buttons go to that page with the journey to start (?open=calling|what).
-// start: the journey to open straight away (from that ?open= parameter).
-export const JOURNEYS = ['calling', 'what'];
-
-export function useDrosiaDemo({ linkTo, start } = {}) {
-  const [step, setStep] = useState(JOURNEYS.includes(start) ? start : null); // null | 'calling' | 'what' | 'who' | 'sent'
+// The air-con concept's customer journeys, tappable: call, or ask for a quote in two short steps, inside the phone in
+// Work. Everything happens on screen and nothing is sent.
+// Returns the bar's buttons and, while a journey is open, the screen that covers the page. still: only the look of them.
+export function useDrosiaDemo(still) {
+  const [step, setStep] = useState(null); // null | 'calling' | 'what' | 'who' | 'sent'
   const [form, setForm] = useState(START);
   const [error, setError] = useState('');
   const screenRef = useRef(null);
@@ -68,7 +64,7 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
     sent: 'Quote request sent'
   }[step];
 
-  const screen = step && (
+  const screen = step && !still && (
     <div
       ref={screenRef}
       className={`demo demo--${step}`}
@@ -184,12 +180,9 @@ export function useDrosiaDemo({ linkTo, start } = {}) {
     </div>
   );
 
-  // A button, or a link to the full-size page when this phone is too small to tap through.
   const action = (journey, className, label, children) =>
-    linkTo ? (
-      <a className={className} href={`${linkTo}?open=${journey}`} aria-label={`${label} (opens the sample website)`}>
-        {children}
-      </a>
+    still ? (
+      <span className={className}>{children}</span>
     ) : (
       <button type="button" className={className} onClick={e => open(journey, e)} aria-label={`${label} (demo)`}>
         {children}

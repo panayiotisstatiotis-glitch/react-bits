@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Loopwright — concept landing page (sample-landing.html), for a made-up company
+   Loopwright — concept landing page (sample.html), for a made-up company
    --------------------------------------------------------------------------
    RE-THEMING: everything visual hangs off the variables in :root below.
    Change the accent, surfaces and fonts here and the whole site follows,
    including the light stream, charts and focus rings.
    ========================================================================== */
 
-/* ---------- Fonts (variable woff2, SIL Open Font License, preloaded in sample-landing.html) ---------- */
+/* ---------- Fonts (variable woff2, SIL Open Font License, preloaded in sample.html) ---------- */
 @font-face {
   font-family: 'Inter Tight';
   src: url('./fonts/inter-tight.woff2') format('woff2');
