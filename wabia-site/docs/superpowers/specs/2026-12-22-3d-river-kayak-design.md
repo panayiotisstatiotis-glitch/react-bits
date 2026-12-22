@@ -102,6 +102,7 @@ sideways phones, 200% zoom, reduced motion, no graphics chip, slow devices, the 
 | 12  | Ugly     | yes  | 1000×700: the progress bar ran through "Concept 01"                                              | `fits` in `Work.jsx`                                   |
 | 13  | Ugly     | yes  | "Before" in a sample site was crossed out by its hatching                                        | `.p-before` in `concepts.css`                          |
 | 14  | Ugly     | no   | A button that got the focus at the very bottom edge of the window stayed see-through             | `onFocus` in `App.jsx`                                 |
+| 15  | Ugly     | yes  | Greek on phones: the yearly price of a shop was split over two lines                             | `.shop__care strong` in `styles.css`                   |
 
 **Decisions**
 
