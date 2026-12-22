@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { QUOTE_PAGE, SAMPLE_PAGE } from './Header.jsx';
-import { focusIn, gsap, intro, reduceMotion, settleTitle, useGSAP } from '../motion.js';
+import { focusIn, gsap, intro, reduceMotion, settleTitle, useGSAP, useHeld, wide } from '../motion.js';
 import { Arrow, LogoMark, Phone, Chat, Doc } from './icons.jsx';
 
 const PINGS = [
@@ -9,31 +9,29 @@ const PINGS = [
   { Icon: Doc, title: 'New order', text: 'Online shop · 2 items' }
 ];
 
+// Sizes the phone to the window, and says whether the words and the buttons fit on the first screen.
+const fits = section => {
+  const [track, stage, caption, inner] = ['track', 'stage', 'caption', 'inner'].map(c =>
+    section.querySelector(`.hero__${c}`)
+  );
+  const W = stage.clientWidth;
+  const H = stage.clientHeight;
+  // On narrow screens the caption is above the phone, which leaves it room (10px of the phone is its frame).
+  const above = wide() ? 0 : caption.offsetTop + caption.offsetHeight + 12 + 10;
+  const pw = Math.round(Math.min(300, W * 0.7, (Math.min(H * 0.82, H - 2 * above) * 9) / 19.5));
+  const ph = Math.round((pw * 19.5) / 9);
+  track.style.setProperty('--pw', `${pw}px`);
+  track.style.setProperty('--ph', `${ph}px`);
+  track.style.setProperty('--shrink', pw / W);
+  // Where the screen's edges end up when it has shrunk into the phone (read by the clip-path in CSS).
+  track.style.setProperty('--cx', `${(W - pw) / 2}px`);
+  track.style.setProperty('--cy', `${(H - ph) / 2}px`);
+  return inner.scrollHeight <= inner.clientHeight;
+};
+
 export default function Hero() {
   const rootRef = useRef(null);
-  const stageRef = useRef(null);
-
-  // Layout (runs with reduced motion too): size the phone to the stage.
-  useEffect(() => {
-    const stage = stageRef.current;
-    const layout = () => {
-      const W = stage.clientWidth;
-      const H = stage.clientHeight || innerHeight;
-      const pw = Math.round(Math.min(300, W * 0.7, (H * 0.82 * 9) / 19.5));
-      const ph = Math.round((pw * 19.5) / 9);
-      const track = stage.parentElement;
-      track.style.setProperty('--pw', `${pw}px`);
-      track.style.setProperty('--ph', `${ph}px`);
-      track.style.setProperty('--shrink', pw / W);
-      // Where the screen's edges end up when it has shrunk into the phone (read by the clip-path in CSS).
-      track.style.setProperty('--cx', `${(W - pw) / 2}px`);
-      track.style.setProperty('--cy', `${(H - ph) / 2}px`);
-    };
-    layout();
-    const ro = new ResizeObserver(layout);
-    ro.observe(stage);
-    return () => ro.disconnect();
-  }, []);
+  const held = useHeld(rootRef, fits);
 
   useGSAP(
     () => {
@@ -45,9 +43,15 @@ export default function Hero() {
         .add(settleTitle('.hero__title'))
         .add(focusIn('.hero__sub, .hero__ctas', { stagger: 0.08 }), 0.3);
       intro.done.then(() => enter.play());
+    },
+    { scope: rootRef }
+  );
 
-      // Scroll: the page shrinks into a phone's screen on a light panel (--z), and then the phone rings. What comes and
-      // goes around it is a state (styles.css), so it finishes by itself wherever the scroll stops.
+  // Scroll: the page shrinks into a phone's screen on a light panel (--z), and then the phone rings. What comes and goes
+  // around it is a state (styles.css), so it finishes by itself wherever the scroll stops.
+  useGSAP(
+    () => {
+      if (!held) return;
       const track = rootRef.current.querySelector('.hero__track');
       const show = t => {
         track.classList.toggle('is-leaving', t > 0.08);
@@ -70,8 +74,9 @@ export default function Hero() {
         })
         .to('.hero__screen, .hero__dark', { '--z': 1, duration: 0.42, ease: 'power2.inOut' }, 0.08)
         .to({}, { duration: 0.55 }, 0.5);
+      return () => show(0);
     },
-    { scope: rootRef }
+    { scope: rootRef, dependencies: [held], revertOnUpdate: true }
   );
 
   return (
@@ -84,7 +89,7 @@ export default function Hero() {
             <div className="hero__dark" />
           </div>
         </div>
-        <div ref={stageRef} className="hero__stage">
+        <div className="hero__stage">
           <div className="hero__paper" aria-hidden="true" data-calm>
             <div className="hero__caption">
               <p className="hero__caption-text">Built for the phone in your customer’s hand.</p>

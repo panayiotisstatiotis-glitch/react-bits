@@ -1,6 +1,6 @@
 import { useLenis } from 'lenis/react';
 import { useEffect, useRef } from 'react';
-import { focusFrom, focusIn, gsap, reduceMotion, riseTitle, ScrollTrigger, useGSAP } from '../motion.js';
+import { focusFrom, focusIn, gsap, riseTitle, ScrollTrigger, useGSAP, useHeld, wide } from '../motion.js';
 import { flickTo, paddle, ribbon, ride, settle, SIN } from '../river.js';
 
 const STEPS = [
@@ -33,8 +33,17 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const pace = u => Math.sign(u) * (0.25 * Math.abs(u) + 1.5 * u * u);
 const paceBack = v => (Math.sign(v) * (Math.sqrt(0.0625 + 6 * Math.abs(v)) - 0.25)) / 3;
 
+// Wide screens hold the stage, so the tallest card has to fit under the heading and the river. Narrow ones scroll by.
+const fits = section => {
+  if (!wide()) return true;
+  const [stage, board, first] = ['.process__stage', '.pboard', '.tl__step'].map(s => section.querySelector(s));
+  const tallest = Math.max(...[...section.querySelectorAll('.tl__card')].map(card => card.offsetHeight));
+  return board.offsetTop + first.offsetTop + tallest + 12 <= stage.clientHeight;
+};
+
 export default function Process() {
   const rootRef = useRef(null);
+  const held = useHeld(rootRef, fits);
   const lenis = useLenis();
   const lenisRef = useRef(null);
   useEffect(() => {
@@ -69,7 +78,7 @@ export default function Process() {
       let view = [0, 0];
       const measure = () => {
         const W = root.clientWidth;
-        const held = wideScreen.matches && !reduceMotion;
+        const pinned = wideScreen.matches && held;
         const at = steps.map((el, i) => {
           const l = el.offsetLeft + cards[i].offsetLeft;
           const t = el.offsetTop + cards[i].offsetTop;
@@ -79,13 +88,13 @@ export default function Process() {
         const [left, top] = [box.left + view[0], box.top + view[1]];
         const area = stage.getBoundingClientRect();
         const room = at[0].t; // what the layout leaves above each card for the river
-        step = held ? [at[1].l - at[0].l, at[1].t - at[0].t] : [1, 0];
+        step = pinned ? [at[1].l - at[0].l, at[1].t - at[0].t] : [1, 0];
         const run = (0.36 * room) / SIN;
         const turn = 0.6 * run; // how far down the page the river goes as it comes off a run
         levels = at.map(({ t }) => t - 0.46 * room);
 
         let falls; // where the water comes in, then where it goes down after each step
-        if (held) {
+        if (pinned) {
           const gap = at[1].l - at[0].r;
           ride.fall = 0.38 * gap;
           falls = [at[0].l - gap / 2, ...at.map(({ r }) => r + gap / 2)];
@@ -99,7 +108,7 @@ export default function Process() {
           ride.fall = Math.min(...beside.map(([a, b]) => 0.36 * (b - a)), 90);
           falls = [beside[1], ...beside].map(([a, b]) => (a + b) / 2);
         }
-        const end = area.bottom - top + (held ? LAST * step[1] : 0);
+        const end = area.bottom - top + (pinned ? LAST * step[1] : 0);
         ride.course = ribbon(
           falls.map((x, i) => ({
             x,
@@ -108,14 +117,16 @@ export default function Process() {
           })),
           { fall: ride.fall, run, bend: Math.min(1.1 * run, 0.9 * ride.fall + 20) }
         );
-        ride.ends = [left + falls[0], left + falls.at(-1) - (held ? LAST * step[0] : 0)];
+        ride.ends = [left + falls[0], left + falls.at(-1) - (pinned ? LAST * step[0] : 0)];
         ride.length = clamp(1.25 * room, 84, 168);
         ride.on = list;
         ride.stage = stage;
       };
       measure();
 
-      if (reduceMotion) {
+      // Laid out in the page: the river runs by the cards, and the kayak rests by the first.
+      if (!held) {
+        ride.p = 0;
         addEventListener('resize', measure);
         document.fonts.ready.then(measure);
         return () => removeEventListener('resize', measure);
@@ -217,7 +228,7 @@ export default function Process() {
             if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
             Object.assign(drag, { on: true, x: e.clientX, from: p });
             board.setPointerCapture(e.pointerId);
-            board.classList.add('is-held');
+            board.classList.add('is-pulled');
             return;
           }
           drag.path = [...drag.path.filter(([t]) => e.timeStamp - t < 90), [e.timeStamp, e.clientX]];
@@ -235,7 +246,7 @@ export default function Process() {
           const { on, path, from } = drag;
           drag = null;
           if (!on) return;
-          board.classList.remove('is-held');
+          board.classList.remove('is-pulled');
           const [a, b] = [path[0], path.at(-1)];
           const v = path.length > 1 && e.timeStamp - b[0] < 60 ? (b[1] - a[1]) / Math.max(b[0] - a[0], 8) : 0; // px a ms
           const to = flickTo(from, p, (-v * 220) / step[0], LAST);
@@ -288,7 +299,7 @@ export default function Process() {
         mm.revert();
       };
     },
-    { scope: rootRef }
+    { scope: rootRef, dependencies: [held], revertOnUpdate: true }
   );
 
   return (

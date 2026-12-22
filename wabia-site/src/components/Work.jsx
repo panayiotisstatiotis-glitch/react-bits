@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
+import { gsap, reduceMotion, riseTitle, useGSAP, useHeld } from '../motion.js';
 import { SAMPLE_PAGE } from './Header.jsx';
 import { DrosiaDemo, KymaBar, KymaPage, PetrinoBar, PetrinoPage, Phone } from './Concepts.jsx';
 
@@ -39,15 +39,34 @@ const CONCEPTS = [
   }
 ];
 
+// Room for each concept's words under the heading, and for a phone big enough to use.
+const fits = section => {
+  const [stage, head, device] = ['.work__stage', '.work__head', '.concept__device'].map(s => section.querySelector(s));
+  const top = head.offsetTop + head.offsetHeight;
+  return (
+    device.offsetHeight >= 340 &&
+    [...section.querySelectorAll('.concept__info')].every(
+      info => info.offsetTop >= top && info.offsetTop + info.offsetHeight <= stage.clientHeight
+    )
+  );
+};
+
 export default function Work() {
   const rootRef = useRef(null);
+  const held = useHeld(rootRef, fits);
+
+  useGSAP(
+    () => {
+      if (!reduceMotion) riseTitle('.work__title', 'top 82%');
+    },
+    { scope: rootRef }
+  );
 
   // Pinned showcase: the scroll takes each phone through its site; then it zooms past you as the next one rises from
   // behind. Which concept is on is a state (data-at, styles.css), so a swap finishes wherever the scroll stops.
   useGSAP(
     () => {
-      if (reduceMotion) return;
-      riseTitle('.work__title', 'top 82%');
+      if (!held) return;
       const stage = rootRef.current.querySelector('.work__stage');
       const concepts = gsap.utils.toArray('.concept');
       const show = t => {
@@ -78,8 +97,9 @@ export default function Work() {
         tl.to(`.work__bar i:nth-child(${i + 1})`, { scaleX: 1, duration: 1 }, i);
       });
       tl.to({}, { duration: 0.15 });
+      return () => show(0);
     },
-    { scope: rootRef }
+    { scope: rootRef, dependencies: [held], revertOnUpdate: true }
   );
 
   return (

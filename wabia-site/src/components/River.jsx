@@ -69,6 +69,7 @@ export default function River() {
       const dark = $('.hero__dark');
       const sheet = $('.process__sheet');
       const day = $('.pboard__day');
+      const words = $('.process__head');
       // The key elements (the three phones in Work take turns in one place).
       const keys = [
         '.hero__phone',
@@ -319,8 +320,8 @@ export default function River() {
           rings: rings.map(([x, y, t]) => [x, y - plan.top, (now - t) / 1000]),
           kayak: afloatNow
         });
-        // The day counter rides above the kayak, and is out of the way while it goes over a fall.
-        if (!afloatNow || reduceMotion) return;
+        // The day counter rides above the kayak, and is out of the way while it goes over a fall or up to the heading.
+        if (!afloatNow || !day.offsetParent) return;
         const board = day.offsetParent.getBoundingClientRect();
         const [x, y] = [
           afloatNow.at[0] - board.left,
@@ -328,7 +329,8 @@ export default function River() {
         ];
         const put = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
         if (put !== kayak.day) day.style.transform = kayak.day = put;
-        day.style.opacity = 1 - afloatNow.drop;
+        const space = board.top + y - 20 - words.getBoundingClientRect().bottom;
+        day.style.opacity = Math.min(1 - afloatNow.drop, clamp01(space / 8));
       };
 
       // A touch or a mouse on the water leaves rings on it. It only looks: taps and scrolls go where they always did.

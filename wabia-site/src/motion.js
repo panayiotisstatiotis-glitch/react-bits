@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
+import { useLayoutEffect, useState } from 'react';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 
@@ -32,7 +33,7 @@ export { gsap, ScrollTrigger, SplitText, useGSAP };
 // Home arrivals come into focus: faded, a touch small and blurred, then sharp and in place, like a precise mechanism.
 // The blur clears 0.1 s behind the move, and is half as strong below 1000px, where every blurred pixel costs more.
 const home = !document.body.dataset.page;
-const wide = () => window.matchMedia('(min-width: 1000px)').matches;
+export const wide = () => window.matchMedia('(min-width: 1000px)').matches;
 export const focusFrom = () => ({ autoAlpha: 0, scale: 0.97, filter: `blur(${wide() ? 12 : 6}px)` });
 export const focusIn = (targets, { stagger = 0, ...vars } = {}) => {
   const { filter, ...from } = focusFrom();
@@ -76,4 +77,28 @@ export const riseTitle = (selector, start) => {
       scrollTrigger: { trigger: selector, start, once: true }
     });
   playOnce(settleTitle(selector, { paused: true }), selector, start);
+};
+
+// A held scene is one window tall and hides the rest, so it only holds where everything in it fits. In a short window, or
+// with longer words, the section is laid out down the page instead, as with reduced motion. fits: given the section laid
+// out as held (.is-held), is there room?
+export const useHeld = (ref, fits) => {
+  const [held, setHeld] = useState(!reduceMotion);
+  useLayoutEffect(() => {
+    if (reduceMotion) return;
+    const { classList } = ref.current;
+    const check = () => {
+      const y = scrollY;
+      const was = classList.contains('is-held');
+      classList.add('is-held');
+      const now = classList.toggle('is-held', fits(ref.current));
+      if (now === was && scrollY !== y) scrollTo(0, y); // measuring made the page shorter for a moment
+      setHeld(now);
+    };
+    check();
+    document.fonts.ready.then(check);
+    addEventListener('resize', check);
+    return () => removeEventListener('resize', check);
+  }, [ref, fits]);
+  return held;
 };
