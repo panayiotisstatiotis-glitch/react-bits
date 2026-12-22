@@ -287,7 +287,7 @@ void main() {
   land += (wet * .8 + .12) * pow(max(dot(Rn, normalize(KEY + V)), 0.), 40.) * mix(vec3(.25, .5, 1.), vec3(.6), lit) * (1. - .9 * calm);
   land += neon * .05 * exp(-max(e, 0.) / 26.) * (1. - lit);
   float rim = (1. - upright) * smoothstep(0., 2., e) * (1. - smoothstep(2., 6., e));
-  land += rim * mix(vec3(.03, .1, .28), vec3(.2), lit);
+  land += rim * mix(vec3(.03, .1, .28), vec3(.2), lit) * (1. - .7 * calm);
   float reach = uBank * mix(1., 1.9, fall);
   float ground = 1. - smoothstep(.1 * reach, .8 * reach, e - grain * reach * .7);
 

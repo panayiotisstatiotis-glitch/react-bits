@@ -2413,6 +2413,7 @@ a:not([class]):active {
   line-height: 1.47;
   resize: vertical;
   field-sizing: content;
+  overflow-wrap: anywhere; /* or a pasted web address makes the whole form that wide */
 }
 
 .field select {
@@ -2705,9 +2706,15 @@ a:not([class]):active {
     visibility 0s;
 }
 
-.is-held .concept:not([data-at='on']) :is(.concept__device, .concept__info) {
+/* Only what takes the focus is hidden, so a screen reader still reads about every concept. */
+.is-held .concept:not([data-at='on']) :is(.concept__device, .concept__try) {
   visibility: hidden;
+  transition: visibility 0s 500ms;
+}
+
+.is-held .concept:not([data-at='on']) :is(.concept__device, .concept__info) {
   opacity: 0;
+  pointer-events: none;
   transition:
     opacity 260ms var(--ease-out),
     transform 500ms var(--ease-out),

@@ -32,14 +32,15 @@ export { gsap, ScrollTrigger, SplitText, useGSAP };
 
 // Home arrivals come into focus: faded, a touch small and blurred, then sharp and in place, like a precise mechanism.
 // The blur clears 0.1 s behind the move, and is half as strong below 1000px, where every blurred pixel costs more.
+// What waits to arrive is see-through, never hidden: the Tab key and screen readers skip hidden things.
 const home = !document.body.dataset.page;
 export const wide = () => window.matchMedia('(min-width: 1000px)').matches;
-export const focusFrom = () => ({ autoAlpha: 0, scale: 0.97, filter: `blur(${wide() ? 12 : 6}px)` });
+export const focusFrom = () => ({ opacity: 0, scale: 0.97, filter: `blur(${wide() ? 12 : 6}px)` });
 export const focusIn = (targets, { stagger = 0, ...vars } = {}) => {
   const { filter, ...from } = focusFrom();
   return gsap
     .timeline(vars)
-    .fromTo(targets, from, { autoAlpha: 1, scale: 1, duration: 0.7, ease: 'power4.out', stagger }, 0)
+    .fromTo(targets, from, { opacity: 1, scale: 1, duration: 0.7, ease: 'power4.out', stagger }, 0)
     .fromTo(
       targets,
       { filter },
@@ -70,7 +71,7 @@ export const playOnce = (animation, trigger, start) =>
 export const riseTitle = (selector, start) => {
   if (!home)
     return gsap.from(selector, {
-      autoAlpha: 0,
+      opacity: 0,
       y: 40,
       duration: 1.1,
       ease: 'power3.out',

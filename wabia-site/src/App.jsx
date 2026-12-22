@@ -45,6 +45,35 @@ function Page({ home }) {
     else if (reduceMotion) target.scrollIntoView();
   }, [lenis]);
 
+  // Turning a phone, or a new window size, makes every section longer or shorter. Keep the reader's place: the same
+  // section, as far through it. On a phone a new height alone is only the address bar or the keyboard.
+  useEffect(() => {
+    const size = () =>
+      `${document.documentElement.clientWidth} ${matchMedia('(pointer: fine)').matches && innerHeight}`;
+    let was = size();
+    let place;
+    const note = () => {
+      const mid = innerHeight / 2;
+      for (const section of size() === was ? document.querySelectorAll('main section, footer') : []) {
+        const { top, bottom, height } = section.getBoundingClientRect();
+        if (top <= mid && bottom > mid) place = { section, through: (mid - top) / height };
+      }
+    };
+    const keep = () => {
+      if (size() === was) return;
+      was = size();
+      if (!place) return;
+      const { top, height } = place.section.getBoundingClientRect();
+      scrollBy({ top: top + place.through * height - innerHeight / 2, behavior: 'instant' });
+    };
+    ScrollTrigger.addEventListener('scrollEnd', note);
+    ScrollTrigger.addEventListener('refresh', keep);
+    return () => {
+      ScrollTrigger.removeEventListener('scrollEnd', note);
+      ScrollTrigger.removeEventListener('refresh', keep);
+    };
+  }, []);
+
   // Blocks marked data-reveal arrive once as they enter, in small staggered batches: into focus on home, rising on the
   // quote page.
   useGSAP(() => {
@@ -52,14 +81,14 @@ function Page({ home }) {
     // Skip blocks that are display: none at this size: GSAP forces a page layout for each, and leaving them alone means
     // they simply show if a resize brings them in.
     const blocks = gsap.utils.toArray('[data-reveal]').filter(el => el.checkVisibility?.() ?? true);
-    gsap.set(blocks, home ? focusFrom() : { autoAlpha: 0, y: 48 });
+    gsap.set(blocks, home ? focusFrom() : { opacity: 0, y: 48 });
     ScrollTrigger.batch(blocks, {
       start: 'top 88%',
       once: true,
       onEnter: batch =>
         home
           ? focusIn(batch, { stagger: 0.06 })
-          : gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.09 })
+          : gsap.to(batch, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.09 })
     });
     // Fonts change line lengths, so measure again once they're in.
     document.fonts?.ready.then(() => ScrollTrigger.refresh());

@@ -156,19 +156,24 @@ export default function River() {
             const on = r.width > 0 && r.top < 0.8 * innerHeight && r.bottom > 0 && opacityOf(e) > 0.5;
             if (on !== e.classList.contains('is-lit')) e.classList.toggle('is-lit', on);
           }
-          const [el] = els;
-          if (!el?.offsetWidth) continue;
-          let [left, top] = [0, 0];
-          for (let e = el; e; e = e.offsetParent) [left, top] = [left + e.offsetLeft, top + e.offsetTop];
-          const [mid, bottom] = [left + el.offsetWidth / 2, top + el.offsetHeight];
-          // It lets go as it nears an edge of the Process section, or the river would have to dash across to be there.
-          const room = Math.min(...[from, to].map(y => Math.abs(y - (y > top ? bottom : top))));
-          // Into the hero's phone it narrows as the page shrinks into it.
-          const s = Math.min(1, room / (0.4 * vh)) * (el.matches('.hero__phone') ? z : 1);
-          if (s < 0.01) continue;
-          // How far the river has to swing over to it: from the side it would be on there.
-          const pull = Math.max(Math.abs(mid - w / 4), Math.abs(mid - (3 * w) / 4));
-          gorges.push({ top, bottom, cx: mid, half: el.offsetWidth / 2, s, reach: reachFor(pull, vh) });
+          // Things that take turns in one place count once.
+          let last = -1;
+          for (const el of els) {
+            if (!el.offsetWidth) continue;
+            let [left, top] = [0, 0];
+            for (let e = el; e; e = e.offsetParent) [left, top] = [left + e.offsetLeft, top + e.offsetTop];
+            if (top === last) continue;
+            last = top;
+            const [mid, bottom] = [left + el.offsetWidth / 2, top + el.offsetHeight];
+            // It lets go as it nears an edge of the Process section, or the river would have to dash across to be there.
+            const room = Math.min(...[from, to].map(y => Math.abs(y - (y > top ? bottom : top))));
+            // Into the hero's phone it narrows as the page shrinks into it.
+            const s = Math.min(1, room / (0.4 * vh)) * (el.matches('.hero__phone') ? z : 1);
+            if (s < 0.01) continue;
+            // How far the river has to swing over to it: from the side it would be on there.
+            const pull = Math.max(Math.abs(mid - w / 4), Math.abs(mid - (3 * w) / 4));
+            gorges.push({ top, bottom, cx: mid, half: el.offsetWidth / 2, s, reach: reachFor(pull, vh) });
+          }
         }
         if (!river?.ready()) return;
 

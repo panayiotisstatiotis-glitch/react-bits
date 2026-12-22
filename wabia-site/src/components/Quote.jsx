@@ -128,7 +128,7 @@ export default function Quote() {
       // The form sheet fades up into place.
       gsap.from('.order', {
         y: 40,
-        autoAlpha: 0,
+        opacity: 0,
         duration: 0.9,
         ease: 'power3.out',
         scrollTrigger: { trigger: '.order', start: 'top 85%', once: true }
