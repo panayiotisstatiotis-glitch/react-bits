@@ -276,38 +276,54 @@ export function stance({ fx, fy, drop }, roll) {
 
 // How sharp to draw the river on this device, told how long each frame took (ms) and how long is good enough: 1, less in
 // steps while it cannot keep up, and 0 (no river) if even the softest picture is far too much for it. One slow moment, or
-// a while in another tab, does not count. A busy time passes: after a while without falling behind it goes back up a
-// step, and waits twice as long each time that turns out to be too much.
+// a while in another tab, does not count. After a while without falling behind it goes back up a step, and waits twice
+// as long each time that turns out to be too much.
+// If softer is no faster, nor no river at all where frames are very slow, then it is not the river that is slow: the
+// device is busy, or its browser saves power and draws 30 pictures a second at most. Then the river is as it was.
 export function pacer() {
-  const NONE = 6; // steps down: 0.8 as sharp each, then no river
-  const took = []; // ms a frame, at each step on the way down
+  const [SOFTEST, NONE] = [5, 6]; // steps down: 0.8 as sharp each, then no river
   let step = 0;
   let late = 0; // ms, less what it has made up since
-  let crawling = 0; // ms of very slow frames in a row
   let fine = 0; // ms it was not late, since the last step
-  let [time, frames] = [0, 0]; // since the last step
+  let all = [0, 0]; // ms and frames since the last step
+  let slow = [0, 0]; // and since it fell behind
+  let [from, was] = [0, Infinity]; // the step where it fell behind, and ms a frame before the last step down
+  let pace = 0; // ms a frame may take, once the river turned out not to be what is slow
   let wait = 3000;
   let wentUp = false;
-  let saving = false; // the browser allows 30 pictures a second at most
   const go = to => {
     if (to > step && wentUp) wait *= 2;
+    if (to <= step) was = Infinity;
     wentUp = to < step;
     step = to;
-    late = crawling = fine = time = frames = 0;
+    late = fine = 0;
+    all = [0, 0];
+    slow = [0, 0];
   };
   return (ms, enough) => {
-    time += ms;
-    frames++;
-    late = Math.min(Math.max(late + Math.min(ms - (saving ? 36 : enough), 300), 0), 500);
-    crawling = ms > 50 ? crawling + ms : 0;
-    if (!late) fine += ms;
-    if (step < NONE - 1 && late > 400) {
-      // No faster two steps softer, and near 30 pictures a second: that is not the river. The browser is saving power.
-      took[step] = time / frames;
-      saving = took[step] < 36 && took[step] > 0.9 * took[step - 2];
-      go(saving ? 0 : step + 1);
-    } else if (step === NONE - 1 && crawling > 600) go(NONE);
-    else if (step && fine > (step === NONE ? 5 * wait : wait)) go(step - 1);
+    late = Math.min(Math.max(late + Math.min(ms - Math.max(enough, pace), 300), 0), 500);
+    all = [all[0] + ms, all[1] + 1];
+    slow = late ? [slow[0] + ms, slow[1] + 1] : [0, 0];
+    if (!late) {
+      fine += ms;
+      if (step < NONE) was = Infinity;
+    }
+    const [time, frames] = step === NONE ? all : slow;
+    const usual = time / frames;
+    const helped = usual < (step === NONE ? 0.5 : 0.75) * was;
+    if (step === NONE ? time > 600 && !helped : late > 400) {
+      if (was === Infinity) from = step;
+      if (helped) was = usual;
+      if (helped && step < SOFTEST) go(Math.min(step + (wentUp ? 1 : 2), SOFTEST));
+      else if (step < NONE && usual > 50) go(NONE);
+      else {
+        pace = 1.25 * usual;
+        go(helped ? step : from);
+      }
+    } else if (fine > (step === NONE ? 5 * wait : wait)) {
+      if (all[0] / all[1] < 0.7 * pace) pace = 0; // the busy time is over
+      go(Math.max(step - 1, 0));
+    }
     return step === NONE ? 0 : 0.8 ** step;
   };
 }
