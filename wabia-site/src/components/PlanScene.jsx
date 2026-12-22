@@ -51,6 +51,7 @@ export default function PlanScene({ names, label, media = MEDIA, children }) {
             const headerH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h'));
             const centre = i => (1 - i) * (tickets[1].offsetLeft - tickets[0].offsetLeft);
             const rolls = tickets.map(t => alive(t, { paused: true, delay: 0.2 }));
+            const reel = track.querySelector('.pricing__reel');
 
             // Scrolling only picks which card is on (3: all three, side by side). The change plays in time from
             // wherever the cards are, so it can be turned round, and never stops half done with the scroll.
@@ -70,7 +71,7 @@ export default function PlanScene({ names, label, media = MEDIA, children }) {
                 t.style.pointerEvents = shown ? '' : 'none';
                 if (shown) rolls[i].play();
               });
-              gsap.to('.pricing__reel', {
+              gsap.to(reel, {
                 yPercent: -25 * Math.max(on, 0),
                 duration: instant ? 0 : 0.3,
                 ease: 'power3.out',
