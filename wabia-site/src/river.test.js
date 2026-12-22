@@ -147,8 +147,8 @@ test('the water runs down the slope it is on: the flow is a unit vector along th
 });
 
 /* ---------- squeeze ---------- */
-// A van-sized element in the middle of a 1440 px window; the river's centre is at 300 there.
-const VAN = { top: 1000, bottom: 1040, cx: 720, half: 36, s: 1, reach: 600 };
+// A small element in the middle of a 1440 px window; the river's centre is at 300 there.
+const SMALL = { top: 1000, bottom: 1040, cx: 720, half: 36, s: 1, reach: 600 };
 // The search card, a little below it and within its reach.
 const NEXT = { top: 1740, bottom: 2080, cx: 1117, half: 258, s: 1, reach: 900 };
 
@@ -159,47 +159,47 @@ test('reachFor is 1.2 × the pull, between 0.45 and 1 screen height', () => {
 });
 
 test("squeeze puts the river on the element's centre at its narrow width in its rows", () => {
-  const [x, h] = squeeze(300, 360, 1020, [VAN]);
+  const [x, h] = squeeze(300, 360, 1020, [SMALL]);
   assert.equal(x, 720);
   assert.ok(Math.abs(h - 32.4) < 1e-9, `half-width ${h}`);
 });
 
 test('an element wider than the river only moves it', () => {
-  assert.deepEqual(squeeze(300, 360, 1020, [{ ...VAN, half: 400 }]), [720, 360]);
+  assert.deepEqual(squeeze(300, 360, 1020, [{ ...SMALL, half: 400 }]), [720, 360]);
 });
 
 test('squeeze leaves the river alone away from elements and when they do not show', () => {
-  assert.deepEqual(squeeze(300, 360, 1040 + 1.3 * 600, [VAN]), [300, 360]);
-  assert.deepEqual(squeeze(300, 360, 1000 - 1.3 * 600 - 1, [VAN]), [300, 360]);
-  assert.deepEqual(squeeze(300, 360, 1020, [{ ...VAN, s: 0 }]), [300, 360]);
+  assert.deepEqual(squeeze(300, 360, 1040 + 1.3 * 600, [SMALL]), [300, 360]);
+  assert.deepEqual(squeeze(300, 360, 1000 - 1.3 * 600 - 1, [SMALL]), [300, 360]);
+  assert.deepEqual(squeeze(300, 360, 1020, [{ ...SMALL, s: 0 }]), [300, 360]);
 });
 
 test('an element half shown pulls and narrows the river half way', () => {
-  const [x, h] = squeeze(300, 360, 1020, [{ ...VAN, s: 0.5 }]);
+  const [x, h] = squeeze(300, 360, 1020, [{ ...SMALL, s: 0.5 }]);
   assert.ok(Math.abs(x - 510) < 1e-9 && Math.abs(h - 196.2) < 1e-9, `${x} ${h}`);
 });
 
 test('squeeze eases in and out with no kink, and narrows before it pulls', () => {
   let last = null;
   for (let y = 1000 - 800; y <= 1040 + 800; y++) {
-    const p = squeeze(300, 360, y, [VAN]);
+    const p = squeeze(300, 360, y, [SMALL]);
     if (last) {
       assert.ok(Math.abs(p[0] - last[0]) <= (1.875 * 420) / 600 + 1e-9, `x jumps at ${y}`);
       assert.ok(Math.abs(p[1] - last[1]) <= (1.875 * 327.6) / 780 + 1e-9, `half-width jumps at ${y}`);
     }
     last = p;
   }
-  const [x, h] = squeeze(300, 360, 1000 - 600, [VAN]);
+  const [x, h] = squeeze(300, 360, 1000 - 600, [SMALL]);
   assert.ok(x === 300 && h < 360, `${x} ${h}`);
 });
 
 test("inside an element's rows its own centre and width win, even with another element within reach", () => {
-  const [x, h] = squeeze(300, 360, 1020, [VAN, NEXT]);
+  const [x, h] = squeeze(300, 360, 1020, [SMALL, NEXT]);
   assert.ok(Math.abs(x - 720) < 0.5 && Math.abs(h - 32.4) < 0.5, `${x} ${h}`);
 });
 
 test('between two elements the river crosses over evenly, with no kink', () => {
-  const at = y => squeeze(300, 360, y, [VAN, NEXT]);
+  const at = y => squeeze(300, 360, y, [SMALL, NEXT]);
   let steepest = 0;
   for (let y = 1041; y < 1740; y++) {
     const [a, b, c] = [at(y - 1), at(y), at(y + 1)];
