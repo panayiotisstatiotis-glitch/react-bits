@@ -431,8 +431,7 @@ test('where even the softest river is far too slow there is none, and it is aske
     ['by its size', sharp => 16.7 + 600 * sharp ** 2],
     ['at any size', sharp => (sharp ? 140 : 16.7)]
   ]) {
-    const { seen } = live(ms, 9);
-    assert.equal(seen.at(-1), 0, name);
+    assert.equal(live(ms, 7).seen.at(-1), 0, name);
     const more = live(ms, 180);
     assert.ok(more.changes <= 16, `${name}: ${more.changes} changes in three minutes`);
     assert.ok(more.lost < 12000, `${name}: ${more.lost} ms lost`);
@@ -454,6 +453,19 @@ test('a device that is busy with something else keeps the river, as sharp as bef
   const some = () => 40 + 160 * ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const { seen } = live(some, 120);
   assert.ok(seen.filter(v => v === 1).length > 0.8 * seen.length, 'most of the time');
+});
+
+test('a busy spell never costs the river more than a moment, however long it is or whenever it ends', () => {
+  for (const ms of [70, 120, 250])
+    for (let end = 500; end <= 9000; end += 100) {
+      const { seen } = live((sharp, t) => (t < end ? ms : 16.7), 25);
+      const without = seen.filter(v => !v).length;
+      const name = `${ms} ms a frame until ${end / 1000} s`;
+      assert.ok(without * 16.7 < 2500, `${name}: without it for ${without} frames`);
+      // Sharp again 10 s later, for good.
+      const calm = seen.slice(-Math.floor((25000 - end - 10000) / 16.7));
+      assert.ok(calm.length > 300 && calm.every(v => v === 1), `${name}: ${Math.min(...calm)} as sharp`);
+    }
 });
 
 test('a slow chip is noticed late too: after a busy time, or when it gets more to draw', () => {

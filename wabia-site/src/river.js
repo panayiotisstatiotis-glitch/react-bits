@@ -291,9 +291,11 @@ export function pacer() {
   let pace = 0; // ms a frame may take, once the river turned out not to be what is slow
   let wait = 3000;
   let wentUp = false;
+  let [last, away] = [0, 1000]; // the step before there was no river, and ms until it is tried again
   const go = to => {
     if (to > step && wentUp) wait *= 2;
     if (to <= step) was = Infinity;
+    if (to === NONE) last = step;
     wentUp = to < step;
     step = to;
     late = fine = 0;
@@ -320,7 +322,12 @@ export function pacer() {
         pace = 1.25 * usual;
         go(helped ? step : from);
       }
-    } else if (fine > (step === NONE ? 5 * wait : wait)) {
+    } else if (step === NONE && fine > away) {
+      // It may only seem to have helped, if a busy moment ended just then. So the first try is soon.
+      away *= 4;
+      go(last);
+    } else if (step < NONE && fine > wait) {
+      away = 1000;
       if (all[0] / all[1] < 0.7 * pace) pace = 0; // the busy time is over
       go(Math.max(step - 1, 0));
     }
