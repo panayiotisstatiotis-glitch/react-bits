@@ -236,30 +236,32 @@ h3 {
   grid-column: 9 / -1;
 }
 
-/* Words keep a soft edge in the colour of their ground, so they stay readable where the stream passes behind them.
-   Dark words on lime need none. */
-main {
-  --edge: rgba(10, 10, 10, 0.8);
-}
-.glass {
-  --edge: rgba(19, 19, 19, 0.8);
-}
-main,
-.glass,
+/* Where the stream passes behind words, they keep a soft edge in the colour of their ground (a touch lighter, as
+   browsers round faint shadows down), so they stay readable. Anywhere else that edge would show as a smudge. */
+.section-head,
+.cta,
 .day-tab {
   text-shadow:
-    0 0 2px var(--edge),
-    0 0 12px var(--edge);
+    0 0 2px rgba(14, 14, 14, 0.8),
+    0 0 12px rgba(14, 14, 14, 0.8);
 }
-.btn-lime,
-.va-yes {
+@media (min-width: 900px) {
+  .card,
+  .meter-wrap {
+    text-shadow:
+      0 0 2px rgba(26, 26, 26, 0.8),
+      0 0 12px rgba(26, 26, 26, 0.8);
+  }
+}
+.card-viz,
+.btn {
   text-shadow: none;
 }
 
 /* ---------- Glass ---------- */
 .glass {
   position: relative;
-  background: rgba(255, 255, 255, 0.06); /* --glass, made up for the dimming below */
+  background: rgba(255, 255, 255, 0.07); /* --glass, made up for the dimming below */
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   /* Dimmed, so words stay readable while the stream passes behind the card */
