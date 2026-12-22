@@ -15,7 +15,15 @@ export default function SampleSite() {
           <strong>Sample website by Wabia.</strong> Drosia Air-Con is a made-up business, so nothing you send here goes
           anywhere.
         </p>
-        <a href="./">Back to Wabia</a>
+        <nav className="sample__switch" aria-label="Sample websites">
+          <a href="sample.html" aria-current="page">
+            Local business
+          </a>
+          <a href="sample-landing.html">Landing page</a>
+        </nav>
+        <a className="sample__back" href="./">
+          Back to Wabia
+        </a>
       </header>
       <main className="phone phone--dark sample">
         <div className="phone__screen sample__screen">

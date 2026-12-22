@@ -12,6 +12,13 @@ npm run build    # production build in dist/
 npm test         # form validation and /api/quote tests
 ```
 
+## Sample websites
+
+"Try a sample website" opens `sample.html`: Drosia Air-Con, a local business. The strip on top
+([src/sample-banner.css](src/sample-banner.css)) switches to `sample-landing.html`: Loopwright, a landing page with its
+own plain JavaScript and CSS in `src/loopwright/`. Both companies are made up, and search engines are told to skip both
+pages.
+
 ## Quote form
 
 The form lives on its own page, `quote.html` (every "Request a quote" button links there; a price ticket's

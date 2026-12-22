@@ -905,36 +905,8 @@
   }
 }
 
-/* sample.html: the air-con concept as a full-size website in a phone-width column, with Wabia's banner on top. */
-.sample__banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px max(16px, env(safe-area-inset-left)) 12px max(16px, env(safe-area-inset-right));
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
-  background: var(--ink);
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.sample__banner p {
-  flex: 1 1 260px;
-  margin: 0;
-}
-
-.sample__banner strong {
-  color: var(--accent-bright);
-}
-
-.sample__banner a {
-  color: var(--paper);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
+/* sample.html: the air-con concept as a full-size website in a phone-width column. The strip on top of it has its own
+   file, sample-banner.css. */
 .phone.sample {
   display: block;
   aspect-ratio: auto;
