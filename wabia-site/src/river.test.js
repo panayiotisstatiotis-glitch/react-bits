@@ -404,6 +404,43 @@ test('where even the softest river is far too slow, there is none, within 7 s', 
   for (const ms of [60, 120, 600]) {
     const n = Math.ceil(7000 / ms);
     assert.equal(sharpness(times(n, ms), 36), 0, `${ms} ms a frame, ${n} frames`);
-    assert.equal(sharpness([...times(n, ms), ...times(100, 16)], 36), 0, 'and it stays away');
+    assert.equal(sharpness([...times(n, ms), ...times(300, 16)], 36), 0, 'and not at once again');
   }
+});
+
+test('once a busy moment has passed, the river is as sharp as before', () => {
+  for (const busy of [times(12, 100), times(40, 100), times(80, 150)]) {
+    assert.ok(sharpness(busy) < 1);
+    assert.equal(sharpness([...busy, ...times(3000, 16.7)]), 1, `${busy.length} frames of ${busy[0]} ms`);
+  }
+});
+
+// A device whose frames take as long as ms(sharp) says, for so many seconds: how sharp it was in each frame, and the
+// time it lost to frames over 50 ms.
+const live = (ms, seconds, enough = 24) => {
+  const pace = pacer();
+  const seen = [];
+  let sharp = 1;
+  let lost = 0;
+  for (let t = 0; t < seconds * 1000;) {
+    const took = ms(sharp);
+    t += took;
+    if (took > 50) lost += took;
+    seen.push((sharp = pace(took, enough)));
+  }
+  return { seen, lost };
+};
+const changes = seen => seen.filter((v, i) => i && v !== seen[i - 1]).length;
+
+test('a device that can only just draw a softer river stays with that one', () => {
+  const { seen } = live(sharp => (sharp > 0.7 ? 34 : 16.7), 300);
+  assert.ok(changes(seen) <= 14, `${changes(seen)} changes in five minutes`);
+  assert.ok(seen.filter(v => v < 0.7).length > 0.9 * seen.length);
+});
+
+test('a device that cannot draw it at all is asked only now and then, and loses little time to it', () => {
+  const { seen, lost } = live(sharp => (sharp ? 140 : 16.7), 180);
+  assert.ok(changes(seen) <= 14, `${changes(seen)} changes in three minutes`);
+  assert.ok(lost < 10000, `${lost} ms`);
+  assert.ok(seen.filter(v => !v).length > 0.95 * seen.length);
 });

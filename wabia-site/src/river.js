@@ -275,20 +275,31 @@ export function stance({ fx, fy, drop }, roll) {
 }
 
 // How sharp to draw the river on this device, told how long each frame took (ms) and how long is good enough: 1, less in
-// steps if it cannot keep up, and 0 (no river) if even the softest picture is far too much for it. One slow moment, or
-// a while in another tab, does not count against it.
+// steps while it cannot keep up, and 0 (no river) if even the softest picture is far too much for it. One slow moment, or
+// a while in another tab, does not count. A busy time passes: once all has been well for a while it goes back up a step,
+// and waits twice as long each time that turns out to be too much.
 export function pacer() {
-  let sharp = 1;
+  const NONE = 6; // steps down: 0.8 as sharp each, then no river
+  let step = 0;
   let late = 0; // ms, less what it has made up since
-  let crawling = 0; // very slow frames in a row
+  let crawling = 0; // ms of very slow frames in a row
+  let fine = 0; // ms since it was last late
+  let wait = 3000;
+  let wentUp = false;
+  const go = to => {
+    if (to > step && wentUp) wait *= 2;
+    wentUp = to < step;
+    step = to;
+    late = crawling = fine = 0;
+  };
   return (ms, enough) => {
     late = Math.max(0, late + Math.min(ms - enough, 300));
-    crawling = ms > 50 ? crawling + 1 : 0;
-    if (late > 400 && sharp > 0.4) {
-      late = 0;
-      sharp *= 0.8;
-    } else if (crawling > 5 && sharp <= 0.4) sharp = 0;
-    return sharp;
+    crawling = ms > 50 ? crawling + ms : 0;
+    fine = late < 100 ? fine + ms : 0;
+    if (step < NONE - 1 && late > 400) go(step + 1);
+    else if (step === NONE - 1 && crawling > 600) go(NONE);
+    else if (step && fine > (step === NONE ? 5 * wait : wait)) go(step - 1);
+    return step === NONE ? 0 : 0.8 ** step;
   };
 }
 

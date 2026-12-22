@@ -86,7 +86,7 @@ export default function River() {
         river = null;
       };
       const back = () => {
-        river = sharp ? createRiver(canvas) : null;
+        river = createRiver(canvas);
         rebuild();
       };
       canvas.addEventListener('webglcontextlost', lost);
@@ -94,7 +94,7 @@ export default function River() {
 
       // Everything that only changes with the layout.
       let plan = null;
-      let sharp = 1; // less if the device cannot keep up; 0: it cannot have the river at all
+      let sharp = 1; // less while the device cannot keep up; 0: no river for now
       const resize = () => {
         const { w, h } = plan;
         // Sharp, up to about two million points: more would cost a big screen more than it shows.
@@ -175,7 +175,7 @@ export default function River() {
             gorges.push({ top, bottom, cx: mid, half: el.offsetWidth / 2, s, reach: reachFor(pull, vh) });
           }
         }
-        if (!river?.ready()) return;
+        if (!sharp || !river?.ready()) return;
 
         // The panels under the river: the hero's light page, the dark screen shrinking into the phone, the Process sheet.
         const hero = light.getBoundingClientRect();
@@ -292,8 +292,18 @@ export default function River() {
         const now = performance.now();
         const gap = now - ticked;
         ticked = now;
+        // A device that cannot keep up gets a softer river rather than a slower page, or for a while none. 30 pictures a
+        // second are enough on a phone: to save its battery an iPhone may allow no more. The first second is slow anywhere.
+        const can = begun && now - begun > 1000 ? pace(gap, plan.w < 1000 ? 36 : 24) : 1;
+        if (can !== sharp) {
+          sharp = can;
+          canvas.style.visibility = sharp ? '' : 'hidden';
+          if (sharp) resize();
+          else day.style.opacity = 0;
+          laid = false; // so that it is drawn again at once
+        }
         const moving = `${pour.v} ${scrollY} ${innerWidth} ${innerHeight} ${ride.p}`;
-        const drawable = !!river?.ready();
+        const drawable = !!sharp && !!river?.ready();
         if (moving !== still || (drawable && !laid)) {
           still = moving;
           since = now;
@@ -311,20 +321,7 @@ export default function River() {
         const dt = Math.min((now - painted) / 1000, 0.1);
         painted = now;
         clock += dt;
-        // A device that cannot keep up gets a softer river rather than a slower page, or none. 30 pictures a second are
-        // enough on a phone: to save its battery an iPhone may allow no more. The first second is slow anywhere.
         begun ||= now;
-        const can = now - begun > 1000 ? pace(gap, plan.w < 1000 ? 36 : 24) : 1;
-        if (can !== sharp) {
-          sharp = can;
-          if (!sharp) {
-            river = null;
-            canvas.style.visibility = 'hidden';
-            day.style.opacity = 0;
-            return;
-          }
-          resize();
-        }
         const time = reduceMotion ? 40 : 40 + clock;
         const on = ride.stage.getBoundingClientRect();
         const afloatNow = on.bottom > -MARGIN && on.top < innerHeight + MARGIN ? afloat(time, dt) : null;
