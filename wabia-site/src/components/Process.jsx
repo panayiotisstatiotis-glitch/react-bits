@@ -1,6 +1,7 @@
-import { useRef } from 'react';
-import { gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
-import { Van } from './icons.jsx';
+import { useLenis } from 'lenis/react';
+import { useEffect, useRef } from 'react';
+import { focusFrom, focusIn, gsap, reduceMotion, riseTitle, ScrollTrigger, useGSAP } from '../motion.js';
+import { ribbon, ride, settle, SIN } from '../river.js';
 
 const STEPS = [
   {
@@ -25,16 +26,105 @@ const STEPS = [
   }
 ];
 
+const LAST = STEPS.length - 1;
+
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+// A third of a scroll goes by near each card before the kayak moves on, and back: how far from a step (-0.5 to 0.5) it is.
+const pace = u => Math.sign(u) * (0.25 * Math.abs(u) + 1.5 * u * u);
+const paceBack = v => (Math.sign(v) * (Math.sqrt(0.0625 + 6 * Math.abs(v)) - 0.25)) / 3;
+
 export default function Process() {
   const rootRef = useRef(null);
+  const lenis = useLenis();
+  const lenisRef = useRef(null);
+  useEffect(() => {
+    lenisRef.current = lenis;
+  }, [lenis]);
 
   useGSAP(
     () => {
-      if (reduceMotion) return;
+      const root = rootRef.current;
+      const $ = s => root.querySelector(s);
+      const wideScreen = matchMedia('(min-width: 1000px)');
+      const [stage, board, strip, list, days] = [
+        'process__stage',
+        'pboard',
+        'pboard__strip',
+        'tl__steps',
+        'pboard__days'
+      ].map(c => $(`.${c}`));
+      const steps = [...root.querySelectorAll('.tl__step')];
+      const cards = [...root.querySelectorAll('.tl__card')];
+
+      // The course: along above each card, and down a waterfall to the next: between the cards on wide screens, beside
+      // each card (the cards take sides) on narrow ones. Measured from the cards, wherever the layout puts them.
+      let step = [1, 1]; // from one card to the next, px
+      let levels = [0]; // how far down the list each run is
+      const camera = p => {
+        // The view keeps level with the kayak sideways, and follows it down while it goes over.
+        const k = Math.floor(clamp(p, 0, LAST - 1e-6));
+        const t = clamp((p - k - 0.22) / 0.56, 0, 1);
+        return [p * step[0], (k + t * t * t * (t * (6 * t - 15) + 10)) * step[1]];
+      };
+      let view = [0, 0];
+      const measure = () => {
+        const W = root.clientWidth;
+        const held = wideScreen.matches && !reduceMotion;
+        const at = steps.map((el, i) => {
+          const l = el.offsetLeft + cards[i].offsetLeft;
+          const t = el.offsetTop + cards[i].offsetTop;
+          return { l, t, r: l + cards[i].offsetWidth };
+        });
+        const box = list.getBoundingClientRect();
+        const [left, top] = [box.left + view[0], box.top + view[1]];
+        const area = stage.getBoundingClientRect();
+        const room = at[0].t; // what the layout leaves above each card for the river
+        step = held ? [at[1].l - at[0].l, at[1].t - at[0].t] : [1, 0];
+        const run = (0.36 * room) / SIN;
+        const turn = 0.6 * run; // how far down the page the river goes as it comes off a run
+        levels = at.map(({ t }) => t - 0.46 * room);
+
+        let falls; // where the water comes in, then where it goes down after each step
+        if (held) {
+          const gap = at[1].l - at[0].r;
+          ride.fall = 0.38 * gap;
+          falls = [at[0].l - gap / 2, ...at.map(({ r }) => r + gap / 2)];
+        } else if (wideScreen.matches) {
+          // One row of cards: along above them all, in at the left and out at the right.
+          ride.fall = 90;
+          levels = [levels[0]];
+          falls = [W / 4 - left, (3 * W) / 4 - left];
+        } else {
+          const beside = at.map(({ l, r }, i) => (i % 2 ? [-left, l] : [r, W - left]));
+          ride.fall = Math.min(...beside.map(([a, b]) => 0.36 * (b - a)), 90);
+          falls = [beside[1], ...beside].map(([a, b]) => (a + b) / 2);
+        }
+        const end = area.bottom - top + (held ? LAST * step[1] : 0);
+        ride.course = ribbon(
+          falls.map((x, i) => ({
+            x,
+            top: i ? levels[i - 1] + turn : area.top - top,
+            bottom: i < levels.length ? levels[i] - turn : end
+          })),
+          { fall: ride.fall, run, bend: Math.min(1.1 * run, 0.9 * ride.fall + 20) }
+        );
+        ride.ends = [left + falls[0], left + falls.at(-1) - (held ? LAST * step[0] : 0)];
+        ride.length = clamp(1.25 * room, 84, 168);
+        ride.on = list;
+        ride.stage = stage;
+      };
+      measure();
+
+      if (reduceMotion) {
+        addEventListener('resize', measure);
+        document.fonts.ready.then(measure);
+        return () => removeEventListener('resize', measure);
+      }
+
       // The light sheet grows to full width as it arrives. It starts just wider than the content (8px past the text on
       // each side), so the section's dark text never shows on the black page.
-      const sheet = rootRef.current.querySelector('.process__sheet');
-      const head = rootRef.current.querySelector('.process__head');
+      const sheet = $('.process__sheet');
+      const head = $('.process__head');
       gsap.fromTo(
         sheet,
         {
@@ -45,107 +135,178 @@ export default function Process() {
           scale: 1,
           borderRadius: 0,
           ease: 'none',
-          scrollTrigger: {
-            trigger: rootRef.current,
-            start: 'top bottom',
-            end: 'top 15%',
-            scrub: true,
-            invalidateOnRefresh: true
-          }
+          scrollTrigger: { trigger: root, start: 'top bottom', end: 'top 15%', scrub: true, invalidateOnRefresh: true }
         }
       );
       riseTitle('.process__title', 'top 80%');
 
-      // Wide: the stage holds while the strip brings each step to the centre, where it lights up; the van waits there,
-      // wheels turning as the road rolls under it, across the river of light. Narrow: the cards rise in as they
-      // arrive and the van rides down the line. Start states live in CSS.
-      gsap
-        .matchMedia(rootRef.current)
-        .add({ wide: '(min-width: 1000px)', narrow: '(max-width: 999px)' }, ({ conditions }) => {
-          const steps = gsap.utils.toArray('.tl__step');
-          const cards = steps.map(s => s.querySelector('.tl__card'));
-          const ticks = steps.map(s => s.querySelector('.tick path'));
-          const pins = steps.map(s => s.querySelector('.tl__pin'));
-          const last = steps.length - 1;
-          const blue = getComputedStyle(rootRef.current).getPropertyValue('--accent').trim();
-          // A step is reached: its tick draws and its dot turns blue.
-          const reach = (tl, i, at, d) =>
-            tl
-              .to(ticks[i], { strokeDashoffset: 0, duration: d }, at)
-              .to(pins[i], { backgroundColor: blue, duration: d }, at);
+      // The scroll says where the kayak should be; it gets there in its own time, like something with weight (a
+      // critically damped spring, slower over a waterfall), and never stops on the way down one. Reaching a card
+      // lights it, ticks it off and turns the day counter: all of it finishes by itself, wherever the scroll stops.
+      let p = 0;
+      let speed = 0; // steps a second
+      let want = 0;
+      let now = -1;
+      let drag = null;
+      const clear = () => (0.42 * ride.length) / 110; // seconds of water between it and a fall
+      const show = () => {
+        ride.p = p;
+        if (wideScreen.matches) {
+          view = camera(p);
+          strip.style.transform = `translate3d(${-view[0].toFixed(2)}px, ${-view[1].toFixed(2)}px, 0)`;
+        }
+        const i = clamp(Math.round(p), 0, LAST);
+        if (i === now) return;
+        now = i;
+        steps.forEach((el, k) => {
+          el.classList.toggle('is-past', k < i);
+          el.classList.toggle('is-reached', k <= i);
+          el.classList.toggle('is-now', k === i);
+        });
+        days.style.transform = `translateY(${(-100 / STEPS.length) * i}%)`;
+      };
+      const follow = (_, ms) => {
+        if (drag?.on) return;
+        const to = settle(ride.course, want, clear());
+        if (p === to && !speed) return;
+        const dt = Math.min(ms / 1000, 0.05);
+        const off = p - to;
+        const pull = clamp(5.5 + 16 * (Math.abs(off) - 0.3), 5.5, 12);
+        const c = speed + pull * off;
+        const fade = Math.exp(-pull * dt);
+        p = to + (off + c * dt) * fade;
+        speed = (speed - c * pull * dt) * fade;
+        if (Math.abs(p - to) < 2e-4 && Math.abs(speed) < 2e-3) {
+          p = to;
+          speed = 0;
+        }
+        show();
+      };
 
-          if (conditions.wide) {
-            const strip = rootRef.current.querySelector('.pboard__strip');
-            const days = rootRef.current.querySelector('.pboard__days');
-            const step = () => steps[1].offsetLeft - steps[0].offsetLeft;
-            const tl = gsap.timeline({
-              defaults: { ease: 'none' },
-              scrollTrigger: {
-                id: 'process',
-                trigger: '.process__track',
-                start: 'top top',
-                end: 'bottom bottom',
-                scrub: 0.6,
-                invalidateOnRefresh: true
-              }
-            });
-            reach(tl, 0, 0.1, 0.15);
-            for (let i = 1; i <= last; i++) {
-              const at = i - 0.55;
-              tl.to(strip, { x: () => -step() * i, duration: 0.55, ease: 'power2.inOut' }, at)
-                // SVG groups turn about their top-left by default; spin each wheel about its own hub.
-                .to(
-                  '.van__wheel',
-                  { rotation: 540 * i, transformOrigin: '50% 50%', duration: 0.55, ease: 'power2.inOut' },
-                  at
-                )
-                .to('.van', { y: -1.5, duration: 0.07, yoyo: true, repeat: 5 }, at + 0.1)
-                .to(cards[i - 1], { opacity: 0.4, duration: 0.3 }, at)
-                .to(cards[i], { opacity: 1, duration: 0.3 }, at + 0.25)
-                .to(days, { yPercent: (-100 / STEPS.length) * i, duration: 0.15, ease: 'power2.out' }, at + 0.45);
-              reach(tl, i, at + 0.45, 0.15);
-            }
-            tl.to({}, { duration: 0.4 });
+      const mm = gsap.matchMedia(root);
+      let track; // the scroll that drives it
+      const seek = () => {
+        if (!track) return;
+        if (wideScreen.matches) {
+          const s = clamp(track.progress * (LAST + 0.5) - 0.25, 0, LAST);
+          want = Math.round(s) + pace(s - Math.round(s));
+          return;
+        }
+        const y = levels[0] + track.progress * (levels[LAST] - levels[0]);
+        let k = 0;
+        while (k < LAST - 1 && levels[k + 1] < y) k++;
+        want = k + clamp((y - levels[k]) / (levels[k + 1] - levels[k]), 0, 1);
+      };
+      mm.add('(min-width: 1000px)', () => {
+        track = ScrollTrigger.create({
+          id: 'process',
+          trigger: '.process__track',
+          start: 'top top',
+          end: 'bottom bottom',
+          onUpdate: seek
+        });
+
+        // Pull the river sideways, with a mouse or a finger, and the kayak rides along: the strip stays under the finger,
+        // a flick carries on to the next step, and the page's scroll keeps up so the two never disagree.
+        const scrollFor = s => track.start + ((s + 0.25) / (LAST + 0.5)) * (track.end - track.start);
+        const down = e => {
+          // Text in the cards can still be selected with a mouse.
+          if (drag || e.button || (e.pointerType === 'mouse' && e.target.closest('.tl__card'))) return;
+          drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: p, on: false, path: [] };
+        };
+        const move = e => {
+          if (e.pointerId !== drag?.id) return;
+          const dx = e.clientX - drag.x;
+          if (!drag.on) {
+            if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+            Object.assign(drag, { on: true, x: e.clientX, from: p });
+            board.setPointerCapture(e.pointerId);
+            board.classList.add('is-held');
             return;
           }
-
-          const tl = gsap.timeline({
-            defaults: { ease: 'none' },
-            scrollTrigger: { trigger: '.tl', start: 'top 70%', end: 'bottom 75%', scrub: 0.5 }
-          });
-          // The van rides down the line, its middle two-thirds down the screen, lagging the scroll a little.
-          const road = rootRef.current.querySelector('.tl__steps');
-          const ride = { trigger: road, start: 'top 66%', end: 'bottom 66%', scrub: 0.5, invalidateOnRefresh: true };
-          gsap.to('.pboard__van', { y: () => road.offsetHeight, ease: 'none', scrollTrigger: ride });
-          // Wheels roll their circumference (about 39px) per 39px of road.
-          gsap.to('.van__wheel', {
-            rotation: () => (road.offsetHeight / 39) * 360,
-            transformOrigin: '50% 50%',
-            ease: 'none',
-            scrollTrigger: { ...ride }
-          });
-          steps.forEach((s, i) => {
-            reach(tl, i, Math.max(0, i / last - 0.02), 0.06);
-            gsap.to(cards[i], {
-              opacity: 1,
-              y: 0,
-              ease: 'none',
-              scrollTrigger: { trigger: s, start: 'top 95%', end: 'top 70%', scrub: 0.4 }
-            });
-          });
+          drag.path = [...drag.path.filter(([t]) => e.timeStamp - t < 90), [e.timeStamp, e.clientX]];
+          const to = drag.from - dx / step[0];
+          const over = to - clamp(to, 0, LAST);
+          p = to - over + over / (1 + 3 * Math.abs(over)); // past either end it gives, less and less
+          speed = 0;
+          want = clamp(p, 0, LAST);
+          const near = Math.round(want);
+          lenisRef.current?.scrollTo(scrollFor(near + paceBack(want - near)), { immediate: true, force: true });
+          show();
+        };
+        const up = e => {
+          if (e.pointerId !== drag?.id) return;
+          const { on, path, from } = drag;
+          drag = null;
+          if (!on) return;
+          board.classList.remove('is-held');
+          const [a, b] = [path[0], path.at(-1)];
+          const v = path.length > 1 && e.timeStamp - b[0] < 60 ? (b[1] - a[1]) / Math.max(b[0] - a[0], 8) : 0; // px a ms
+          // Where that flick would have taken it, to the nearest step, one at a time.
+          const to = clamp(
+            Math.round(p - (v * 220) / step[0]),
+            Math.max(Math.ceil(from) - 1, 0),
+            Math.min(Math.floor(from) + 1, LAST)
+          );
+          speed = clamp((-v * 1000) / step[0], -4, 4);
+          want = to;
+          lenisRef.current?.scrollTo(scrollFor(to), { immediate: true, force: true });
+        };
+        const listeners = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
+        for (const [type, f] of Object.entries(listeners)) board.addEventListener(type, f);
+        return () => {
+          for (const [type, f] of Object.entries(listeners)) board.removeEventListener(type, f);
+          strip.style.transform = '';
+          view = [0, 0];
+          drag = null;
+          now = -1;
+        };
+      });
+      mm.add('(max-width: 999px)', () => {
+        // The kayak stays near a line three fifths of the way down the screen as the page goes by.
+        track = ScrollTrigger.create({
+          id: 'process',
+          trigger: list,
+          start: () => `${levels[0]}px 60%`,
+          end: () => `${levels[LAST]}px 60%`,
+          onUpdate: seek
         });
+        // Each card comes into focus once, as it arrives.
+        gsap.set(cards, focusFrom());
+        ScrollTrigger.batch(cards, {
+          start: 'top 88%',
+          once: true,
+          onEnter: batch => focusIn(batch, { stagger: 0.06 })
+        });
+      });
+
+      // After a resize it is simply where it belongs.
+      const place = () => {
+        measure();
+        seek();
+        p = settle(ride.course, want, clear());
+        speed = 0;
+        show();
+      };
+      place();
+      ScrollTrigger.addEventListener('refresh', place);
+      gsap.ticker.add(follow);
+      return () => {
+        ScrollTrigger.removeEventListener('refresh', place);
+        gsap.ticker.remove(follow);
+        mm.revert();
+      };
     },
     { scope: rootRef }
   );
 
   return (
     <section id="process" ref={rootRef} className="process section" tabIndex={-1} aria-labelledby="process-title">
+      <div className="process__sheet" aria-hidden="true" />
       <div className="process__track">
         <div className="process__stage">
-          <div className="process__sheet" aria-hidden="true" />
-          <svg className="beam-layer beam-layer--light beam-layer--sheet" aria-hidden="true" />
           <div className="wrap process__inner">
-            <div className="process__head">
+            <div className="process__head" data-calm>
               <p className="eyebrow">Process</p>
               <h2 id="process-title" className="process__title">
                 From enquiry to launch
@@ -155,21 +316,17 @@ export default function Process() {
               </p>
             </div>
             <div className="tl pboard">
-              <div className="pboard__van" aria-hidden="true">
-                <p className="pboard__day">
-                  <span className="pboard__days">
-                    {STEPS.map(({ time }) => (
-                      <span key={time}>{time}</span>
-                    ))}
-                  </span>
-                </p>
-                <Van className="van" />
-              </div>
+              <p className="pboard__day" aria-hidden="true">
+                <span className="pboard__days">
+                  {STEPS.map(({ time }) => (
+                    <span key={time}>{time}</span>
+                  ))}
+                </span>
+              </p>
               <div className="pboard__strip">
                 <ol className="tl__steps">
                   {STEPS.map(({ title, time, text }, i) => (
-                    <li key={title} className="tl__step">
-                      <span className="tl__pin" aria-hidden="true" />
+                    <li key={title} className="tl__step" style={{ '--i': i }}>
                       <div className="tl__card">
                         <span className="tick" aria-hidden="true">
                           <svg viewBox="0 0 24 24">

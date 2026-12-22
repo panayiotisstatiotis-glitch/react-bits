@@ -36,7 +36,7 @@ export default function Statement() {
   return (
     <section ref={rootRef} className="statement section" aria-labelledby="statement-title">
       <div className="wrap statement__layout">
-        <div>
+        <div data-calm>
           <h2 id="statement-title" className="eyebrow">
             Why it matters
           </h2>

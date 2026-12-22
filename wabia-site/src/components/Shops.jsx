@@ -85,7 +85,7 @@ export default function Shops() {
   return (
     <section id="shops" ref={rootRef} className="shops section" tabIndex={-1} aria-labelledby="shops-title">
       <div className="wrap">
-        <div className="section-head">
+        <div className="section-head" data-calm>
           <p className="eyebrow">Online shops</p>
           <h2 id="shops-title" className="shops__title">
             Online shops with Stripe payments.
@@ -144,7 +144,7 @@ export default function Shops() {
           ))}
         </PlanScene>
 
-        <div className="shops__notes" data-reveal>
+        <div className="shops__notes" data-calm data-reveal>
           <p>
             <strong>Yearly care includes</strong> hosting, updates, fixes, small product and content changes, and
             support.
@@ -154,7 +154,7 @@ export default function Shops() {
           </p>
         </div>
 
-        <div className="shop-steps">
+        <div className="shop-steps" data-calm>
           <h3 className="shop-steps__title">How your online shop works</h3>
           <ol className="shop-steps__list">
             {STEPS.map(([title, text], i) => (

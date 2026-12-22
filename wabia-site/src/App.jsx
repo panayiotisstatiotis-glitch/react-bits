@@ -10,7 +10,7 @@ import Pricing from './components/Pricing.jsx';
 import Shops from './components/Shops.jsx';
 import Quote from './components/Quote.jsx';
 import Footer from './components/Footer.jsx';
-import Beam from './components/Beam.jsx';
+import River from './components/River.jsx';
 
 const easeOutExpo = t => (t === 1 ? 1 : 1 - 2 ** (-10 * t));
 
@@ -86,7 +86,7 @@ function Page({ home }) {
         )}
       </main>
       <Footer home={home} />
-      {home && <Beam />}
+      {home && <River />}
     </>
   );
 }
@@ -96,11 +96,12 @@ export default function App({ page }) {
   const home = page !== 'quote';
   const lenisRef = useRef(null);
 
-  // GSAP's ticker drives Lenis, so smooth scrolling and every scroll animation share one frame clock.
+  // GSAP's ticker drives Lenis, so smooth scrolling and every scroll animation share one frame clock. The scroll moves
+  // first (the last argument), so everything drawn in a frame is drawn for where the page is in that frame.
   useEffect(() => {
     if (reduceMotion) return;
     const update = time => lenisRef.current?.lenis?.raf(time * 1000);
-    gsap.ticker.add(update);
+    gsap.ticker.add(update, false, true);
     gsap.ticker.lagSmoothing(0);
     return () => gsap.ticker.remove(update);
   }, []);

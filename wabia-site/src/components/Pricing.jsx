@@ -81,7 +81,7 @@ export default function Pricing() {
   return (
     <section id="pricing" ref={rootRef} className="pricing section" tabIndex={-1} aria-labelledby="pricing-title">
       <div className="wrap">
-        <div className="section-head">
+        <div className="section-head" data-calm>
           <p className="eyebrow">Pricing</p>
           <h2 id="pricing-title" className="pricing__title">
             Fixed prices. No surprises.
@@ -91,7 +91,7 @@ export default function Pricing() {
             Selling online? <a href="#shops">See online shops</a>.
           </p>
         </div>
-        <dl className="pricing__facts">
+        <dl className="pricing__facts" data-calm>
           {FACTS.map(([term, detail]) => (
             <div key={term}>
               <dt>{term}</dt>
@@ -142,7 +142,7 @@ export default function Pricing() {
             </div>
           ))}
         </PlanScene>
-        <p className="pricing__note" data-reveal>
+        <p className="pricing__note" data-calm data-reveal>
           Prices cover designing and building your site, VAT included. Hosting and your domain name are separate running
           costs: your written quote lists them before you pay anything.
         </p>

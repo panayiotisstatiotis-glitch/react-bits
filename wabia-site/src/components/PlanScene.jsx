@@ -135,7 +135,7 @@ export default function PlanScene({ names, label, media = MEDIA, children }) {
     <div ref={rootRef} className="pricing__track">
       <div className="pricing__stage">
         <div className="pricing__deck">
-          <p className="pricing__count" aria-hidden="true">
+          <p className="pricing__count" aria-hidden="true" data-calm>
             <span className="pricing__reel">
               {count.map(c => (
                 <span key={c}>{c}</span>

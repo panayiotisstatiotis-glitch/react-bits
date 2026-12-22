@@ -12,6 +12,8 @@
   --accent-hover: #0077ed;
   --on-accent: #ffffff;
   --accent-bright: #2997ff;
+  /* Blue words in the big headlines: they lie on blue water, so they are the colour of ice. */
+  --accent-ice: #9bd3ff;
   --accent-tint: rgb(0 113 227 / 0.1);
 
   --muted: #a1a1a6;
@@ -453,6 +455,7 @@ a:not([class]):active {
   position: relative;
 }
 
+.hero__ground,
 .hero__paper,
 .hero__phone,
 .hero__pings {
@@ -482,13 +485,13 @@ a:not([class]):active {
 }
 
 .hero__title .hl {
-  color: var(--accent-bright);
+  color: var(--accent-ice);
 }
 
 .hero__sub {
   max-width: 44em;
   margin: clamp(16px, 2.4vh, 28px) 0 0;
-  color: var(--muted);
+  color: rgb(255 255 255 / 0.92);
   font-size: clamp(19px, 1.5vw, 21px);
   line-height: 1.43;
 }
@@ -505,29 +508,49 @@ a:not([class]):active {
     justify-content: flex-start;
     padding-top: 32px;
   }
-
-  /* The offer under the headline: a brighter grey, so it reads easily. */
-  .hero__sub {
-    color: rgb(255 255 255 / 0.84);
-  }
 }
 
 .motion .hero__track {
+  position: relative;
   height: 300svh;
 }
 
-.motion .hero__stage {
+.motion .hero__stage,
+.hero__held {
   position: sticky;
   top: var(--header-h);
   height: calc(100svh - var(--header-h));
   overflow: hidden;
 }
 
+/* The grounds lie under the river (z-index -1) and the stage over it; both hold in the same place. */
+.motion .hero__ground {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: block;
+}
+
+.hero__light,
+.hero__dark {
+  position: absolute;
+  inset: 0;
+}
+
+.hero__light {
+  background: var(--paper);
+  visibility: hidden;
+  opacity: 0;
+}
+
+.hero__dark {
+  background: var(--ink);
+}
+
 .motion .hero__screen {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: var(--ink);
 }
 
 .motion .hero__inner {
@@ -617,7 +640,7 @@ a:not([class]):active {
   background: linear-gradient(160deg, #2d2d2f, #161617 60%);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.16),
-    0 60px 120px -40px rgb(0 0 0 / 0.65);
+    0 40px 80px -32px rgb(0 0 0 / 0.6);
   visibility: hidden;
   translate: -50% -50%;
 }
@@ -818,7 +841,7 @@ a:not([class]):active {
 }
 
 .mark {
-  color: var(--accent-bright);
+  color: var(--accent-ice);
 }
 
 .search {
@@ -1204,7 +1227,7 @@ a:not([class]):active {
   background: linear-gradient(160deg, #2d2d2f, #161617 60%);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.14),
-    0 50px 100px -40px rgb(0 0 0 / 0.9);
+    0 40px 80px -32px rgb(0 0 0 / 0.9);
 }
 
 .phone__screen {
@@ -1283,6 +1306,9 @@ a:not([class]):active {
 .phone__page {
   font-size: 4.1cqw;
   will-change: transform;
+  /* Not quite opaque: Chrome takes a moving opaque layer to hide what lies behind it, here well outside the phone too,
+     and leaves a hole in the river there. */
+  opacity: 0.999;
 }
 
 .phone__bar {
@@ -1302,16 +1328,17 @@ a:not([class]):active {
   --status-bg: #0e1015;
 }
 
-/* Process: a light sheet with a blue tape timeline */
+/* Process: a light sheet, and a river across it that carries a kayak from step to step (Process.jsx, River.jsx). The
+   layout leaves the river its room; the course is measured from the cards. */
 .process {
-  isolation: isolate;
   color: var(--ink);
 }
 
+/* It lies under the river (z-index -1), so it cannot be inside the stage, whose sticky layer is over it. */
 .process__sheet {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   transform-origin: 50% 0;
 }
 
@@ -1321,13 +1348,13 @@ a:not([class]):active {
 }
 
 .motion .hero__paper {
-  background-color: var(--paper);
   color: var(--ink);
 }
 
+/* On the water even quiet text is nearly black. */
 .process .eyebrow,
 .process .section-lede {
-  color: var(--ink-muted);
+  color: var(--surface);
 }
 
 .process__head {
@@ -1340,60 +1367,49 @@ a:not([class]):active {
   letter-spacing: -0.015em;
 }
 
-.tl {
-  position: relative;
-  margin-top: clamp(48px, 7vw, 96px);
+.process.section {
+  overflow-x: clip; /* the strip runs off both edges; clip (not hidden) so the sticky stage still holds */
+  padding-block: 0;
 }
 
-/* A thin line runs through the steps: a grey track with a blue fill, full without motion. With motion the fill stays
-   empty: the light line (Beam.jsx) is drawn along the track instead. */
+.process__stage {
+  position: relative;
+  padding-block: var(--section-pad);
+}
+
+/* Room for the day counter above the first run. */
+.pboard {
+  margin-top: 36px;
+}
+
+.tl,
+.pboard__strip {
+  position: relative;
+}
+
+/* The river runs along above each card and falls beside it: the cards take turns on the left and on the right. */
 .tl__steps {
-  --fill: 1;
+  --room: 124px;
   position: relative;
   display: grid;
-  gap: 20px;
+  gap: var(--room);
   margin: 0;
-  padding: 0 0 0 36px;
+  padding: var(--room) 0 0;
   list-style: none;
-}
-
-.tl__steps::before,
-.tl__steps::after {
-  content: '';
-  position: absolute;
-  top: 28px;
-  bottom: 28px;
-  left: 5px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--ink-line);
-}
-
-.tl__steps::after {
-  background: var(--accent);
-  transform: scaleY(var(--fill));
-  transform-origin: 50% 0;
 }
 
 .tl__step {
   position: relative;
+  width: min(67%, 460px);
 }
 
-.tl__pin {
-  position: absolute;
-  z-index: 1;
-  top: 23px;
-  left: -36px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px var(--paper);
+.tl__step:nth-child(even) {
+  justify-self: end;
 }
 
 .tl__card {
   position: relative;
-  padding: clamp(24px, 2.4vw, 32px);
+  padding: clamp(20px, 2.4vw, 32px);
   border-radius: 28px;
   background: #fff;
 }
@@ -1421,6 +1437,11 @@ a:not([class]):active {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2.5;
+  transition: stroke-dashoffset 400ms var(--ease-out) 100ms;
+}
+
+.motion .tl__step:not(.is-reached) .tick path {
+  stroke-dashoffset: 1;
 }
 
 .tl__time {
@@ -1441,169 +1462,53 @@ a:not([class]):active {
   color: var(--ink-muted);
 }
 
-/* Wide, without motion: four columns, with the line running above them from the first dot to the last. */
+/* Wide, without motion: four cards in a row under one long run. */
 @media (min-width: 1000px) {
   .tl__steps {
+    --room: 150px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: 40px 0 0;
+    column-gap: 20px;
   }
 
-  .tl__steps::before,
-  .tl__steps::after {
-    top: 5px;
-    right: calc((100% - 60px) / 8);
-    bottom: auto;
-    left: calc((100% - 60px) / 8);
+  .tl__step {
     width: auto;
-    height: 2px;
-  }
-
-  .tl__steps::after {
-    transform: scaleX(var(--fill));
-    transform-origin: 0 50%;
-  }
-
-  .tl__pin {
-    top: -40px;
-    left: calc(50% - 6px);
   }
 }
 
-/* Process scene. The sheet and padding live on the stage so they cover it whether or not it holds. */
-.process.section {
-  overflow-x: clip; /* the strip runs off both edges; clip (not hidden) so the sticky stage still holds */
-  padding-block: 0;
-}
-
-.process__stage {
-  position: relative;
-  padding-block: var(--section-pad);
-}
-
-.pboard__strip {
-  position: relative;
-}
-
-/* The van. On narrow screens it rides the line nose first, centred on it (6px in); without motion it waits at the top. */
-.pboard__van {
-  position: absolute;
-  z-index: 2;
-  top: -36px;
-  left: -14px;
-  width: 40px;
-  height: 72px;
+/* The day counter rides above the kayak (River.jsx moves it); its days roll up one for each step. */
+.pboard__day {
+  display: none;
+  height: 20px;
+  margin: 0;
+  overflow: hidden;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 12px / 20px var(--font);
   pointer-events: none;
 }
 
-.van {
+.motion .pboard__day {
   position: absolute;
-  top: 16px;
-  left: -16px;
+  top: 0;
+  left: 0;
+  z-index: 2;
   display: block;
-  width: 72px;
-  height: 40px;
-  overflow: visible;
-  rotate: 90deg;
 }
 
-.van__body {
-  fill: var(--accent);
+.pboard__days {
+  display: block;
+  transition: transform 500ms var(--ease-in-out);
 }
 
-.van__glass {
-  fill: #fff;
-}
-
-.van__stripe,
-.van__ladder {
-  fill: none;
-  stroke-linecap: round;
-  stroke-width: 2;
-}
-
-.van__stripe {
-  stroke: #fff;
-}
-
-.van__ladder {
-  stroke: var(--ink);
-}
-
-.van__tyre {
-  fill: var(--ink);
-}
-
-.van__hub {
-  fill: var(--paper);
-}
-
-.van__spoke {
-  stroke: var(--paper);
-  stroke-width: 1.4;
-}
-
-/* The day counter rides above the van on wide screens; the strip of times rolls up a row per step. */
-.pboard__day {
-  display: none;
-  height: 18px;
-  margin: 0;
-  overflow: hidden;
-  padding: 0 10px;
-  border-radius: 9px;
-  background: var(--ink);
-  color: #fff;
-  font: 600 12px / 18px var(--font);
-}
-
-.pboard__days,
 .pboard__days > span {
   display: block;
   text-align: center;
   white-space: nowrap;
 }
 
-.motion .pboard .van {
-  transition: filter 600ms var(--ease-out);
-}
-
-.motion .pboard.is-lit .van {
-  filter: drop-shadow(0 0 10px rgb(41 151 255 / 0.55));
-}
-
-/* Wide, without motion: the van waits over the first dot, its wheels on the line (5px to 7px down the steps). */
-@media (min-width: 1000px) {
-  .pboard__van {
-    top: auto;
-    bottom: calc(100% - 7px);
-    left: calc((100% - 60px) / 8);
-    width: auto;
-    height: auto;
-    translate: -50% 0;
-  }
-
-  .van {
-    position: static;
-    rotate: none;
-  }
-}
-
-/* Motion start states: the line and dots start empty, and on narrow screens the cards wait below. */
-.motion .tl__steps {
-  --fill: 0;
-}
-
-.motion .tl__pin {
-  background: var(--ink-line);
-}
-
-@media (max-width: 999px) {
-  .motion .tl__card {
-    opacity: 0;
-    transform: translateY(40px);
-  }
-}
-
-/* Wide: the stage holds while the strip brings each step to the centre, where it lights up. */
+/* Wide: the stage holds while the river carries the kayak down a staircase of cards, and the view goes with it. */
 @media (min-width: 1000px) {
   .motion .process__track {
     height: 400svh;
@@ -1628,7 +1533,6 @@ a:not([class]):active {
 
   .motion .process__head {
     max-width: none;
-    margin-bottom: clamp(8px, 2svh, 24px);
   }
 
   .motion .process .eyebrow {
@@ -1640,29 +1544,19 @@ a:not([class]):active {
     font-size: clamp(36px, min(4.6vw, 8.5svh), 88px);
   }
 
+  /* Pull it sideways to go down the river. Up and down still scrolls the page. */
   .motion .pboard {
     --card: min(440px, 30vw);
-    --gap: 48px;
-    --van-room: 58px; /* room above the road for the van and its day counter */
-    margin-block: auto; /* centre the board in the room the heading leaves */
-    padding-top: var(--van-room);
+    flex: 1;
+    margin-top: clamp(4px, 5svh, 56px);
+    cursor: grab;
+    touch-action: pan-y;
   }
 
-  /* The van parks at the centre, where each step stops, wheels on the road. */
-  .motion .pboard__van {
-    top: 0;
-    bottom: auto;
-    left: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px;
-    height: calc(var(--van-room) + 7px);
-  }
-
-  .motion .pboard__day {
-    display: block;
+  .motion .pboard.is-held {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .motion .pboard__strip {
@@ -1672,38 +1566,32 @@ a:not([class]):active {
   }
 
   .motion .tl__steps {
+    --room: clamp(96px, 17svh, 156px);
     display: flex;
-    gap: var(--gap);
-  }
-
-  .motion .tl__steps::before,
-  .motion .tl__steps::after {
-    right: calc(var(--card) / 2);
-    left: calc(var(--card) / 2);
+    align-items: flex-start;
+    gap: clamp(210px, 18vw, 280px);
   }
 
   .motion .tl__step {
     flex: none;
     width: var(--card);
+    margin-top: calc(var(--i) * clamp(300px, 47svh, 480px));
   }
 
+  /* Only the card the kayak is at is lit; the ones behind it are gone before they reach the heading. */
   .motion .tl__card {
-    opacity: 0.4;
+    cursor: auto;
+    opacity: 0.45;
+    transition: opacity 350ms var(--ease-out);
   }
 
-  .motion .tl__step:first-child .tl__card {
+  .motion .tl__step.is-now .tl__card {
     opacity: 1;
   }
-}
 
-/* Short laptop windows: the van alone, so the cards still fit under the heading. */
-@media (min-width: 1000px) and (max-height: 640px) {
-  .motion .pboard {
-    --van-room: 34px;
-  }
-
-  .motion .pboard__day {
-    display: none;
+  .motion .tl__step.is-past .tl__card {
+    opacity: 0;
+    transition-duration: 200ms;
   }
 }
 
@@ -2139,7 +2027,7 @@ a:not([class]):active {
 
 .shop-step__n {
   display: block;
-  color: var(--accent-bright);
+  color: var(--accent-ice);
   font-size: 13px;
   font-weight: 600;
 }
@@ -2683,7 +2571,8 @@ a:not([class]):active {
   gap: clamp(18px, 3.4vh, 40px);
 }
 
-.motion .hero__screen {
+.motion .hero__screen,
+.motion .hero__dark {
   --z: 0;
   clip-path: inset(
     calc(var(--z) * var(--cy, 0px)) calc(var(--z) * var(--cx, 0px)) calc(var(--z) * var(--cy, 0px))
@@ -2730,190 +2619,46 @@ a:not([class]):active {
   transform: scaleX(0);
 }
 
-.motion .tick path {
-  stroke-dashoffset: 1;
-}
-
 @media (min-width: 1000px) {
   .motion .work__title {
     font-size: clamp(36px, 4.4vw, 76px);
   }
 }
 
-/* ---------- The river of light (home page, Beam.jsx) ---------- */
-/* Fixed under the whole page (letters, phones and cards sit on top of it; the page's black is the html's), moved
-   with the scroll by Beam.jsx, never takes a tap. Panels the page paints over it (the hero's screen and paper, the Process sheet) carry their own copy
-   between their background and their content: .beam-layer, shown while on screen. */
-.beam {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
+/* ---------- The river (home page, River.jsx) ---------- */
+/* Under the whole page (letters, phones and cards sit on it) and over the light panels (z-index -2). It spans the page;
+   its canvas is one screen and 96px more above and below, and follows the scroll. */
+#root {
+  position: relative;
 }
 
-.beam-layer {
+.river {
   position: absolute;
   inset: 0;
   z-index: -1;
-  width: 100%;
-  height: 100%;
+  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
 }
 
-.beam-layer:not(.is-on) {
-  display: none;
-}
-
-.beam svg {
-  display: block;
+.river canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100vh + 192px);
+  height: calc(100lvh + 192px); /* the tallest the screen gets, so a phone's toolbars never stretch it */
+  will-change: transform;
 }
 
-/* Half the window wide where it runs free, narrower where it squeezes behind a key element (Beam.jsx draws the banks):
-   a soft mist past its banks, a deep-blue bed with a brighter middle, and seven strands from deep blue to ice, each
-   dashed into streaks, weaving across one another so their blues mix. Strand widths are shares of the window. */
-.beam__mist {
-  fill: #0a84ff;
-  fill-opacity: 0.1;
+/* Text on the water (data-calm: River.jsx keeps the water dark and quiet there) is a step brighter than on black. */
+body:not([data-page]) [data-calm] {
+  --muted: #d2d2d7;
+  --line: rgb(255 255 255 / 0.26);
 }
 
-.beam__bed {
-  fill: #061c66;
-}
-
-.beam__core {
-  fill: #0a3ac4;
-  fill-opacity: 0.45;
-}
-
-/* A little see-through, so where strands cross their blues mix. */
-.beam__strand {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-opacity: 0.8;
-}
-
-/* Strands, deepest and slowest first. Uneven streaks (each pattern is 240px long, Beam.jsx PERIOD) with gaps wider
-   than the strand, so its round ends leave streaks rather than a solid line. */
-.beam__strand--1 {
-  --flow: 4s;
-  --steps: 120;
-  stroke: #0a3ac4;
-  stroke-width: 1.6vw;
-  stroke-dasharray: 56px 44px 38px 48px 20px 34px;
-}
-
-.beam__strand--2 {
-  --flow: 3.2s;
-  --steps: 96;
-  stroke: #0a5ff0;
-  stroke-width: 1.4vw;
-  stroke-dasharray: 40px 40px 84px 36px 12px 28px;
-}
-
-.beam__strand--3 {
-  --flow: 2.5s;
-  --steps: 75;
-  stroke: #0a84ff;
-  stroke-width: 1.15vw;
-  stroke-dasharray: 96px 34px 50px 60px;
-}
-
-.beam__strand--4 {
-  --flow: 2s;
-  --steps: 60;
-  stroke: #2997ff;
-  stroke-width: 0.95vw;
-  stroke-dasharray: 30px 36px 70px 30px 42px 32px;
-}
-
-.beam__strand--5 {
-  --flow: 1.6s;
-  --steps: 48;
-  stroke: #5cb8ff;
-  stroke-width: 0.75vw;
-  stroke-dasharray: 80px 40px 44px 76px;
-}
-
-.beam__strand--6 {
-  --flow: 1.2s;
-  --steps: 36;
-  stroke: #a6dcff;
-  stroke-width: 0.5vw;
-  stroke-dasharray: 24px 40px 14px 50px 28px 84px;
-}
-
-.beam__strand--7 {
-  --flow: 1s;
-  --steps: 30;
-  stroke: #f0f9ff;
-  stroke-width: 0.3vw;
-  stroke-dasharray: 14px 56px 10px 80px 20px 60px;
-}
-
-/* On the light panels the river runs light (every colour at least 4.5:1 against black), so black letters stay
-   readable on it: a sky-blue bed, strands from blue to white. */
-.beam-layer--light .beam__mist {
-  fill-opacity: 0.16;
-}
-
-.beam-layer--light .beam__bed {
-  fill: #4aa3ff;
-}
-
-.beam-layer--light .beam__core {
-  fill: #e6f4ff;
-  fill-opacity: 0.35;
-}
-
-.beam-layer--light .beam__strand--1 {
-  stroke: #1f7fff;
-}
-
-.beam-layer--light .beam__strand--2 {
-  stroke: #3d95ff;
-}
-
-.beam-layer--light .beam__strand--3 {
-  stroke: #5cb8ff;
-}
-
-.beam-layer--light .beam__strand--4 {
-  stroke: #8fd0ff;
-}
-
-.beam-layer--light .beam__strand--5 {
-  stroke: #bfe5ff;
-}
-
-.beam-layer--light .beam__strand--6 {
-  stroke: #e6f4ff;
-}
-
-.beam-layer--light .beam__strand--7 {
-  stroke: #fff;
-}
-
-/* The water flows down the page even when it is still. The strands are drawn from the top down, so a shrinking dash
-   offset carries the streaks down; every pattern is 240px long, so one keyframe loops each at its own speed. Below
-   1000px (phones) it moves 30 times a second (--steps = seconds × 30), which halves what the constant flow costs a
-   battery; from 1000px it runs smooth. */
-.motion .beam__strand {
-  animation: beam-flow var(--flow) steps(var(--steps)) infinite;
-}
-
-@keyframes beam-flow {
-  to {
-    stroke-dashoffset: -240px;
-  }
-}
-
-@media (min-width: 1000px) {
-  .motion .beam__strand {
-    animation-timing-function: linear;
-  }
+.hero .btn--ghost {
+  background: rgb(0 0 0 / 0.55);
 }
 
 /* Over the river, light text on the home page keeps a soft dark glow so it stays sharp on a bright streak. Black text
@@ -2941,7 +2686,7 @@ body:not([data-page]) :is(.hero__paper, .callout, .phone, .process, .btn) {
   box-shadow:
     inset 0 0 0 1px rgb(41 151 255 / 0.7),
     0 0 64px -8px rgb(41 151 255 / 0.5),
-    0 60px 120px -40px rgb(0 0 0 / 0.65);
+    0 40px 80px -32px rgb(0 0 0 / 0.6);
 }
 
 .search.is-lit {
@@ -2954,7 +2699,7 @@ body:not([data-page]) :is(.hero__paper, .callout, .phone, .process, .btn) {
   box-shadow:
     inset 0 0 0 1px rgb(41 151 255 / 0.7),
     0 0 64px -8px rgb(41 151 255 / 0.5),
-    0 50px 100px -40px rgb(0 0 0 / 0.9);
+    0 40px 80px -32px rgb(0 0 0 / 0.9);
 }
 
 /* The popular card keeps its brand-blue ring; the light adds the glow. */
@@ -2969,8 +2714,8 @@ body:not([data-page]) :is(.hero__paper, .callout, .phone, .process, .btn) {
   box-shadow: 0 0 40px -4px rgb(41 151 255 / 0.65);
 }
 
-/* The opening (first visit in a session, Beam.jsx): a ring draws itself on a black screen, then flies into the logo. */
-.beam-intro {
+/* The opening (first visit in a session, River.jsx): a ring draws itself on a black screen, then flies into the logo. */
+.opening {
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -2980,13 +2725,13 @@ body:not([data-page]) :is(.hero__paper, .callout, .phone, .process, .btn) {
   pointer-events: none;
 }
 
-.beam__ring {
+.opening__ring {
   width: 48px;
   height: 48px;
   overflow: visible;
 }
 
-.beam__ring circle {
+.opening__ring circle {
   fill: none;
   stroke: var(--accent-bright);
   stroke-width: 2;
@@ -2995,7 +2740,7 @@ body:not([data-page]) :is(.hero__paper, .callout, .phone, .process, .btn) {
   stroke-dashoffset: 1;
 }
 
-.beam__ring .beam__ring-glow {
+.opening__ring .opening__glow {
   stroke-width: 8;
   stroke-opacity: 0.22;
 }

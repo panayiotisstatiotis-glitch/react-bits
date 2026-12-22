@@ -6,13 +6,15 @@ export default function Footer({ home }) {
     <footer className="footer">
       {home && (
         <div className="wrap footer__cta" data-reveal>
-          <p className="footer__big">Ready when you are.</p>
+          <p className="footer__big" data-calm>
+            Ready when you are.
+          </p>
           <a className="btn btn--accent btn--lg" href={QUOTE_PAGE}>
             Request a quote
           </a>
         </div>
       )}
-      <div className="wrap footer__grid">
+      <div className="wrap footer__grid" data-calm>
         <p className="footer__about">
           <strong>Wabia</strong> builds fixed-price websites and online shops for businesses everywhere. Based in
           Cyprus, working with clients worldwide.

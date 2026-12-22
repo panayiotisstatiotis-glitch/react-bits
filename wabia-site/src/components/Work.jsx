@@ -99,7 +99,7 @@ export default function Work() {
     <section id="work" ref={rootRef} className="work" tabIndex={-1} aria-labelledby="work-title">
       <div className="work__track">
         <div className="work__stage wrap">
-          <header className="work__head">
+          <header className="work__head" data-calm>
             <p className="eyebrow">Work</p>
             <h2 id="work-title" className="work__title">
               Concept designs
@@ -115,7 +115,7 @@ export default function Work() {
           </header>
           {CONCEPTS.map(({ name, trade, town, build, note, features, tone, Page, Bar, Demo, tryIt }, i) => (
             <div key={name} className="concept">
-              <div className="concept__info">
+              <div className="concept__info" data-calm>
                 <p className="concept__count">Concept 0{i + 1} / 03</p>
                 <h3 className="concept__name">{name}</h3>
                 <dl className="concept__spec">

@@ -21,11 +21,12 @@ export default function Hero() {
       const H = stage.clientHeight || innerHeight;
       const pw = Math.round(Math.min(300, W * 0.7, (H * 0.82 * 9) / 19.5));
       const ph = Math.round((pw * 19.5) / 9);
-      stage.style.setProperty('--pw', `${pw}px`);
-      stage.style.setProperty('--ph', `${ph}px`);
+      const track = stage.parentElement;
+      track.style.setProperty('--pw', `${pw}px`);
+      track.style.setProperty('--ph', `${ph}px`);
       // Where the screen's edges end up when it has shrunk into the phone (read by the clip-path in CSS).
-      stage.style.setProperty('--cx', `${(W - pw) / 2}px`);
-      stage.style.setProperty('--cy', `${(H - ph) / 2}px`);
+      track.style.setProperty('--cx', `${(W - pw) / 2}px`);
+      track.style.setProperty('--cy', `${(H - ph) / 2}px`);
     };
     layout();
     const ro = new ResizeObserver(layout);
@@ -59,8 +60,8 @@ export default function Hero() {
             })
             .to('.hero__text', { scale: 0.8, opacity: 0, duration: 0.3 }, 0)
             .to('.hero__lower', { autoAlpha: 0, duration: 0.15 }, 0)
-            .to('.hero__screen', { '--z': 1, duration: 0.42, ease: 'power2.inOut' }, 0.08)
-            .to('.hero__paper', { autoAlpha: 1, duration: 0.22 }, 0.12)
+            .to('.hero__screen, .hero__dark', { '--z': 1, duration: 0.42, ease: 'power2.inOut' }, 0.08)
+            .to('.hero__paper, .hero__light', { autoAlpha: 1, duration: 0.22 }, 0.12)
             .to('.hero__phone', { autoAlpha: 1, scale: 1, duration: 0.12 }, 0.46)
             .to('.hero__caption > *', { opacity: 1, y: 0, duration: 0.12, stagger: 0.04 }, 0.52);
           if (conditions.wide) tl.to('.hero__note', { opacity: 1, y: 0, duration: 0.1, stagger: 0.04 }, 0.6);
@@ -75,9 +76,15 @@ export default function Hero() {
   return (
     <section id="top" ref={rootRef} className="hero" tabIndex={-1} aria-labelledby="hero-title">
       <div className="hero__track">
+        {/* What lies under the river here: the light page around the phone, and the dark one that shrinks into it. */}
+        <div className="hero__ground" aria-hidden="true">
+          <div className="hero__held">
+            <div className="hero__light" />
+            <div className="hero__dark" />
+          </div>
+        </div>
         <div ref={stageRef} className="hero__stage">
-          <div className="hero__paper" aria-hidden="true">
-            <svg className="beam-layer beam-layer--light" />
+          <div className="hero__paper" aria-hidden="true" data-calm>
             <div className="hero__caption">
               <p className="hero__caption-text">Built for the phone in your customer’s hand.</p>
             </div>
@@ -124,8 +131,7 @@ export default function Hero() {
           </div>
 
           <div className="hero__screen">
-            <svg className="beam-layer" aria-hidden="true" />
-            <div className="hero__inner wrap">
+            <div className="hero__inner wrap" data-calm>
               <div className="hero__text">
                 <h1 id="hero-title" className="hero__title">
                   Websites and online shops for businesses <span className="hl">everywhere.</span>
