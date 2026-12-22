@@ -236,14 +236,35 @@ h3 {
   grid-column: 9 / -1;
 }
 
+/* Words keep a soft edge in the colour of their ground, so they stay readable where the stream passes behind them.
+   Dark words on lime need none. */
+main {
+  --edge: rgba(10, 10, 10, 0.8);
+}
+.glass {
+  --edge: rgba(19, 19, 19, 0.8);
+}
+main,
+.glass,
+.day-tab {
+  text-shadow:
+    0 0 2px var(--edge),
+    0 0 12px var(--edge);
+}
+.btn-lime,
+.va-yes {
+  text-shadow: none;
+}
+
 /* ---------- Glass ---------- */
 .glass {
   position: relative;
-  background: var(--glass);
+  background: rgba(255, 255, 255, 0.06); /* --glass, made up for the dimming below */
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  backdrop-filter: blur(var(--glass-blur));
+  /* Dimmed, so words stay readable while the stream passes behind the card */
+  -webkit-backdrop-filter: blur(var(--glass-blur)) brightness(0.4);
+  backdrop-filter: blur(var(--glass-blur)) brightness(0.4);
 }
 /* Soft lime inner glow, faded with opacity only */
 .glass::after {
