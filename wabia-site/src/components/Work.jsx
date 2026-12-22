@@ -42,55 +42,42 @@ const CONCEPTS = [
 export default function Work() {
   const rootRef = useRef(null);
 
-  // Pinned showcase: each phone scrolls through its site, then zooms past you as the next one rises from behind.
+  // Pinned showcase: the scroll takes each phone through its site; then it zooms past you as the next one rises from
+  // behind. Which concept is on is a state (data-at, styles.css), so a swap finishes wherever the scroll stops.
   useGSAP(
     () => {
       if (reduceMotion) return;
       riseTitle('.work__title', 'top 82%');
-      // Built per breakpoint: below 1000px the call-outs are display: none, and GSAP forces a page layout for every
-      // hidden element it touches.
-      gsap
-        .matchMedia(rootRef.current)
-        .add({ wide: '(min-width: 1000px)', narrow: '(max-width: 999px)' }, ({ conditions }) => {
-          const infos = gsap.utils.toArray('.concept__info');
-          const phones = gsap.utils.toArray('.concept__device');
-          const bars = gsap.utils.toArray('.work__bar i');
-          gsap.set(phones.slice(1), { autoAlpha: 0, scale: 0.7, yPercent: 10 });
-          gsap.set(infos.slice(1), { autoAlpha: 0, y: 48 });
-
-          const tl = gsap.timeline({
-            defaults: { ease: 'none' },
-            scrollTrigger: {
-              id: 'work',
-              trigger: '.work__track',
-              start: 'top top',
-              end: 'bottom bottom',
-              scrub: 0.6,
-              invalidateOnRefresh: true
-            }
-          });
-          phones.forEach((device, i) => {
-            const screen = device.querySelector('.phone__screen');
-            const page = device.querySelector('.phone__page');
-            tl.to(page, { y: () => -(page.offsetHeight - screen.clientHeight), duration: 0.78 }, i).to(
-              bars[i],
-              { scaleX: 1, duration: 1 },
-              i
-            );
-            if (conditions.wide)
-              tl.to(
-                device.querySelectorAll('.callout'),
-                { autoAlpha: 1, scale: 1, duration: 0.12, stagger: 0.08 },
-                i + 0.08
-              );
-            if (i === phones.length - 1) return;
-            tl.to(device, { scale: 1.35, autoAlpha: 0, yPercent: -8, duration: 0.24, ease: 'power2.in' }, i + 0.8)
-              .to(phones[i + 1], { autoAlpha: 1, scale: 1, yPercent: 0, duration: 0.3, ease: 'power2.out' }, i + 0.86)
-              .to(infos[i], { autoAlpha: 0, y: -48, duration: 0.18 }, i + 0.8)
-              .to(infos[i + 1], { autoAlpha: 1, y: 0, duration: 0.24, ease: 'power2.out' }, i + 0.9);
-          });
-          tl.to({}, { duration: 0.15 });
-        });
+      const stage = rootRef.current.querySelector('.work__stage');
+      const concepts = gsap.utils.toArray('.concept');
+      const show = t => {
+        stage.classList.toggle('is-on', t > 0.06);
+        const on = Math.min(Math.floor(t + 0.12), concepts.length - 1);
+        if (concepts[on].dataset.at !== 'on')
+          concepts.forEach((c, i) => (c.dataset.at = i < on ? 'past' : i > on ? 'next' : 'on'));
+      };
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        onUpdate() {
+          show(this.time());
+        },
+        scrollTrigger: {
+          id: 'work',
+          trigger: '.work__track',
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.6,
+          invalidateOnRefresh: true,
+          onRefresh: ({ progress, animation }) => show(progress * animation.duration())
+        }
+      });
+      concepts.forEach((concept, i) => {
+        const screen = concept.querySelector('.phone__screen');
+        const page = concept.querySelector('.phone__page');
+        tl.to(page, { y: () => -(page.offsetHeight - screen.clientHeight), duration: 0.78 }, i);
+        tl.to(`.work__bar i:nth-child(${i + 1})`, { scaleX: 1, duration: 1 }, i);
+      });
+      tl.to({}, { duration: 0.15 });
     },
     { scope: rootRef }
   );
@@ -114,7 +101,7 @@ export default function Work() {
             </div>
           </header>
           {CONCEPTS.map(({ name, trade, town, build, note, features, tone, Page, Bar, Demo, tryIt }, i) => (
-            <div key={name} className="concept">
+            <div key={name} className="concept" data-at={i ? 'next' : 'on'}>
               <div className="concept__info" data-calm>
                 <p className="concept__count">Concept 0{i + 1} / 03</p>
                 <h3 className="concept__name">{name}</h3>
@@ -149,7 +136,7 @@ export default function Work() {
                   </Phone>
                 )}
                 {features.map((f, k) => (
-                  <span key={f} className={`callout callout--${k}`} aria-hidden="true">
+                  <span key={f} className={`callout callout--${k}`} style={{ '--i': k }} aria-hidden="true">
                     {f}
                   </span>
                 ))}

@@ -236,6 +236,31 @@ export function settle({ mids, drops }, p, clear) {
   return p <= before || p >= after ? p : p < (before + after) / 2 ? before : after;
 }
 
+// The next dt seconds of its way to `to` from where it is ({ p, speed }, speed in steps a second). It moves like something
+// with weight (a critically damped spring), but only as fast as someone could paddle: 8 times the speed of the water on
+// the level, 2.2 times over a fall. More than `slack` steps behind, it hurries.
+export function paddle(course, { p, speed }, to, dt, slack = 1) {
+  const { mids } = course;
+  const k = clamp(Math.floor(p), 0, mids.length - 2);
+  const off = p - to;
+  const hurry = (1 + 3 * Math.max(Math.abs(off) - slack, 0)) ** 2;
+  const most = (hurry * lerp(8, 2.2, rideAt(course, p).drop)) / (mids[k + 1] - mids[k]);
+  const pull = clamp(5.5 + 16 * (Math.abs(off) - 0.3), 5.5, 12);
+  const c = speed + pull * off;
+  const fade = Math.exp(-pull * dt);
+  const next = to + (off + c * dt) * fade;
+  return {
+    p: p + clamp(next - p, -most * dt, most * dt),
+    speed: clamp((speed - c * pull * dt) * fade, -most, most)
+  };
+}
+
+// The step a drag ends on: dragged from `from` and let go at p, with `push` more steps in the flick. One step at a time.
+export function flickTo(from, p, push, last) {
+  const near = Math.round(from);
+  return clamp(Math.round(p + push), Math.max(near - 1, 0), Math.min(near + 1, last));
+}
+
 // Which way it lies there: its bow, up and right-hand axes in the world (x right, y up, z toward the viewer), leaning
 // `roll` radians to its right. Over a fall it noses down, its deck toward the viewer.
 export function stance({ fx, fy, drop }, roll) {

@@ -24,6 +24,7 @@ export default function Hero() {
       const track = stage.parentElement;
       track.style.setProperty('--pw', `${pw}px`);
       track.style.setProperty('--ph', `${ph}px`);
+      track.style.setProperty('--shrink', pw / W);
       // Where the screen's edges end up when it has shrunk into the phone (read by the clip-path in CSS).
       track.style.setProperty('--cx', `${(W - pw) / 2}px`);
       track.style.setProperty('--cy', `${(H - ph) / 2}px`);
@@ -45,30 +46,30 @@ export default function Hero() {
         .add(focusIn('.hero__sub, .hero__ctas', { stagger: 0.08 }), 0.3);
       intro.done.then(() => enter.play());
 
-      // Scroll: the page zooms out into a phone screen on a light panel, then the phone rings.
-      // Every layer's starting state lives in CSS (.motion …) and is only tweened *to* here, so a ScrollTrigger refresh
-      // can never show a later layer early. --z drives the screen's clip-path from full stage to the phone's rectangle.
-      // Built per breakpoint: below 1000px the notes are display: none, and GSAP forces a page
-      // layout for every hidden element it touches.
+      // Scroll: the page shrinks into a phone's screen on a light panel (--z), and then the phone rings. What comes and
+      // goes around it is a state (styles.css), so it finishes by itself wherever the scroll stops.
+      const track = rootRef.current.querySelector('.hero__track');
+      const show = t => {
+        track.classList.toggle('is-leaving', t > 0.08);
+        track.classList.toggle('is-phone', t > 0.46);
+        track.classList.toggle('is-ringing', t > 0.7);
+      };
       gsap
-        .matchMedia(rootRef.current)
-        .add({ wide: '(min-width: 1000px)', narrow: '(max-width: 999px)' }, ({ conditions }) => {
-          const tl = gsap
-            .timeline({
-              defaults: { ease: 'none' },
-              scrollTrigger: { id: 'hero', trigger: '.hero__track', start: 'top top', end: 'bottom bottom', scrub: 0.5 }
-            })
-            .to('.hero__text', { scale: 0.8, opacity: 0, duration: 0.3 }, 0)
-            .to('.hero__lower', { autoAlpha: 0, duration: 0.15 }, 0)
-            .to('.hero__screen, .hero__dark', { '--z': 1, duration: 0.42, ease: 'power2.inOut' }, 0.08)
-            .to('.hero__paper, .hero__light', { autoAlpha: 1, duration: 0.22 }, 0.12)
-            .to('.hero__phone', { autoAlpha: 1, scale: 1, duration: 0.12 }, 0.46)
-            .to('.hero__caption > *', { opacity: 1, y: 0, duration: 0.12, stagger: 0.04 }, 0.52);
-          if (conditions.wide) tl.to('.hero__note', { opacity: 1, y: 0, duration: 0.1, stagger: 0.04 }, 0.6);
-          tl.to('.phone__thumb', { opacity: 1, scale: 1, duration: 0.12 }, 0.64)
-            .to('.hero__ping', { opacity: 1, y: 0, scale: 1, duration: 0.09, stagger: 0.07, ease: 'power3.out' }, 0.7)
-            .to({}, { duration: 0.12 });
-        });
+        .timeline({
+          onUpdate() {
+            show(this.time());
+          },
+          scrollTrigger: {
+            id: 'hero',
+            trigger: track,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.5,
+            onRefresh: ({ progress, animation }) => show(progress * animation.duration())
+          }
+        })
+        .to('.hero__screen, .hero__dark', { '--z': 1, duration: 0.42, ease: 'power2.inOut' }, 0.08)
+        .to({}, { duration: 0.55 }, 0.5);
     },
     { scope: rootRef }
   );
@@ -106,28 +107,25 @@ export default function Hero() {
                 <span className="mini__btn">
                   Request a quote <Arrow />
                 </span>
-                <span className="mini__rows">
-                  <i />
-                  <i />
-                  <i />
-                </span>
+                {/* Three empty rows, until the phone rings. */}
+                <div className="mini__rows">
+                  {PINGS.map(({ Icon, title, text }, i) => (
+                    <div key={title} className="mini__row">
+                      <p className="hero__ping" style={{ '--i': i }}>
+                        <span className="hero__ping-icon">
+                          <Icon />
+                        </span>
+                        <span>
+                          <strong>{title}</strong>
+                          {text}
+                        </span>
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
               <span className="phone__thumb" />
             </div>
-          </div>
-
-          <div className="hero__pings" aria-hidden="true">
-            {PINGS.map(({ Icon, title, text }) => (
-              <div key={title} className="hero__ping">
-                <span className="hero__ping-icon">
-                  <Icon />
-                </span>
-                <span>
-                  <strong>{title}</strong>
-                  {text}
-                </span>
-              </div>
-            ))}
           </div>
 
           <div className="hero__screen">

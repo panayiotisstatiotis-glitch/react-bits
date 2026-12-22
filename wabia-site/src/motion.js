@@ -59,9 +59,13 @@ export const settleTitle = (selector, vars) => {
   return focusIn(pieces, { stagger, ...vars });
 };
 
+// Plays a paused animation, once, as its trigger scrolls in. The trigger is a plain one: a one-shot trigger on a timeline
+// is measured late, and on a page that opens scrolled past it, it removes itself while GSAP is still measuring the
+// others, which breaks the page.
+export const playOnce = (animation, trigger, start) =>
+  ScrollTrigger.create({ trigger, start, once: true, onEnter: () => animation.play() });
+
 // A section title arriving as it scrolls in: in focus on home, a plain fade-up on the quote page. Call inside useGSAP.
-// On home a plain trigger plays the paused settle: a one-shot trigger on a timeline is measured late, and on a page
-// that opens scrolled past it, it removes itself while GSAP is still measuring the others, which breaks the page.
 export const riseTitle = (selector, start) => {
   if (!home)
     return gsap.from(selector, {
@@ -71,6 +75,5 @@ export const riseTitle = (selector, start) => {
       ease: 'power3.out',
       scrollTrigger: { trigger: selector, start, once: true }
     });
-  const settle = settleTitle(selector, { paused: true });
-  ScrollTrigger.create({ trigger: selector, start, once: true, onEnter: () => settle.play() });
+  playOnce(settleTitle(selector, { paused: true }), selector, start);
 };

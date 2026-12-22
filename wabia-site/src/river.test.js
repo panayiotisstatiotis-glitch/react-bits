@@ -1,7 +1,20 @@
 /* eslint-env node */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reachFor, ribbon, rideAt, rows, settle, SIN, squeeze, stance, stream, terraces } from './river.js';
+import {
+  flickTo,
+  paddle,
+  reachFor,
+  ribbon,
+  rideAt,
+  rows,
+  settle,
+  SIN,
+  squeeze,
+  stance,
+  stream,
+  terraces
+} from './river.js';
 
 const SIZES = [
   [1440, 900],
@@ -279,6 +292,62 @@ test('settle never leaves the kayak on a waterfall: it goes to whichever side is
     if (rideAt(c, p).fx > 0.9999) assert.equal(q, p);
   }
   assert.equal(sides.size, 2);
+});
+
+test('paddle takes its time to the next step: quick on the level, slower over the fall, and never past it', () => {
+  const c = ribbon(FALLS, SHAPE);
+  for (const [from, to] of [
+    [0, 1],
+    [1, 0]
+  ]) {
+    let at = { p: from, speed: 0 };
+    let time = 0;
+    let falling = 0;
+    while (Math.abs(at.p - to) > 0.05 && time < 10) {
+      const next = paddle(c, at, to, 1 / 60);
+      assert.ok((next.p - at.p) * (to - from) >= 0 && (to - next.p) * (to - from) >= 0, `at ${next.p}`);
+      time += 1 / 60;
+      if (rideAt(c, next.p).drop > 0.5) falling += 1 / 60;
+      at = next;
+    }
+    assert.ok(time > 1.1 && time < 2, `${time.toFixed(2)} s from ${from} to ${to}`);
+    assert.ok(falling > 0.4 && falling < 0.8, `${falling.toFixed(2)} s of it over the fall`);
+  }
+});
+
+test('paddle hurries when the scroll runs away from it', () => {
+  const c = ribbon(
+    [0, 1, 2, 3, 4].map(i => ({ x: 700 * i, top: 400 * i, bottom: 400 * i + 285 })),
+    SHAPE
+  );
+  for (const [slack, most] of [
+    [1, 1.7],
+    [0.4, 1.1]
+  ]) {
+    let at = { p: 0, speed: 0 };
+    let behind = 0;
+    for (let t = 0; t < 4; t += 1 / 60) {
+      const to = Math.min(3 * t, 3); // three steps a second
+      at = paddle(c, at, to, 1 / 60, slack);
+      behind = Math.max(behind, to - at.p);
+    }
+    assert.ok(behind < most, `${behind.toFixed(2)} steps behind with a slack of ${slack}`);
+    assert.ok(Math.abs(at.p - 3) < 0.01, `ends at ${at.p}`);
+  }
+});
+
+test('a flick carries on to the next step, one at a time, even from a hair short of a step', () => {
+  // from: where the drag started, p: where it was let go, push: how much further it would have gone.
+  for (const [from, p, push, to] of [
+    [1, 1.2, 0.4, 2],
+    [0.99998, 1.2, 0.4, 2],
+    [1.00002, 0.8, -0.4, 0],
+    [1, 1.2, 0, 1], // let go gently: back to the nearest
+    [1, 1.4, 3, 2], // however hard, one step
+    [0, -0.2, -1, 0],
+    [3, 3.1, 1, 3]
+  ])
+    assert.equal(flickTo(from, p, push, 3), to, `${from} → ${p} + ${push}`);
 });
 
 test('stance points the kayak along the water: level on a run, over the edge nose first on a fall', () => {

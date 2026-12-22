@@ -457,8 +457,7 @@ a:not([class]):active {
 
 .hero__ground,
 .hero__paper,
-.hero__phone,
-.hero__pings {
+.hero__phone {
   display: none;
 }
 
@@ -539,8 +538,11 @@ a:not([class]):active {
 
 .hero__light {
   background: var(--paper);
-  visibility: hidden;
   opacity: 0;
+}
+
+.is-leaving .hero__light {
+  opacity: 1;
 }
 
 .hero__dark {
@@ -556,10 +558,7 @@ a:not([class]):active {
 .motion .hero__inner {
   height: 100%;
   min-height: 0;
-}
-
-.motion .hero__text {
-  transform-origin: 50% 40%;
+  transform: scale(calc(1 - var(--z) * (1 - var(--shrink, 1)))); /* in step with the screen's edges */
 }
 
 .motion .hero__paper {
@@ -567,7 +566,6 @@ a:not([class]):active {
   inset: 0;
   z-index: 1;
   display: block;
-  visibility: hidden;
 }
 
 .hero__caption {
@@ -629,20 +627,18 @@ a:not([class]):active {
 
 .motion .hero__phone {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
   z-index: 3;
   display: block;
   width: calc(var(--pw) + 20px);
   height: calc(var(--ph) + 20px);
+  margin: auto;
   padding: 10px;
   border-radius: 48px;
   background: linear-gradient(160deg, #2d2d2f, #161617 60%);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.16),
     0 40px 80px -32px rgb(0 0 0 / 0.6);
-  visibility: hidden;
-  translate: -50% -50%;
 }
 
 .hero__phone-screen {
@@ -668,6 +664,8 @@ a:not([class]):active {
 }
 
 .mini {
+  position: relative;
+  z-index: 1; /* over the thumb zone */
   padding: 16cqw 6cqw 6cqw;
   color: var(--paper);
   font-size: 4.2cqw;
@@ -733,9 +731,8 @@ a:not([class]):active {
   margin-top: 2.4em;
 }
 
-.mini__rows i {
-  height: 3.2em;
-  border-radius: 0.8em;
+.mini__row {
+  border-radius: 1.3em;
   background: rgb(255 255 255 / 0.07);
 }
 
@@ -753,47 +750,36 @@ a:not([class]):active {
 .phone__thumb::after {
   content: 'Thumb zone';
   position: absolute;
-  top: 18%;
-  left: 22%;
+  top: 58%;
+  left: 27%;
   color: var(--accent-bright);
   font: 600 3cqw var(--font);
-}
-
-.motion .hero__pings {
-  position: absolute;
-  top: calc(50% - var(--ph) / 2 + 42px);
-  left: 50%;
-  z-index: 4;
-  display: grid;
-  gap: 8px;
-  width: calc(var(--pw) - 4px);
-  translate: -50% 0;
 }
 
 .hero__ping {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.94);
-  box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.45);
+  gap: 0.8em;
+  margin: 0;
+  padding: 0.75em 0.9em;
+  border-radius: 1.4em;
+  background: var(--paper);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.95em;
   line-height: 1.3;
 }
 
 .hero__ping strong {
   display: block;
-  font-size: 13px;
+  font-size: 1.08em;
 }
 
 .hero__ping-icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 0.75em;
   background: var(--ink);
   color: var(--accent-bright);
   flex: none;
@@ -2564,7 +2550,8 @@ a:not([class]):active {
   font-size: 12px;
 }
 
-/* Start states for the scroll-driven layers (motion only). GSAP only ever tweens these *to* their visible state. */
+/* The scroll-driven scenes (motion only). The scroll sets what is on; the change itself plays in time, so nothing is
+   left half faded wherever the scroll stops. Things leave faster than they arrive. */
 .hero__lower {
   display: flex;
   flex-direction: column;
@@ -2580,39 +2567,148 @@ a:not([class]):active {
   );
 }
 
-.motion .hero__paper,
-.motion .hero__phone {
+.motion .hero__inner {
+  transition:
+    opacity 300ms var(--ease-out),
+    visibility 0s;
+}
+
+.motion .is-phone .hero__inner {
+  visibility: hidden;
   opacity: 0;
+  transition:
+    opacity 200ms var(--ease-out),
+    visibility 0s 200ms;
 }
 
 .motion .hero__phone {
-  transform: scale(1.06);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    box-shadow 600ms var(--ease-out),
+    opacity 200ms var(--ease-out),
+    visibility 0s 200ms;
 }
 
-.motion .hero__caption > * {
+.motion .is-phone .hero__phone {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    box-shadow 600ms var(--ease-out),
+    opacity 300ms var(--ease-out),
+    visibility 0s;
+}
+
+.motion :is(.hero__caption-text, .hero__note, .phone__thumb, .hero__ping) {
   opacity: 0;
   transform: translateY(24px);
-}
-
-.motion .hero__note {
-  opacity: 0;
-  transform: translateY(12px);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
 }
 
 .motion .phone__thumb {
-  opacity: 0;
   transform: scale(0.6);
 }
 
 .motion .hero__ping {
+  transform: translateY(12px) scale(0.94);
+}
+
+.motion .is-phone :is(.hero__caption-text, .hero__note, .phone__thumb),
+.motion .is-ringing .hero__ping {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 500ms var(--ease-out) var(--wait),
+    transform 700ms var(--ease-out) var(--wait);
+}
+
+.hero__caption-text {
+  --wait: 100ms;
+}
+
+.hero__note--c {
+  --wait: 250ms;
+}
+
+.hero__note--b {
+  --wait: 330ms;
+}
+
+.hero__note--a {
+  --wait: 410ms;
+}
+
+.phone__thumb {
+  --wait: 410ms;
+}
+
+.hero__ping {
+  --wait: calc(var(--i) * 140ms);
+}
+
+/* Work: one concept at a time (data-at). It zooms past you as the next one rises from behind. */
+.motion .concept__device {
+  transition:
+    opacity 450ms var(--ease-out) 40ms,
+    transform 800ms var(--ease-out) 40ms,
+    visibility 0s;
+}
+
+.motion .concept__info {
+  transition:
+    opacity 400ms var(--ease-out) 160ms,
+    transform 600ms var(--ease-out) 160ms,
+    visibility 0s;
+}
+
+.motion .concept:not([data-at='on']) :is(.concept__device, .concept__info) {
+  visibility: hidden;
   opacity: 0;
-  transform: translateY(24px) scale(0.94);
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 500ms var(--ease-out),
+    visibility 0s 500ms;
+}
+
+/* It stays solid until it is on its way past, so there is always a phone to look at. */
+.motion .concept:not([data-at='on']) .concept__device {
+  transition-duration: 360ms, 500ms, 0s;
+  transition-timing-function: var(--ease-in-out), var(--ease-out), linear;
+}
+
+.motion .concept[data-at='next'] .concept__device {
+  transform: translateY(8%) scale(0.8);
+}
+
+.motion .concept[data-at='past'] .concept__device {
+  z-index: 1;
+  transform: translateY(-6%) scale(1.25);
+}
+
+.motion .concept[data-at='next'] .concept__info {
+  transform: translateY(40px);
+}
+
+.motion .concept[data-at='past'] .concept__info {
+  transform: translateY(-40px);
 }
 
 .motion .callout {
-  visibility: hidden;
   opacity: 0;
   transform: scale(0.9);
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+.motion .is-on [data-at='on'] .callout {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 300ms var(--ease-out) calc(300ms + var(--i) * 80ms),
+    transform 400ms var(--ease-out) calc(300ms + var(--i) * 80ms);
 }
 
 .motion .work__bar i {
@@ -2670,12 +2766,11 @@ body:not([data-page]) .footer {
     0 0 16px rgb(0 0 0 / 0.5);
 }
 
-body:not([data-page]) :is(.hero__paper, .callout, .phone, .process, .btn) {
+body:not([data-page]) :is(.hero__paper, .hero__phone, .callout, .phone, .process, .btn) {
   text-shadow: none;
 }
 
 /* Lit: while a key element is on screen it keeps a thin blue rim and a soft glow. */
-.motion .hero__phone,
 .search,
 .concept__device .phone,
 .ticket {

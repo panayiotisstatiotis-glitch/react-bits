@@ -1,7 +1,7 @@
 import { useLenis } from 'lenis/react';
 import { useEffect, useRef } from 'react';
 import { focusFrom, focusIn, gsap, reduceMotion, riseTitle, ScrollTrigger, useGSAP } from '../motion.js';
-import { ribbon, ride, settle, SIN } from '../river.js';
+import { flickTo, paddle, ribbon, ride, settle, SIN } from '../river.js';
 
 const STEPS = [
   {
@@ -140,9 +140,9 @@ export default function Process() {
       );
       riseTitle('.process__title', 'top 80%');
 
-      // The scroll says where the kayak should be; it gets there in its own time, like something with weight (a
-      // critically damped spring, slower over a waterfall), and never stops on the way down one. Reaching a card
-      // lights it, ticks it off and turns the day counter: all of it finishes by itself, wherever the scroll stops.
+      // The scroll says where the kayak should be; it gets there in its own time, and never stops on the way down a
+      // waterfall. Reaching a card lights it, ticks it off and turns the day counter: all of it finishes by itself,
+      // wherever the scroll stops.
       let p = 0;
       let speed = 0; // steps a second
       let want = 0;
@@ -156,10 +156,11 @@ export default function Process() {
           strip.style.transform = `translate3d(${-view[0].toFixed(2)}px, ${-view[1].toFixed(2)}px, 0)`;
         }
         const i = clamp(Math.round(p), 0, LAST);
-        if (i === now) return;
+        const past = p - 0.4; // a card leaves as the kayak comes to the edge, before it would reach the heading
+        if (i === now && steps[i].classList.contains('is-past') === i < past) return;
         now = i;
         steps.forEach((el, k) => {
-          el.classList.toggle('is-past', k < i);
+          el.classList.toggle('is-past', k < past);
           el.classList.toggle('is-reached', k <= i);
           el.classList.toggle('is-now', k === i);
         });
@@ -169,13 +170,8 @@ export default function Process() {
         if (drag?.on) return;
         const to = settle(ride.course, want, clear());
         if (p === to && !speed) return;
-        const dt = Math.min(ms / 1000, 0.05);
-        const off = p - to;
-        const pull = clamp(5.5 + 16 * (Math.abs(off) - 0.3), 5.5, 12);
-        const c = speed + pull * off;
-        const fade = Math.exp(-pull * dt);
-        p = to + (off + c * dt) * fade;
-        speed = (speed - c * pull * dt) * fade;
+        // Below 1000px the page goes by, so it must not fall far behind.
+        ({ p, speed } = paddle(ride.course, { p, speed }, to, Math.min(ms / 1000, 0.05), wideScreen.matches ? 1 : 0.4));
         if (Math.abs(p - to) < 2e-4 && Math.abs(speed) < 2e-3) {
           p = to;
           speed = 0;
@@ -242,12 +238,7 @@ export default function Process() {
           board.classList.remove('is-held');
           const [a, b] = [path[0], path.at(-1)];
           const v = path.length > 1 && e.timeStamp - b[0] < 60 ? (b[1] - a[1]) / Math.max(b[0] - a[0], 8) : 0; // px a ms
-          // Where that flick would have taken it, to the nearest step, one at a time.
-          const to = clamp(
-            Math.round(p - (v * 220) / step[0]),
-            Math.max(Math.ceil(from) - 1, 0),
-            Math.min(Math.floor(from) + 1, LAST)
-          );
+          const to = flickTo(from, p, (-v * 220) / step[0], LAST);
           speed = clamp((-v * 1000) / step[0], -4, 4);
           want = to;
           lenisRef.current?.scrollTo(scrollFor(to), { immediate: true, force: true });

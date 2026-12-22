@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { QUOTE_PAGE } from './Header.jsx';
-import { gsap, reduceMotion, riseTitle, useGSAP } from '../motion.js';
+import { focusIn, playOnce, reduceMotion, riseTitle, useGSAP } from '../motion.js';
 import { Check } from './icons.jsx';
 import Odometer from './Odometer.jsx';
 import PlanScene from './PlanScene.jsx';
@@ -66,14 +66,8 @@ export default function Pricing() {
       if (reduceMotion) return;
       riseTitle('.pricing__title', 'top 82%');
 
-      // VAT, support and hosting rise in one after another.
-      gsap.from('.pricing__facts > div', {
-        y: 40,
-        opacity: 0,
-        stagger: 0.2,
-        ease: 'power2.out',
-        scrollTrigger: { trigger: '.pricing__facts', start: 'top 92%', end: 'top 62%', scrub: 0.5 }
-      });
+      // VAT, support and hosting come into focus one after another.
+      playOnce(focusIn('.pricing__facts > div', { stagger: 0.08, paused: true }), '.pricing__facts', 'top 88%');
     },
     { scope: rootRef }
   );

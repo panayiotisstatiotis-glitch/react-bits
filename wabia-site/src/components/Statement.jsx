@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { gsap, reduceMotion, SplitText, useGSAP } from '../motion.js';
+import { gsap, playOnce, reduceMotion, SplitText, useGSAP } from '../motion.js';
 import { Search } from './icons.jsx';
 
 const QUERY = 'plumber near me';
@@ -19,16 +19,17 @@ export default function Statement() {
       // Words light up as you read down.
       gsap.fromTo(split.words, { opacity: 0.25 }, { opacity: 1, ease: 'none', stagger: 0.08, scrollTrigger: read });
 
-      // The search box types the query as you scroll, then "your business" climbs to the top result.
+      // As it arrives, the search box types the query, then "your business" climbs to the top result.
       const card = rootRef.current.querySelector('.search');
       const query = SplitText.create(card.querySelector('.search__query'), { type: 'chars', aria: 'none' });
-      gsap
-        .timeline({ scrollTrigger: { trigger: card, start: 'top 80%', end: 'bottom 40%', scrub: 0.4 } })
-        .from(query.chars, { autoAlpha: 0, stagger: 0.02, duration: 0.02, ease: 'none' })
-        .from('.search__row', { autoAlpha: 0, y: 24, stagger: 0.08, duration: 0.2, ease: 'power2.out' })
-        .to('.search__row--you', { yPercent: -200, duration: 0.4, ease: 'power3.inOut' }, '+=0.1')
-        .to('.search__row--other', { yPercent: 100, duration: 0.4, ease: 'power3.inOut' }, '<')
-        .from('.search__badge', { autoAlpha: 0, scale: 0.9, duration: 0.15, ease: 'power2.out' });
+      const story = gsap
+        .timeline({ paused: true })
+        .from(query.chars, { autoAlpha: 0, stagger: 0.045, duration: 0.01, ease: 'none' })
+        .from('.search__row', { autoAlpha: 0, y: 24, stagger: 0.07, duration: 0.4, ease: 'power3.out' }, '+=0.15')
+        .to('.search__row--you', { yPercent: -200, duration: 0.6, ease: 'power3.inOut' }, '+=0.2')
+        .to('.search__row--other', { yPercent: 100, duration: 0.6, ease: 'power3.inOut' }, '<')
+        .from('.search__badge', { autoAlpha: 0, scale: 0.9, duration: 0.3, ease: 'power3.out' }, '-=0.15');
+      playOnce(story, card, 'top 72%');
     },
     { scope: rootRef }
   );

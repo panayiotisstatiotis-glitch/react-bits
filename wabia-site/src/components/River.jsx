@@ -15,6 +15,8 @@ import { createRiver } from '../riverGL.js';
 const MARGIN = 96; // that bit, px above and below the screen (styles.css .river)
 const STEP = 8; // px down the page between the river's sections
 
+const clamp01 = v => Math.min(Math.max(v, 0), 1);
+
 // How visible el is: its opacity times its ancestors'.
 function opacityOf(el) {
   let o = 1;
@@ -51,7 +53,8 @@ function textBlocks() {
   return [...blocks].map(([el, t]) => {
     const r = el.getBoundingClientRect();
     const need = parseFloat(getComputedStyle(el).fontSize) < 40 ? 1 : 0.8;
-    return { el, need, inset: [t.l - r.left, t.t - r.top, r.right - t.r, r.bottom - t.b] };
+    const full = el.offsetWidth / r.width; // it may be shrunk right now, with the hero's page
+    return { el, need, inset: [t.l - r.left, t.t - r.top, r.right - t.r, r.bottom - t.b].map(d => d * full) };
   });
 }
 
@@ -62,22 +65,19 @@ export default function River() {
     () => {
       const canvas = root.current.querySelector('canvas');
       const $ = s => document.querySelector(s);
-      const $$ = s => [...document.querySelectorAll(s)];
       const light = $('.hero__light');
       const dark = $('.hero__dark');
       const sheet = $('.process__sheet');
       const day = $('.pboard__day');
-      // The key elements (a group shows one at a time).
+      // The key elements (the three phones in Work take turns in one place).
       const keys = [
-        [$('.hero__phone')],
-        [$('.search')],
-        $$('.concept__device .phone'),
-        [$('#pricing .ticket--featured')],
-        [$('#shops .shop--popular')],
-        [$('.footer__cta .btn')]
-      ]
-        .map(els => els.filter(Boolean))
-        .filter(els => els.length);
+        '.hero__phone',
+        '.search',
+        '.concept__device .phone',
+        '#pricing .ticket--featured',
+        '#shops .shop--popular',
+        '.footer__cta .btn'
+      ].map(q => [...document.querySelectorAll(q)]);
 
       let river = createRiver(canvas);
       const lost = e => {
@@ -132,10 +132,9 @@ export default function River() {
 
       // After the opening ring lands, the river pours down the screen from the top (pour 0 → 1).
       const pour = { v: intro.plays ? 0 : 1 };
-      const lit = keys.map(() => false);
       let panels = [];
       let rings = []; // where the water was touched: page x and y, when
-      let pose = 0; // where the text and the key elements were, summed up
+      let pose = 0; // where the text was and how visible, summed up
       const kayak = { x: 0, y: 0, phase: 0.6, speed: 0, landed: -9, drop: 0, day: '' };
 
       // Reads where everything is, then moves the canvas and lays the river out again.
@@ -146,44 +145,34 @@ export default function River() {
         const box = r => [r.left, r.top + off, r.right, r.bottom + off];
         const near = r => r.width > 0 && r.bottom > -MARGIN && r.top < innerHeight + MARGIN;
 
+        // The river fits behind each key element where it rests in the layout, wherever it is still arriving from.
+        const cs = getComputedStyle(dark);
+        const [z, cx, cy] = ['--z', '--cx', '--cy'].map(v => parseFloat(cs.getPropertyValue(v)) || 0);
         const gorges = [...gates];
-        keys.forEach((els, i) => {
-          const rects = els.map(e => e.getBoundingClientRect());
-          const shown = els.map((e, j) =>
-            rects[j].width > 0 && rects[j].bottom > -2 * h && rects[j].top < 3 * h ? opacityOf(e) : 0
-          );
-          const best = rects[shown.indexOf(Math.max(...shown))];
-          const on = els.some((_, j) => rects[j].top < 0.8 * innerHeight && rects[j].bottom > 0 && shown[j] > 0.5);
-          if (on !== lit[i]) els.forEach(e => e.classList.toggle('is-lit', on));
-          lit[i] = on;
+        for (const els of keys) {
+          for (const e of els) {
+            const r = e.getBoundingClientRect();
+            const on = r.width > 0 && r.top < 0.8 * innerHeight && r.bottom > 0 && opacityOf(e) > 0.5;
+            if (on !== e.classList.contains('is-lit')) e.classList.toggle('is-lit', on);
+          }
+          const [el] = els;
+          if (!el?.offsetWidth) continue;
+          let [left, top] = [0, 0];
+          for (let e = el; e; e = e.offsetParent) [left, top] = [left + e.offsetLeft, top + e.offsetTop];
+          const [mid, bottom] = [left + el.offsetWidth / 2, top + el.offsetHeight];
           // It lets go as it nears an edge of the Process section, or the river would have to dash across to be there.
-          const room = Math.min(
-            ...[from, to].map(y => Math.abs(y - scrollY - (y - scrollY > best.top ? best.bottom : best.top)))
-          );
-          const s =
-            Math.min(
-              1,
-              shown.reduce((a, b) => a + b, 0)
-            ) * Math.min(1, room / (0.4 * vh));
-          if (s < 0.01) return;
-          const cx = best.left + best.width / 2;
+          const room = Math.min(...[from, to].map(y => Math.abs(y - (y > top ? bottom : top))));
+          // Into the hero's phone it narrows as the page shrinks into it.
+          const s = Math.min(1, room / (0.4 * vh)) * (el.matches('.hero__phone') ? z : 1);
+          if (s < 0.01) continue;
           // How far the river has to swing over to it: from the side it would be on there.
-          const pull = Math.max(Math.abs(cx - w / 4), Math.abs(cx - (3 * w) / 4));
-          gorges.push({
-            top: best.top + scrollY,
-            bottom: best.bottom + scrollY,
-            cx,
-            half: best.width / 2,
-            s,
-            reach: reachFor(pull, vh)
-          });
-        });
+          const pull = Math.max(Math.abs(mid - w / 4), Math.abs(mid - (3 * w) / 4));
+          gorges.push({ top, bottom, cx: mid, half: el.offsetWidth / 2, s, reach: reachFor(pull, vh) });
+        }
         if (!river?.ready()) return;
 
         // The panels under the river: the hero's light page, the dark screen shrinking into the phone, the Process sheet.
         const hero = light.getBoundingClientRect();
-        const cs = getComputedStyle(dark);
-        const [z, cx, cy] = ['--z', '--cx', '--cy'].map(v => parseFloat(cs.getPropertyValue(v)) || 0);
         const [l, t, r, b] = box(hero);
         const sh = sheet.getBoundingClientRect();
         panels = [
@@ -202,19 +191,22 @@ export default function River() {
           const q = el.getBoundingClientRect();
           if (!near(q)) continue;
           const s = need * opacityOf(el);
-          if (s)
-            quiet.push([q.left + inset[0], q.top + inset[1] + off, q.right - inset[2], q.bottom - inset[3] + off, s]);
+          if (!s) continue;
+          const [l, t, r, b] = inset.map(d => (d * q.width) / el.offsetWidth); // the hero's page shrinks
+          quiet.push({ l: q.left + l, t: q.top + t + off, r: q.right - r, b: q.bottom - b + off, s });
         }
-        // While text or a key element is still arriving, there is more to lay out.
-        const sum = list => list.flat().reduce((a, b) => a + b, 0);
-        const now = sum(quiet) + sum(gorges.map(g => [g.top, g.cx, g.half, 1000 * g.s]));
+        // While text is still arriving, there is more to lay out.
+        const now = quiet.reduce((sum, { l, t, r, b, s }) => sum + l + t + r + b + s, 0);
         if (Math.abs(now - pose) > 0.5) since = performance.now();
         pose = now;
         const calm = (x, y) => {
           let c = 0;
-          for (const [x0, y0, x1, y1, s] of quiet) {
-            const d = Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(y0 - y, y - y1, 0)) / feather;
-            if (d < 1.2) c = Math.max(c, s * Math.min(1, 1.2 - d) ** 2 * (3 - 2 * Math.min(1, 1.2 - d)));
+          for (const { l, t, r, b, s } of quiet) {
+            const dx = Math.max(l - x, x - r, 0) / feather;
+            const dy = Math.max(t - y, y - b, 0) / feather;
+            if (dx > 1.2 || dy > 1.2) continue;
+            const k = clamp01(1.2 - Math.hypot(dx, dy));
+            c = Math.max(c, s * k * k * (3 - 2 * k));
           }
           return c;
         };
@@ -327,7 +319,7 @@ export default function River() {
           rings: rings.map(([x, y, t]) => [x, y - plan.top, (now - t) / 1000]),
           kayak: afloatNow
         });
-        // The day counter rides above the kayak.
+        // The day counter rides above the kayak, and is out of the way while it goes over a fall.
         if (!afloatNow || reduceMotion) return;
         const board = day.offsetParent.getBoundingClientRect();
         const [x, y] = [
@@ -336,6 +328,7 @@ export default function River() {
         ];
         const put = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
         if (put !== kayak.day) day.style.transform = kayak.day = put;
+        day.style.opacity = 1 - afloatNow.drop;
       };
 
       // A touch or a mouse on the water leaves rings on it. It only looks: taps and scrolls go where they always did.
@@ -371,7 +364,7 @@ export default function River() {
           .fromTo(
             ring.querySelectorAll('circle'),
             { strokeDashoffset: 1 },
-            { strokeDashoffset: 0, duration: 0.8, ease: 'power2.inOut' },
+            { strokeDashoffset: 0, duration: 0.8, ease: 'power2.out' },
             0
           )
           .fromTo(ring, { rotation: -90 }, { rotation: 300, duration: 1.4, ease: 'power1.inOut' }, 0)
