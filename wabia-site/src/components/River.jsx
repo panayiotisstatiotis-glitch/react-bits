@@ -304,7 +304,8 @@ export default function River() {
         }
         const moving = `${pour.v} ${scrollY} ${innerWidth} ${innerHeight} ${ride.p}`;
         const drawable = !!sharp && !!river?.ready();
-        if (moving !== still || (drawable && !laid)) {
+        // After a freeze too: words may have arrived meanwhile.
+        if (moving !== still || gap > 1000 || (drawable && !laid)) {
           still = moving;
           since = now;
         }
