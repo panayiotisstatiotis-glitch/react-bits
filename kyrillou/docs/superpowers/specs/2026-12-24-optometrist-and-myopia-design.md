@@ -2,6 +2,8 @@
 
 Preview (private): https://claude.ai/artifact/9d5CAmQ5uaGYig37FtoY9T
 
+Approved by the user and built on 24 December 2026. The English and Russian texts still wait for the shop's check.
+
 **Intent.** Show visitors why they can trust Constantina, and tell parents that the shop helps slow a child's myopia, which the site never mentions today. This reading was put to the user and not corrected.
 
 **Goal.** The two Greek texts the owner sent, on B's home page, in Greek, English and Russian.

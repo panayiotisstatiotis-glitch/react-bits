@@ -426,7 +426,10 @@ test('B optometrist, reviews and visit: credentials as written, rating with five
   for (const locale of ['en', 'el', 'ru']) {
     const t = getDict(locale)
     await page.goto(`${BASE}/b/${locale}/`)
-    assert.equal((await page.locator('#optometrist h2').textContent({ timeout: 5000 })).trim(), t.optometrist.title)
+    assert.equal((await page.locator('#optometrist h2').textContent({ timeout: 5000 })).trim(), t.optometrist.name)
+    const about = await page.locator('#optometrist').textContent()
+    for (const k of ['role', 'lead', 'about', 'promise']) assert.ok(t.optometrist[k] && about.includes(t.optometrist[k]), `${locale}: ${k}`)
+    assert.ok(about.includes('BSc (Hons), MCOptom'), 'her qualifications, exactly as she sent them')
     assert.deepEqual((await page.locator('#optometrist li').allTextContents()).map((s) => s.trim()), t.optometrist.services)
     const portrait = page.locator('#optometrist img')
     await portrait.scrollIntoViewIfNeeded()
@@ -443,6 +446,48 @@ test('B optometrist, reviews and visit: credentials as written, rating with five
   const maps = `#visit a[href="${SHOP.googleDirections}"]`
   await page.locator(maps).evaluate((a) => { a.scrollIntoView({ block: 'end', behavior: 'instant' }); scrollBy({ top: 100, behavior: 'instant' }) })
   assert.equal(await onTop(page, maps), true)
+  await page.close()
+})
+
+test('B myopia: its own section between Constantina and the reviews, with the three lenses, in every language', async () => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  for (const locale of ['en', 'el', 'ru']) {
+    const t = getDict(locale)
+    await page.goto(`${BASE}/b/${locale}/`)
+    const ids = await page.locator('main section[id]').evaluateAll((all) => all.map((e) => e.id))
+    assert.deepEqual(ids.slice(ids.indexOf('optometrist'), ids.indexOf('reviews') + 1), ['optometrist', 'myopia', 'reviews'], locale)
+    const section = page.locator('#myopia')
+    assert.equal((await section.locator('h2').textContent()).trim(), t.myopia.title)
+    const text = await section.textContent()
+    for (const k of ['intro', 'have', 'care']) assert.ok(t.myopia[k] && text.includes(t.myopia[k]), `${locale}: ${k}`)
+    assert.deepEqual((await section.locator('li').allTextContents()).map((s) => s.trim()), ['HOYA MiYOSMART®', 'ZEISS MyoCare®', 'ESSILOR Stellest®'])
+    assert.equal(text.includes('Myopia Management'), locale === 'el', 'the English term stands under the Greek heading only')
+  }
+  await page.close()
+})
+
+test('B Constantina and myopia: nothing is cut off or runs together, from a small phone to a computer', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 } })
+  for (const locale of ['en', 'el', 'ru']) {
+    await page.goto(`${BASE}/b/${locale}/`)
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [320, 390, 640, 768, 820, 1023, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      const { cut, outside, sideways } = await page.evaluate(() => ({
+        cut: [...document.querySelectorAll('#optometrist *, #myopia *')]
+          .filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 40)),
+        // Where the lenses hold their names (tablets up), every corner of a name stays inside the round glass.
+        outside: innerWidth < 640 ? [] : [...document.querySelectorAll('#myopia li')].filter((li) => {
+          const c = li.getBoundingClientRect(), range = document.createRange()
+          range.selectNodeContents(li)
+          return Math.abs(c.width - c.height) > 1 || [...range.getClientRects()].some((r) => r.width && [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]]
+            .some(([x, y]) => Math.hypot(x - c.left - c.width / 2, y - c.top - c.height / 2) > c.width / 2 - 4))
+        }).map((li) => li.textContent.trim()),
+        sideways: document.documentElement.scrollWidth > innerWidth,
+      }))
+      assert.deepEqual({ cut, outside, sideways }, { cut: [], outside: [], sideways: false }, `${locale} at ${width}px`)
+    }
+  }
   await page.close()
 })
 

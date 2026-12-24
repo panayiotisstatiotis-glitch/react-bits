@@ -4,6 +4,7 @@ import Hero from '../../../src/b/Hero.tsx'
 import Inside from '../../../src/b/Inside.tsx'
 import Collections from '../../../src/b/Collections.tsx'
 import Optometrist from '../../../src/b/Optometrist.tsx'
+import Myopia from '../../../src/b/Myopia.tsx'
 import Reviews from '../../../src/b/Reviews.tsx'
 import Visit from '../../../src/b/Visit.tsx'
 import ActionBar from '../../../src/b/ActionBar.tsx'
@@ -23,6 +24,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         <Inside t={t} locale={locale} />
         <Collections t={t} locale={locale} />
         <Optometrist t={t} />
+        <Myopia t={t} locale={locale} />
         <Reviews t={t} />
         <Visit t={t} locale={locale} />
       </main>

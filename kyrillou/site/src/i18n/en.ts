@@ -45,7 +45,13 @@ const en = {
     close: 'Close photo viewer',
   },
   optometrist: {
-    title: 'Constantina, your optometrist',
+    title: 'Constantina, your optometrist', // site A's heading; site B leads with her name
+    name: 'Constantina Kyrillou Tsokka',
+    role: 'Optometrist | BSc (Hons), MCOptom',
+    lead: 'Scientific training, international clinical experience and personal care since\u00a01998.',
+    about:
+      'With more than 25 years of professional experience, and studies and clinical training in Great Britain, we offer optometry services to a high standard, combining scientific knowledge with advanced technology and personalised care.',
+    promise: "For us, caring for your eyesight isn't just a profession. It's a commitment.",
     photo: 'Constantina at her desk in the shop, in front of the sunglasses wall',
     services: [
       'Eye examinations',
@@ -53,6 +59,14 @@ const en = {
       'Same-day glasses, often ready in hours',
       "Kids' eyewear",
     ],
+  },
+  myopia: {
+    title: 'Myopia management for children',
+    term: '', // the English term, shown under the Greek heading only
+    intro:
+      'With our scientific training and experience, we give parents specialist advice and offer personalised solutions to slow the progression of myopia (short-sightedness) in children.',
+    have: 'We offer special spectacle lenses backed by clinical evidence:',
+    care: 'We offer responsible guidance, regular follow-up and referral to an ophthalmologist where needed.',
   },
   brands: { title: 'On our shelves', more: 'and more in store', pause: 'Pause the moving list' },
   reviews: { title: 'Reviews', rating: '5.0 on Google', link: 'Read the reviews' },

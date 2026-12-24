@@ -14,9 +14,9 @@ Paths are inside `kyrillou/site/`.
 
 | # | What | What to do |
 |---|---|---|
-| 4 | **Constantina's degree** | "MSc in Optometry, England" is left off the site until you confirm the degree, title and country. |
+| 4 | **Constantina's qualifications** | The site says "BSc (Hons), MCOptom", as the shop sent it in December 2026; an earlier note said "MSc in Optometry, England". Have her confirm the letters after her name. MCOptom is only for current members of the UK's College of Optometrists. |
 | 5 | **Brand list** | The site lists 13 brands and "and more in store" (`src/content/brands.ts`). Balenciaga and Ray-Ban were only partly visible in the video: please confirm them, and send any brands that are missing. |
-| 6 | **Greek copy** | Have a native Greek speaker read `/el/` end to end (`src/i18n/el.ts`). |
+| 6 | **Greek, English and Russian copy** | Have a native Greek speaker read `/b/el/` end to end (`src/i18n/el.ts`). The English and Russian texts about Constantina and children's myopia are translations of the shop's Greek (`src/i18n/en.ts`, `src/i18n/ru.ts`): have them read too, above all the spelling of her name. |
 | 7 | **Logo and WhatsApp** (optional) | The site uses the name in type, and the browser-tab icon (`app/icon.svg`) is a placeholder gold "K". Send a logo file (SVG or PNG) to replace both, and a WhatsApp number if you want it on the page. |
 
 ## Settings

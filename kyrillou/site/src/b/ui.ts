@@ -5,6 +5,8 @@ export const btn = {
   primary: `${pill} gloss-gold text-obsidian hover:brightness-110`,
   secondary: `${pill} border-2 border-accent text-accent hover:bg-espresso`,
 }
+// A panel's large heading (Constantina, children's myopia).
+export const heading = 'text-[clamp(2.25rem,5vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight text-balance'
 // The arch frame for a 3:5 box: a 30% vertical radius is half its width, so the top is a true semicircle
 // and the radii never overflow (with rounded-t-full the browser scales the bottom corners down to nothing).
 export const arch = 'aspect-[3/5] overflow-hidden rounded-t-[50%_30%] rounded-b-xl'
