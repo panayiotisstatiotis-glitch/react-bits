@@ -28,7 +28,7 @@ function Page({ home }) {
       if (!target) return;
       e.preventDefault();
       history.pushState(null, '', link.hash);
-      if (lenis) lenis.scrollTo(target, { duration: 1.4, easing: easeOutExpo });
+      if (lenis) lenis.scrollTo(target, { duration: 1.4, easing: easeOutExpo, userData: { goal: target } });
       else target.scrollIntoView();
       target.focus({ preventScroll: true });
     };
@@ -48,13 +48,16 @@ function Page({ home }) {
   // Turning a phone, or a new window size, makes every section longer or shorter. Keep the reader's place: the same
   // section, as far through it. On a phone a new height alone is only the address bar or the keyboard.
   useEffect(() => {
-    const size = () =>
-      `${document.documentElement.clientWidth} ${matchMedia('(pointer: fine)').matches && innerHeight}`;
+    const fine = matchMedia('(pointer: fine)');
+    const size = () => `${document.documentElement.clientWidth} ${fine.matches && innerHeight}`;
+    const sections = document.querySelectorAll('main section, footer');
     let was = size();
     let place;
+    // On every scroll, not once it ends: a phone can be turned before that.
     const note = () => {
+      if (size() !== was) return;
       const mid = innerHeight / 2;
-      for (const section of size() === was ? document.querySelectorAll('main section, footer') : []) {
+      for (const section of sections) {
         const { top, bottom, height } = section.getBoundingClientRect();
         if (top <= mid && bottom > mid) place = { section, through: (mid - top) / height };
       }
@@ -64,15 +67,21 @@ function Page({ home }) {
       was = size();
       if (!place) return;
       const { top, height } = place.section.getBoundingClientRect();
-      scrollBy({ top: top + place.through * height - innerHeight / 2, behavior: 'instant' });
+      const y = scrollY + top + place.through * height - innerHeight / 2;
+      if (lenis) {
+        // A glide still under way aims into the old layout. One to a link's section ends there, any other ends here.
+        const goal = lenis.isScrolling === 'smooth' && lenis.userData.goal;
+        lenis.resize();
+        lenis.scrollTo(goal || y, { immediate: true, force: true });
+      } else scrollTo({ top: y, behavior: 'instant' });
     };
-    ScrollTrigger.addEventListener('scrollEnd', note);
+    addEventListener('scroll', note, { passive: true });
     ScrollTrigger.addEventListener('refresh', keep);
     return () => {
-      ScrollTrigger.removeEventListener('scrollEnd', note);
+      removeEventListener('scroll', note);
       ScrollTrigger.removeEventListener('refresh', keep);
     };
-  }, []);
+  }, [lenis]);
 
   // Blocks marked data-reveal arrive once as they enter, in small staggered batches: into focus on home, rising on the
   // quote page.
