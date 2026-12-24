@@ -2,6 +2,8 @@
 
 Saved 22 December 2026. **Not on the website yet: add it only when the owner says so.**
 
+How both would be added, with English and Russian drafts, is in [the design of 24 December](superpowers/specs/2026-12-24-optometrist-and-myopia-design.md), which waits for the owner's approval. This file keeps the texts as they were sent.
+
 ## 1. Optometrist introduction
 
 **Where:** site B's optometrist section, next to Constantina's photo. Today that section has only the title «Κωνσταντίνα, η οπτομέτρης σας» and four services (eye exam, progressive lenses, same-day glasses, kids' glasses). The new text gives her full name.
@@ -19,7 +21,7 @@ Sent in Greek as a screenshot. The screenshot ended after «Είναι δέσμ�
 
 ## 2. Children's myopia management
 
-**Where:** not decided yet, probably in or next to the optometrist section.
+**Where:** its own block on site B's home page, right after the optometrist section.
 
 Sent in Greek as text, copied exactly:
 
@@ -34,8 +36,3 @@ Sent in Greek as text, copied exactly:
 - ESSILOR Stellest®
 
 Προσφέρουμε υπεύθυνη καθοδήγηση, τακτική παρακολούθηση και παραπομπή σε οφθαλμίατρο όπου κρίνεται απαραίτητο.
-
-## When we add them
-
-- The site is in Greek, English and Russian. Both texts exist only in Greek, so they need English and Russian versions, checked by the shop.
-- Decide where the myopia block goes.
